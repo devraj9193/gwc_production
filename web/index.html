@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GWC SHIPPING</title>
+
+  <!-- PDF.js (Stable Web-Safe version) -->
+  <script src="https://unpkg.com/pdfjs-dist@2.11.338/build/pdf.min.js"></script>
+  <script>
+    pdfjsLib.GlobalWorkerOptions.workerSrc =
+      "https://unpkg.com/pdfjs-dist@2.11.338/build/pdf.worker.min.js";
+  </script>
+
+  <!-- Flutter WebView plugin support -->
+  <script
+          src="/assets/packages/flutter_inappwebview_web/assets/web/web_support.js"
+          type="application/javascript"
+          defer
+  ></script>
+
+  <!-- OPTIONAL: Define your PDF helper -->
+  <script>
+    window.extractTableFromPdf = async function (file) {
+      const arrayBuffer = await file.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+
+      let fullText = "";
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const page = await pdf.getPage(i);
+        const content = await page.getTextContent();
+        const strings = content.items.map(item => item.str);
+        fullText += strings.join(" ") + "\n";
+      }
+      return fullText;
+    };
+  </script>
+</head>
+
+<body>
+<!-- Flutter App -->
+<script src="main.dart.js" type="application/javascript"></script>
+
+<!-- Optional PDF container -->
+<div id="pdf-viewer-container"></div>
+</body>
+</html>
+
+<!--<!DOCTYPE html>-->
+<!--<html>-->
+<!--<head>-->
+<!--  <meta charset="UTF-8" />-->
+<!--  <meta name="viewport" content="width=device-width, initial-scale=1.0" />-->
+<!--  <title>GWC SHIPPING</title>-->
+
+<!--  &lt;!&ndash; PDF.js core &ndash;&gt;-->
+<!--  <script src="https://unpkg.com/pdfjs-dist@2.11.338/build/pdf.min.js"></script>-->
+<!--  <script>-->
+<!--    // Set the URL for the pdf.js worker matching the API version 2.11.338-->
+<!--    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://unpkg.com/pdfjs-dist@2.11.338/build/pdf.worker.min.js';-->
+<!--  </script>-->
+
+<!--  &lt;!&ndash; Flutter plugin support (keep before main.dart.js) &ndash;&gt;-->
+<!--  <script-->
+<!--          type="application/javascript"-->
+<!--          src="/assets/packages/flutter_inappwebview_web/assets/web/web_support.js"-->
+<!--          defer-->
+<!--  ></script>-->
+<!--</head>-->
+<!--<body>-->
+<!--  <script src='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.6.82/build/pdf.min.mjs' type='module'></script>-->
+<!--  <script src="assets/packages/pdfx/assets/pdf.js"></script>-->
+<!--  <script src="assets/packages/pdfx/assets/pdf.worker.js"></script>-->
+<!--  <script>-->
+<!--    window.pdfjsLib = window['pdfjs-dist/build/pdf'];-->
+<!--    pdfjsLib.GlobalWorkerOptions.workerSrc = 'assets/packages/pdfx/assets/pdf.worker.js';-->
+<!--  </script>-->
+
+<!--  <script type='module'>-->
+<!--  var { pdfjsLib } = globalThis;-->
+<!--  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.6.82/build/pdf.worker.js';-->
+
+<!--  var pdfRenderOptions = {-->
+<!--    cMapUrl: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.6.82/cmaps/',-->
+<!--    cMapPacked: true,-->
+<!--  }-->
+<!--  </script>-->
+
+<!--  <script>-->
+<!--    window.pdfjsWorkerSrc = "/assets/pdf.worker.js";-->
+<!--  </script>-->
+
+
+<!--&lt;!&ndash; Flutter app must load last &ndash;&gt;-->
+<!--<script src="main.dart.js" type="application/javascript"></script>-->
+
+<!--&lt;!&ndash; Optional container for pdf rendering &ndash;&gt;-->
+<!--<div id="pdf-viewer-container"></div>-->
+<!--</body>-->
+<!--</html>-->
+
+
+
+<!--&lt;!&ndash;<!DOCTYPE html>&ndash;&gt;-->
+<!--&lt;!&ndash;<html>&ndash;&gt;-->
+<!--&lt;!&ndash;<head>&ndash;&gt;-->
+<!--&lt;!&ndash;  <meta charset="UTF-8" />&ndash;&gt;-->
+<!--&lt;!&ndash;  <meta name="viewport" content="width=device-width, initial-scale=1.0" />&ndash;&gt;-->
+<!--&lt;!&ndash;  <title>GWC SHIPPING</title>&ndash;&gt;-->
+
+<!--&lt;!&ndash;  &lt;!&ndash; PDF.js core &ndash;&gt;&ndash;&gt;-->
+<!--&lt;!&ndash;  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.10.377/pdf.min.js"></script>&ndash;&gt;-->
+<!--&lt;!&ndash;  <script>&ndash;&gt;-->
+<!--&lt;!&ndash;    pdfjsLib.GlobalWorkerOptions.workerSrc = 'assets/pdf.worker.js';&ndash;&gt;-->
+<!--&lt;!&ndash;  </script>&ndash;&gt;-->
+
+<!--&lt;!&ndash;  &lt;!&ndash; Optional: local fallback copies &ndash;&gt;&ndash;&gt;-->
+<!--&lt;!&ndash;  <script src="assets/pdf.js"></script>&ndash;&gt;-->
+<!--&lt;!&ndash;  <script src="assets/pdf.worker.js"></script>&ndash;&gt;-->
+
+<!--&lt;!&ndash;  <script src="pdf.worker.js"></script>&ndash;&gt;-->
+
+<!--&lt;!&ndash;  &lt;!&ndash; Render page as image (example, not used by Dart right now) &ndash;&gt;&ndash;&gt;-->
+<!--&lt;!&ndash;  <script>&ndash;&gt;-->
+<!--&lt;!&ndash;    window.renderPdfToImage = async function (pdfUrl, pageNumber) {&ndash;&gt;-->
+<!--&lt;!&ndash;      try {&ndash;&gt;-->
+<!--&lt;!&ndash;        const pdf = await pdfjsLib.getDocument(pdfUrl).promise;&ndash;&gt;-->
+<!--&lt;!&ndash;        const page = await pdf.getPage(pageNumber);&ndash;&gt;-->
+
+<!--&lt;!&ndash;        const scale = 1.5;&ndash;&gt;-->
+<!--&lt;!&ndash;        const viewport = page.getViewport({ scale });&ndash;&gt;-->
+
+<!--&lt;!&ndash;        const canvas = document.createElement('canvas');&ndash;&gt;-->
+<!--&lt;!&ndash;        const context = canvas.getContext('2d');&ndash;&gt;-->
+<!--&lt;!&ndash;        canvas.height = viewport.height;&ndash;&gt;-->
+<!--&lt;!&ndash;        canvas.width = viewport.width;&ndash;&gt;-->
+
+<!--&lt;!&ndash;        const renderContext = {&ndash;&gt;-->
+<!--&lt;!&ndash;          canvasContext: context,&ndash;&gt;-->
+<!--&lt;!&ndash;          viewport: viewport,&ndash;&gt;-->
+<!--&lt;!&ndash;        };&ndash;&gt;-->
+<!--&lt;!&ndash;        await page.render(renderContext).promise;&ndash;&gt;-->
+
+<!--&lt;!&ndash;        // Return canvas as base64 image string&ndash;&gt;-->
+<!--&lt;!&ndash;        return canvas.toDataURL('image/png');&ndash;&gt;-->
+<!--&lt;!&ndash;      } catch (error) {&ndash;&gt;-->
+<!--&lt;!&ndash;        console.error("Error rendering PDF:", error);&ndash;&gt;-->
+<!--&lt;!&ndash;        return null;&ndash;&gt;-->
+<!--&lt;!&ndash;      }&ndash;&gt;-->
+<!--&lt;!&ndash;    };&ndash;&gt;-->
+<!--&lt;!&ndash;  </script>&ndash;&gt;-->
+
+<!--&lt;!&ndash;  &lt;!&ndash; Extract plain text from PDF (used by Flutter) &ndash;&gt;&ndash;&gt;-->
+<!--&lt;!&ndash;  <script>&ndash;&gt;-->
+<!--&lt;!&ndash;    window.extractTableFromPdf = async function (file) {&ndash;&gt;-->
+<!--&lt;!&ndash;      const arrayBuffer = await file.arrayBuffer();&ndash;&gt;-->
+<!--&lt;!&ndash;      const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;&ndash;&gt;-->
+<!--&lt;!&ndash;      let fullText = '';&ndash;&gt;-->
+
+<!--&lt;!&ndash;      for (let i = 1; i <= pdf.numPages; i++) {&ndash;&gt;-->
+<!--&lt;!&ndash;        const page = await pdf.getPage(i);&ndash;&gt;-->
+<!--&lt;!&ndash;        const content = await page.getTextContent();&ndash;&gt;-->
+<!--&lt;!&ndash;        const strings = content.items.map(item => item.str);&ndash;&gt;-->
+<!--&lt;!&ndash;        fullText += strings.join(' ') + '\n';&ndash;&gt;-->
+<!--&lt;!&ndash;      }&ndash;&gt;-->
+<!--&lt;!&ndash;      return fullText;&ndash;&gt;-->
+<!--&lt;!&ndash;    };&ndash;&gt;-->
+<!--&lt;!&ndash;  </script>&ndash;&gt;-->
+
+<!--&lt;!&ndash;  &lt;!&ndash; Flutter plugin support (keep before main.dart.js) &ndash;&gt;&ndash;&gt;-->
+<!--&lt;!&ndash;  <script&ndash;&gt;-->
+<!--&lt;!&ndash;          type="application/javascript"&ndash;&gt;-->
+<!--&lt;!&ndash;          src="/assets/packages/flutter_inappwebview_web/assets/web/web_support.js"&ndash;&gt;-->
+<!--&lt;!&ndash;          defer&ndash;&gt;-->
+<!--&lt;!&ndash;  ></script>&ndash;&gt;-->
+<!--&lt;!&ndash;</head>&ndash;&gt;-->
+<!--&lt;!&ndash;<body>&ndash;&gt;-->
+<!--&lt;!&ndash;&lt;!&ndash; Flutter app must load last &ndash;&gt;&ndash;&gt;-->
+<!--&lt;!&ndash;<script src="main.dart.js" type="application/javascript"></script>&ndash;&gt;-->
+
+<!--&lt;!&ndash;&lt;!&ndash; Container (optional for pdf rendering) &ndash;&gt;&ndash;&gt;-->
+<!--&lt;!&ndash;<div id="pdf-viewer-container"></div>&ndash;&gt;-->
+<!--&lt;!&ndash;</body>&ndash;&gt;-->
+<!--&lt;!&ndash;</html>&ndash;&gt;-->
+
+
+<!--&lt;!&ndash;<!DOCTYPE html>&ndash;&gt;-->
+<!--&lt;!&ndash;<html>&ndash;&gt;-->
+<!--&lt;!&ndash;<head>&ndash;&gt;-->
+<!--&lt;!&ndash;  <meta charset="UTF-8" />&ndash;&gt;-->
+<!--&lt;!&ndash;  <meta name="viewport" content="width=device-width, initial-scale=1.0" />&ndash;&gt;-->
+<!--&lt;!&ndash;  <title>GWC SHIPPING</title>&ndash;&gt;-->
+<!--&lt;!&ndash;  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.10.377/pdf.min.js"></script>&ndash;&gt;-->
+<!--&lt;!&ndash;  <script>&ndash;&gt;-->
+<!--&lt;!&ndash;      // Ensure this is globally accessible by defining it at the top level&ndash;&gt;-->
+<!--&lt;!&ndash;      async function renderPdfToImage(pdfUrl, pageNumber) {&ndash;&gt;-->
+<!--&lt;!&ndash;  try {&ndash;&gt;-->
+<!--&lt;!&ndash;    const pdf = await pdfjsLib.getDocument(pdfUrl).promise;&ndash;&gt;-->
+<!--&lt;!&ndash;    const page = await pdf.getPage(pageNumber);&ndash;&gt;-->
+
+<!--&lt;!&ndash;    const scale = 1.5;&ndash;&gt;-->
+<!--&lt;!&ndash;    const viewport = page.getViewport({ scale });&ndash;&gt;-->
+
+<!--&lt;!&ndash;    const canvas = document.createElement('canvas');&ndash;&gt;-->
+<!--&lt;!&ndash;    const context = canvas.getContext('2d');&ndash;&gt;-->
+<!--&lt;!&ndash;    canvas.height = viewport.height;&ndash;&gt;-->
+<!--&lt;!&ndash;    canvas.width = viewport.width;&ndash;&gt;-->
+
+<!--&lt;!&ndash;    const renderContext = {&ndash;&gt;-->
+<!--&lt;!&ndash;      canvasContext: context,&ndash;&gt;-->
+<!--&lt;!&ndash;      viewport: viewport,&ndash;&gt;-->
+<!--&lt;!&ndash;    };&ndash;&gt;-->
+<!--&lt;!&ndash;    await page.render(renderContext).promise;&ndash;&gt;-->
+
+<!--&lt;!&ndash;    // Return the canvas as a base64 image string (which is a string)&ndash;&gt;-->
+<!--&lt;!&ndash;    return canvas.toDataURL('image/png');&ndash;&gt;-->
+<!--&lt;!&ndash;  } catch (error) {&ndash;&gt;-->
+<!--&lt;!&ndash;    console.error("Error rendering PDF:", error);&ndash;&gt;-->
+<!--&lt;!&ndash;    return null;&ndash;&gt;-->
+<!--&lt;!&ndash;  }&ndash;&gt;-->
+<!--&lt;!&ndash;}&ndash;&gt;-->
+
+<!--&lt;!&ndash;    </script>&ndash;&gt;-->
+<!--&lt;!&ndash;    &lt;!&ndash; ... &ndash;&gt;&ndash;&gt;-->
+<!--&lt;!&ndash;    <script type="application/javascript" src="/assets/packages/flutter_inappwebview_web/assets/web/web_support.js" defer></script>&ndash;&gt;-->
+<!--&lt;!&ndash;    &lt;!&ndash; ... &ndash;&gt;&ndash;&gt;-->
+
+<!--&lt;!&ndash;  <script>&ndash;&gt;-->
+<!--&lt;!&ndash;    pdfjsLib.GlobalWorkerOptions.workerSrc = 'assets/pdf.worker.js';&ndash;&gt;-->
+<!--&lt;!&ndash;  </script>&ndash;&gt;-->
+
+<!--&lt;!&ndash;  <script src="assets/pdf.js"></script>&ndash;&gt;-->
+<!--&lt;!&ndash;  <script src="assets/pdf.worker.js"></script>&ndash;&gt;-->
+
+<!--&lt;!&ndash;  <script>&ndash;&gt;-->
+<!--&lt;!&ndash;    window.extractTableFromPdf = async function(file) {&ndash;&gt;-->
+<!--&lt;!&ndash;      const arrayBuffer = await file.arrayBuffer();&ndash;&gt;-->
+<!--&lt;!&ndash;      const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;&ndash;&gt;-->
+<!--&lt;!&ndash;      let fullText = '';&ndash;&gt;-->
+
+<!--&lt;!&ndash;      for (let i = 1; i <= pdf.numPages; i++) {&ndash;&gt;-->
+<!--&lt;!&ndash;        const page = await pdf.getPage(i);&ndash;&gt;-->
+<!--&lt;!&ndash;        const content = await page.getTextContent();&ndash;&gt;-->
+<!--&lt;!&ndash;        const strings = content.items.map(item => item.str);&ndash;&gt;-->
+<!--&lt;!&ndash;        fullText += strings.join(' ') + '\n';&ndash;&gt;-->
+<!--&lt;!&ndash;      }&ndash;&gt;-->
+<!--&lt;!&ndash;      return fullText;&ndash;&gt;-->
+<!--&lt;!&ndash;    };&ndash;&gt;-->
+<!--&lt;!&ndash;  </script>&ndash;&gt;-->
+
+<!--&lt;!&ndash;</head>&ndash;&gt;-->
+<!--&lt;!&ndash;<body>&ndash;&gt;-->
+<!--&lt;!&ndash;<script src="main.dart.js" type="application/javascript"></script>&ndash;&gt;-->
+<!--&lt;!&ndash;&lt;!&ndash; Add this in the <body> &ndash;&gt;&ndash;&gt;-->
+<!--&lt;!&ndash;<div id="pdf-viewer-container"></div>&ndash;&gt;-->
+<!--&lt;!&ndash;</body>&ndash;&gt;-->
+<!--&lt;!&ndash;</html>&ndash;&gt;-->

@@ -1,0 +1,147 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_sizer/flutter_sizer.dart';
+import 'package:provider/provider.dart';
+import '../../controller/model/shipping_orders_model/order_lists_model.dart';
+import '../../controller/providers/order_lists_provider.dart';
+import '../../controller/providers/search_filter_provider.dart';
+import '../../utils/common_screen_widget.dart';
+import '../../utils/constants.dart';
+import '../../widgets/customers_list_widgets.dart';
+import '../../widgets/widgets.dart';
+import 'lists/approved_list.dart';
+import 'lists/delivered_list.dart';
+import 'lists/packed_lists.dart';
+import 'lists/rto_list.dart';
+
+class OrderScreen extends StatefulWidget {
+  final int tapIndex;
+
+  const OrderScreen({Key? key, required this.tapIndex}) : super(key: key);
+
+  @override
+  State<OrderScreen> createState() => _OrderScreenState();
+}
+
+class _OrderScreenState extends State<OrderScreen>
+    with SingleTickerProviderStateMixin {
+  late TabController _tabController;
+
+  @override
+  void initState() {
+    super.initState();
+    _tabController =
+        TabController(length: 6, initialIndex: widget.tapIndex, vsync: this);
+    Future.microtask(() {
+      Provider.of<OrderListsProvider>(context, listen: false)
+          .getShipmentList(1);
+    });
+  }
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return  Consumer<OrderListsProvider>(
+      builder: (context, provider, _) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(height: 0.h),
+            TabBar(
+              tabAlignment: TabAlignment.start,
+              controller: _tabController,
+              labelColor: tapSelectedColor,
+              unselectedLabelColor: newLightGreyColor,
+              padding: EdgeInsets.symmetric(horizontal: 2.w),
+              isScrollable: true,
+              labelPadding: EdgeInsets.only(
+                right: 5.w,
+                top: 1.h,
+                bottom: 1.h,
+              ),
+              labelStyle: TabBarText().selectedText(),
+              unselectedLabelStyle: TabBarText().unSelectedText(),
+              indicatorColor: tapIndicatorColor,
+              tabs: [
+                buildTapCount('Approved', provider.pendingListCount),
+                buildTapCount('Paused', provider.pausedListCount),
+                buildTapCount(
+                    'Ready to Dispatch', provider.packedListCount),
+                buildTapCount(
+                    'In Transit', provider.dispatchedListCount),
+                buildTapCount('RTO', provider.rtoListCount),
+                buildTapCount(
+                    'Delivered', provider.ordersAndDeliveredListCount),
+              ],
+            ),
+            Expanded(
+              child: provider.isListLoading
+                  ? Center(child: buildCircularIndicator())
+                  : TabBarView(
+                controller: _tabController,
+                physics: const NeverScrollableScrollPhysics(),
+                children: [
+                  // Approved Tab
+                  ChangeNotifierProvider<SearchFilterProvider<PendingList>>(
+                    create: (_) => SearchFilterProvider<PendingList>(),
+                    builder: (context, _) => ApprovedList(
+                      pendingList: provider.pending,
+                      tapIndex: '0',
+                    ),
+                  ),
+                  // Paused Tab
+                  ChangeNotifierProvider<SearchFilterProvider<PendingList>>(
+                    create: (_) => SearchFilterProvider<PendingList>(),
+                    builder: (context, _) => ApprovedList(
+                      pendingList: provider.paused,
+                      tapIndex: '1',
+                    ),
+                  ),
+                  // Ready to Dispatch Tab
+                  ChangeNotifierProvider<SearchFilterProvider<PendingList>>(
+                    create: (_) => SearchFilterProvider<PendingList>(),
+                    builder: (context, _) => PackedLists(
+                      packedList: provider.dispatch,
+                      isPacked: true,
+                      tapIndex: '2',
+                    ),
+                  ),
+                  // In Transit Tab
+                  ChangeNotifierProvider<SearchFilterProvider<PendingList>>(
+                    create: (_) => SearchFilterProvider<PendingList>(),
+                    builder: (context, _) => PackedLists(
+                      packedList: provider.inTransit,
+                      isPacked: true,
+                      tapIndex: '3',
+                    ),
+                  ),
+                  // RTO Tab
+                  ChangeNotifierProvider<SearchFilterProvider<dynamic>>(
+                    create: (_) => SearchFilterProvider<dynamic>(),
+                    builder: (context, _) => RtoList(
+                      packedList: provider.rto,
+                      isPacked: true,
+                    ),
+                  ),
+                  // Delivered Tab
+                  ChangeNotifierProvider<SearchFilterProvider<Map<String, dynamic>>>(
+                    create: (_) => SearchFilterProvider<Map<String, dynamic>>(),
+                    builder: (context, _) => DeliveredListPage(
+                      deliveredList:
+                      provider.combinedDeliveredAndOrders,
+                      isPacked: true,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}

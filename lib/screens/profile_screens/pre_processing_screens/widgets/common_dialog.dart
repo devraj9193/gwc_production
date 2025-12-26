@@ -1,0 +1,117 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_sizer/flutter_sizer.dart';
+import 'package:gwc_shipping_web/common_widget/button/button_widget.dart';
+import 'package:gwc_shipping_web/utils/constants.dart';
+
+class CommonDialog extends StatelessWidget {
+  final String title;
+  final Widget content;
+  final String? primaryButtonText;
+  final VoidCallback? onPrimaryPressed;
+  final String secondaryButtonText;
+  final VoidCallback? onSecondaryPressed;
+  final double width;
+  final bool isButtons;
+
+  const CommonDialog({
+    super.key,
+    required this.title,
+    required this.content,
+    this.primaryButtonText,
+    this.onPrimaryPressed,
+    this.secondaryButtonText = "Close",
+    this.onSecondaryPressed,
+    this.width = 40,
+    this.isButtons = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      child: Container(
+        width: width.w,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(8),
+          color: Colors.white,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: EdgeInsets.only(top: 1.5.h, left: 2.w, right: 1.w),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      fontFamily: fontMedium,
+                      fontSize: fontSize16,
+                      color: gBlackColor,
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: () {
+                      Navigator.pop(context);
+                    },
+                    icon: Icon(
+                      Icons.close,
+                      color: gBlackColor,
+                      size: 3.h,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Divider(),
+            Padding(
+              padding: EdgeInsets.symmetric(vertical: 2.h, horizontal: 2.w),
+              child: content,
+            ),
+            SizedBox(height: 2.h),
+            if (isButtons)
+              Column(
+                children: [
+                  const Divider(),
+                  Padding(
+                    padding:
+                        EdgeInsets.only(right: 2.w, bottom: 1.5.h, top: 2.h),
+                    child: Align(
+                      alignment: Alignment.bottomRight,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          ButtonWidget(
+                            text: secondaryButtonText,
+                            onPressed: onSecondaryPressed ??
+                                () {
+                                  Navigator.pop(context);
+                                },
+                            isLoading: false,
+                            radius: 5,
+                            color: gGreyColor,
+                            buttonWidth: 8.w,
+                          ),
+                          SizedBox(width: 2.w),
+                          ButtonWidget(
+                            text: primaryButtonText ?? '',
+                            onPressed: onPrimaryPressed ?? () {},
+                            isLoading: false,
+                            radius: 5,
+                            color: gBlueColor,
+                            buttonWidth: 8.w,
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                ],
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}

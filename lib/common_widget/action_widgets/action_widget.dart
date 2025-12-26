@@ -1,0 +1,163 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_sizer/flutter_sizer.dart';
+import 'package:provider/provider.dart';
+import '../../controller/providers/auth_provider.dart';
+import '../../utils/constants.dart';
+
+class ActionWidget extends StatelessWidget {
+  final VoidCallback? onUpload;
+  final VoidCallback? onDeliveryUpdate;
+  final VoidCallback? onCookKitTracking;
+  final VoidCallback? onShoppingItems;
+
+  const ActionWidget({
+    Key? key,
+    this.onUpload,
+    this.onDeliveryUpdate,
+    this.onCookKitTracking, this.onShoppingItems,
+  }) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+        final auth = Provider.of<AuthProvider>(context);
+
+    // Don't render if restricted or tracking not enabled
+    if (auth.isRestricted) return const SizedBox.shrink();
+
+    return Row(
+      children: [
+        if (onShoppingItems != null)
+          _icon(
+            icon: Icon(Icons.shopping_cart_checkout, size: 4.h, color: gBlackColor),
+            onTap: onShoppingItems!,
+          ),
+        if (onUpload != null)
+          _icon(
+            icon: Icon(Icons.upload_file_outlined, size: 4.h, color: gBlackColor),
+            onTap: onUpload!,
+          ),
+        if (onDeliveryUpdate != null)
+          _icon(
+            icon: Icon(Icons.delivery_dining_sharp, size: 3.h, color: gBlackColor),
+            onTap: onDeliveryUpdate!,
+          ),
+        if (onCookKitTracking != null)
+          _icon(
+            icon: Image.asset(
+              'assets/images/Group 62759.png',
+              color: gBlackColor,
+              height: 4.h,
+            ),
+            onTap: onCookKitTracking!,
+          ),
+      ],
+    );
+  }
+
+  Widget _icon({required Widget icon, required VoidCallback onTap}) {
+    return Row(
+      children: [
+        GestureDetector(onTap: onTap, child: icon),
+        const SizedBox(width: 8),
+      ],
+    );
+  }
+}
+
+
+// class ActionWidget extends StatelessWidget {
+//   final String? userName;
+//   final List<Order>? label;
+//   final String? address;
+//   final String? addressNo;
+//   final String? isManifestSubmitted;
+//   final String? userId;
+//   final bool isTracking;
+//   final bool isOnlyUpload;
+//   const ActionWidget({
+//     Key? key,
+//     this.userName,
+//     this.label,
+//     this.address,
+//     this.addressNo,
+//     this.userId,
+//     this.isTracking = false,
+//     this.isOnlyUpload = true,
+//     this.isManifestSubmitted,
+//   }) : super(key: key);
+//
+//   @override
+//   Widget build(BuildContext context) {
+//     final auth = Provider.of<AuthProvider>(context);
+//
+//     // Don't render if restricted or tracking not enabled
+//     if (auth.isRestricted || !isTracking) return const SizedBox.shrink();
+//
+//     return Row(
+//       children: [
+//         _icon(
+//           icon: Icon(Icons.upload_file_outlined, size: 4.h, color: gBlackColor),
+//           onTap: () => _navigateToUploadScreen(context),
+//         ),
+//        isOnlyUpload ? _icon(
+//           icon:
+//               Icon(Icons.delivery_dining_sharp, size: 3.h, color: gBlackColor),
+//           onTap: () => _navigateToDeliveryUpdate(context),
+//         ) :  const SizedBox(),
+//         isOnlyUpload ? _icon(
+//           icon: Image.asset(
+//             'assets/images/Group 62759.png',
+//             color: gBlackColor,
+//             height: 4.h,
+//           ),
+//           onTap: () => _navigateToCookKitTracking(context),
+//         ):  const SizedBox(),
+//       ],
+//     );
+//   }
+//
+//   Widget _icon({required Widget icon, required VoidCallback onTap}) {
+//     return Row(
+//       children: [
+//         GestureDetector(onTap: onTap, child: icon),
+//         SizedBox(width: 2.w),
+//       ],
+//     );
+//   }
+//
+//   void _navigateToUploadScreen(BuildContext context) {
+//     Navigator.of(context).push(MaterialPageRoute(
+//       builder: (_) => UploadScreen(
+//         userName: userName,
+//         address: address,
+//         addressNo: addressNo,
+//         label: label,
+//         userId: userId,
+//       ),
+//     ));
+//   }
+//
+//   void _navigateToDeliveryUpdate(BuildContext context) {
+//     Navigator.of(context).push(MaterialPageRoute(
+//       builder: (_) => isManifestSubmitted == "1"
+//           ? GetDeliveryUpdate(userId: userId ?? '')
+//           : DeliveryUpdate(
+//               userId: userId,
+//               userName: userName,
+//               address: address,
+//               addressNo: addressNo,
+//               label: label,
+//             ),
+//     ));
+//   }
+//
+//   void _navigateToCookKitTracking(BuildContext context) {
+//     final awb = (label?.isNotEmpty == true) ? label!.first.awbCode ?? '' : '';
+//     Navigator.of(context).push(MaterialPageRoute(
+//       builder: (_) => CookKitTracking(
+//         awbNumber: awb,
+//         userName: userName ?? '',
+//       ),
+//     ));
+//   }
+// }
