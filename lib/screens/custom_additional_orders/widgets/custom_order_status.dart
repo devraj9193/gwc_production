@@ -458,9 +458,9 @@ class _CustomOrderStatusState extends State<CustomOrderStatus>
             });
           },
           isLoading: false,
-          buttonWidth: MediaQuery.of(context).size.shortestSide < 600
-              ? 15.w
-              : 7.w,
+          // buttonWidth: MediaQuery.of(context).size.shortestSide < 600
+          //     ? 15.w
+          //     : 7.w,
           radius: 8,
         ),
         // IntrinsicWidth(
@@ -1269,7 +1269,7 @@ class _CustomOrderStatusState extends State<CustomOrderStatus>
               }
             },
             isLoading: false,
-            buttonWidth: 15.w,
+            // buttonWidth: 15.w,
             radius: 8,
           ),
           // TextButton(

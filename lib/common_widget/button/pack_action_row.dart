@@ -53,11 +53,10 @@ class PackActionsRow extends StatelessWidget {
                       }
                     },
                     isLoading: isPacking ?? false,
-                    buttonWidth: isMobile ? 14.w : 6.w,
                     radius: 8,
                   ),
                 ),
-        if (onPack != null && onEditAndPack != null) SizedBox(width: 1.w),
+        if (onPack != null && onEditAndPack != null) SizedBox(width: 0.5.w),
         if (onEditAndPack != null)
           PackButtonVisibility(
             child: ButtonWidget(
@@ -71,12 +70,11 @@ class PackActionsRow extends StatelessWidget {
                 }
               },
               isLoading: false,
-              buttonWidth: isMobile ? 22.w : 10.w,
               radius: 8,
             ),
           ),
         if ((onPack != null || onEditAndPack != null) && isCourier == true)
-          SizedBox(width: 1.w),
+          SizedBox(width: 0.5.w),
         if (isCourier ?? false)
           CourierButton(
             pinCode: pinCode ?? '',

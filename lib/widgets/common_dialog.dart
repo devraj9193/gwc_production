@@ -52,7 +52,7 @@ class CommonDialog extends StatelessWidget {
                     title,
                     style: TextStyle(
                       fontFamily: fontMedium,
-                      fontSize: fontSize16,
+                      fontSize: fontSize14,
                       color: gBlackColor,
                     ),
                   ),
@@ -73,11 +73,9 @@ class CommonDialog extends StatelessWidget {
                   // Allow dialog to grow until 80% of screen height
                   maxHeight: MediaQuery.of(context).size.height * 0.8,
                 ),
-                child: SingleChildScrollView(
-                  child: Padding(
-                    padding: EdgeInsets.only(top: 2.h, left: 2.w,right: 2.w),
-                    child: content,
-                  ),
+                child: Padding(
+                  padding: EdgeInsets.only(top: 2.h, left: 2.w,right: 2.w),
+                  child: content,
                 ),
               ),
             ),
@@ -102,7 +100,7 @@ class CommonDialog extends StatelessWidget {
                             isLoading: false,
                             radius: 5,
                             color: gGreyColor,
-                            buttonWidth: 8.w,
+                            // buttonWidth: 8.w,
                           ),
                           SizedBox(width: 2.w),
                           ButtonWidget(
@@ -111,7 +109,7 @@ class CommonDialog extends StatelessWidget {
                             isLoading: isLoading,
                             radius: 5,
                             color: gBlueColor,
-                            buttonWidth: 8.w,
+                            // buttonWidth: 8.w,
                           ),
                         ],
                       ),

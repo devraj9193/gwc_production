@@ -118,7 +118,7 @@ class _OrderStatusScreenState extends State<OrderStatusScreen> {
               text: "Submit",
               onPressed: provider.isOrderStatusLoading ? (){} : handleSubmit,
               isLoading: provider.isOrderStatusLoading,
-              buttonWidth: 10.w,
+              // buttonWidth: 10.w,
               radius: 8,
             ),
           ),

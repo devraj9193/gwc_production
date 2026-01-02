@@ -14,13 +14,16 @@ import 'package:pdf/widgets.dart' as pw;
 import '../../utils/navigation_helper.dart';
 
 class WelcomeLetterScreen extends StatefulWidget {
-  final String? from;
+  final String? userName;
+  final String? userId;
   final String? id;
-  final String userName;
+  final String? tabIndex;
+
   const WelcomeLetterScreen({
     Key? key,
-    required this.userName,
-    this.from, this.id,
+    this.userName,
+    this.userId,
+    this.tabIndex, this.id,
   }) : super(key: key);
 
   @override
@@ -52,15 +55,18 @@ class _WelcomeLetterScreenState extends State<WelcomeLetterScreen> {
             children: [
               SizedBox(height: 1.5.h),
               buildAppBar(
-                () {
-                  NavigationHelper.goBack(
-                    context,
-                    fallback: widget.from == 'details' && widget.id != null
-                        ? '/shipping-details?id=${widget.id}'
-                        : '/dash',
-                  );
-
-                },
+                    () {
+                      NavigationHelper.goReplace(
+                        context,
+                        Uri(
+                          path: '/shipping-details',
+                          queryParameters: {
+                            'id': widget.id,
+                            'tab': widget.tabIndex,
+                          },
+                        ).toString(),
+                      );
+                    },
                 showChild: true,
                 showLogo: false,
                 child: Text(
@@ -89,9 +95,9 @@ class _WelcomeLetterScreenState extends State<WelcomeLetterScreen> {
                             titleText2, titleText3, sign, point, name));
                   },
                   isLoading: false,
-                  buttonWidth: MediaQuery.of(context).size.shortestSide < 600
-                      ? 15.w
-                      : 7.w,
+                  // buttonWidth: MediaQuery.of(context).size.shortestSide < 600
+                  //     ? 15.w
+                  //     : 7.w,
                   radius: 8,
                 ),
                 // GestureDetector(
@@ -150,7 +156,7 @@ class _WelcomeLetterScreenState extends State<WelcomeLetterScreen> {
     final signFont = await fontFromAssetBundle("assets/font/Amsterdam.otf");
     final pointFont = await fontFromAssetBundle("assets/font/Mirza-Bold.ttf");
     final image =
-        await imageFromAssetBundle('assets/images/Gut wellness logo.png');
+    await imageFromAssetBundle('assets/images/Gut wellness logo.png');
     pdf.addPage(
       pw.Page(
         // theme: pw.ThemeData(

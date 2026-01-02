@@ -472,6 +472,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "14.8.1"
+  horizontal_data_table:
+    dependency: "direct main"
+    description:
+      name: horizontal_data_table
+      sha256: f805be55c8d48daec9d7a639974f0ee4c3d4ff0a34e220f354f2627aff0db760
+      url: "https://pub.dev"
+    source: hosted
+    version: "4.3.3"
   html:
     dependency: transitive
     description:

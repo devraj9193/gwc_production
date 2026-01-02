@@ -16,9 +16,11 @@ import '../../../widgets/shipping_grid_view_data.dart';
 import '../shipping_details_screen.dart';
 
 class RtoList extends StatefulWidget {
+  final String tapIndex;
+
   final List packedList;
   final bool isPacked;
-  const RtoList({Key? key, required this.packedList, this.isPacked = false})
+  const RtoList({Key? key, required this.packedList, this.isPacked = false, required this.tapIndex})
       : super(key: key);
 
   @override
@@ -114,7 +116,7 @@ class _RtoListState extends State<RtoList> {
               LocationLabelsButtons(
                 shipmentIds: ids,
                 showAllLabels: true,
-                orderId: entry.key,
+                orderId: entry.key,tabIndex: widget.tapIndex.toString(),
                 courier: entry.key,
               ),
             ],
@@ -175,7 +177,7 @@ class _RtoListState extends State<RtoList> {
                   shipmentIds: [int.parse(order.shippingId)],
                   orderId: data.id.toString(),
                   courier: order.courierName ?? '',
-                  showSingleLabel: true,
+                  showSingleLabel: true,tabIndex: widget.tapIndex.toString(),
                   showTrackIcon: true,
                   awb: order.awbCode,
                 ),

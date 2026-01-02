@@ -1,29 +1,35 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_sizer/flutter_sizer.dart';
-import 'package:gwc_shipping_web/screens/additional_order_screens/widgets/order_status.dart';
-import 'package:gwc_shipping_web/screens/additional_order_screens/widgets/product_details.dart';
 import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
+
 import '../../common_widget/action_widgets/action_widget.dart';
 import '../../common_widget/action_widgets/upload_screens/upload_screen.dart';
 import '../../common_widget/tracking/labels_screen.dart';
 import '../../common_widget/tracking/welcome_letter.dart';
 import '../../controller/model/additional_order_models/get_additional_order_model.dart';
+import '../../controller/providers/additional_orders_provider.dart';
 import '../../utils/common_screen_widget.dart';
 import '../../utils/constants.dart';
-import '../../widgets/customers_list_widgets.dart';
+import '../../utils/navigation_helper.dart';
 import '../../widgets/shipping_grid_view_data.dart';
 import '../../widgets/widgets.dart';
+import 'widgets/order_status.dart';
+import 'widgets/product_details.dart';
 
 class OrderDetailsScreen extends StatefulWidget {
-  final AdditionalOrders item;
+  final String orderId; // ✅ ONLY ID (refresh safe)
+  final String? tapIndex;
   final bool isPacked;
   final bool isNotPending;
-  const OrderDetailsScreen(
-      {Key? key,
-      required this.item,
-      this.isPacked = false,
-      this.isNotPending = false})
-      : super(key: key);
+
+  const OrderDetailsScreen({
+    super.key,
+    required this.orderId,
+    this.tapIndex,
+    this.isPacked = false,
+    this.isNotPending = false,
+  });
 
   @override
   State<OrderDetailsScreen> createState() => _OrderDetailsScreenState();
@@ -32,53 +38,85 @@ class OrderDetailsScreen extends StatefulWidget {
 class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
   @override
   Widget build(BuildContext context) {
+    final provider = context.watch<AdditionalOrdersProvider>();
+
+    AdditionalOrders? item;
+
+    try {
+      item = [
+        ...provider.pending,
+        ...provider.packed,
+        ...provider.dispatched,
+        ...provider.delivered,
+        ...provider.canceled,
+      ].firstWhere(
+        (e) => e.id.toString() == widget.orderId,
+      );
+    } catch (_) {
+      item = null;
+    }
+
+    /// ❌ Safety fallback (edge case)
+    if (item == null) {
+      return  Scaffold(
+        body: Center(
+          child: buildCircularIndicator(),
+        ),
+      );
+    }
+
+
     return Scaffold(
       backgroundColor: gWhiteColor,
       body: SafeArea(
         child: Column(
           children: [
+            /// ---------------- APP BAR ----------------
             Padding(
               padding: EdgeInsets.symmetric(horizontal: 3.w),
               child: buildAppBar(
-                () => Navigator.pop(context),
+                () => NavigationHelper.goBack(
+                  context,
+                  fallback: '/dash?index=1&tab=${widget.tapIndex ?? 0}',
+                ),
                 customAction: true,
                 actions: [
                   ActionWidget(
                     onUpload: () {
-                      Navigator.of(context).push(MaterialPageRoute(
-                        builder: (_) => UploadScreen(
-                          userId: widget
-                              .item.additionalOrderDetails?.additionalRazorpayId
-                              .toString(),
-                          fromAdditionalOrder: true,
-                          additionalImage: widget.item.packageImageUrl,
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => UploadScreen(
+                            userId: item
+                                ?.additionalOrderDetails?.additionalRazorpayId
+                                ?.toString(),
+                            fromAdditionalOrder: true,
+                            additionalImage: item?.packageImageUrl,
+                          ),
                         ),
-                      ));
+                      );
                     },
                   ),
                 ],
               ),
             ),
+
+            /// ---------------- BODY ----------------
             Expanded(
               child: SingleChildScrollView(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    profileTile("Name : ", widget.item.name ?? ''),
+                    profileTile("Name : ", item.name ?? ''),
                     Padding(
                       padding: EdgeInsets.symmetric(
                           vertical: 0.5.h, horizontal: 3.w),
                       child: Row(
                         children: [
+                          Text("Status : ", style: AllListText().otherText()),
                           Text(
-                            "Status : ",
-                            style: AllListText().otherText(),
-                          ),
-                          Text(
-                            widget.item.additionalOrderDetails == null
+                            item.additionalOrderDetails == null
                                 ? "Pending"
-                                : widget.item.additionalOrderDetails?.status ??
-                                    '',
+                                : item.additionalOrderDetails?.status ?? '',
                             style: AllListText().subHeadingText(),
                           ),
                         ],
@@ -86,12 +124,11 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                     ),
                     profileTile(
                       "Address : ",
-                      "${widget.item.city}, ${widget.item.state}, ${widget.item.country} - ${widget.item.pincode}.",
-                      // "${widget.item.houseNo}, ${widget.item.address}, ${widget.item.city}, ${widget.item.state}, ${widget.item.country} - ${widget.item.pincode}.",
+                      "${item.city}, ${item.state}, ${item.country} - ${item.pincode}.",
                     ),
                     widget.isNotPending
-                        ? buildPackedAndDeliveredDetails()
-                        : OrderStatus(item: widget.item),
+                        ? _buildPackedAndDeliveredDetails(item)
+                        : OrderStatus(item: item),
                   ],
                 ),
               ),
@@ -102,147 +139,120 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
     );
   }
 
-  buildPackedAndDeliveredDetails() {
-    List<dynamic> filteredItems = shippingDetails;
+  /// ---------------- PACKED / DELIVERED DETAILS ----------------
+  Widget _buildPackedAndDeliveredDetails(AdditionalOrders item) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        widget.item.additionalOrderDetails == null
-            ? const SizedBox()
-            : Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  profileTile("Shipment Id : ",
-                      widget.item.additionalOrderDetails?.shippingId ?? ''),
-                  profileTile("Order Id : ",
-                      widget.item.additionalOrderDetails?.orderId ?? ''),
-                  profileTile("Ship Rocket Status : ",
-                      widget.item.additionalOrderDetails?.status ?? ''),
-                  widget.isNotPending
-                      ? profileTile(
-                          "Pickup Schedule : ",
-                          formatPickup(widget.item.additionalOrderDetails
-                              ?.pickupScheduledDate))
-                      : const SizedBox(),
-                ],
-              ),
+        if (item.additionalOrderDetails != null) ...[
+          profileTile(
+              "Shipment Id : ", item.additionalOrderDetails?.shippingId ?? ''),
+          profileTile(
+              "Order Id : ", item.additionalOrderDetails?.orderId ?? ''),
+          profileTile("Ship Rocket Status : ",
+              item.additionalOrderDetails?.status ?? ''),
+          profileTile(
+            "Pickup Schedule : ",
+            _formatPickup(item.additionalOrderDetails?.pickupScheduledDate),
+          ),
+        ],
+
         SizedBox(height: 1.h),
+
+        /// ---------------- GRID ----------------
         GridView.builder(
-            padding: EdgeInsets.symmetric(horizontal: 3.w),
-            scrollDirection: Axis.vertical,
-            physics: const ScrollPhysics(),
-            shrinkWrap: true,
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 3,
-              crossAxisSpacing: 2.w,
-              mainAxisSpacing: 10,
-              mainAxisExtent: 10.h,
-            ),
-            itemCount: filteredItems.length,
-            itemBuilder: (context, index) {
-              return GestureDetector(
-                onTap: () async {
-                  if (filteredItems[index]["id"] == "1") {
-                    String path =
-                        widget.item.additionalOrderDetails?.manifestUrl ?? '';
-                    print("MainFest : $path");
-                    // if (kIsWeb) {
-                    //   // html.window
-                    //   //     .open(widget.label?[0].manifestUrl ?? '', "MainFest");
-                    //   if (await launchUrl(
-                    //       Uri.parse(path))) {
-                    //     throw Exception(
-                    //         'Could not launch $path');
-                    //   }
-                    // } else {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (ct) => LabelsScreen(
-                          label: path,
-                          title: "Manifest",
-                          courierName:
-                              widget.item.additionalOrderDetails?.courierName ??
-                                  '',
-                        ),
+          padding: EdgeInsets.symmetric(horizontal: 3.w),
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 3,
+            crossAxisSpacing: 2.w,
+            mainAxisSpacing: 10,
+            mainAxisExtent: 10.h,
+          ),
+          itemCount: shippingDetails.length,
+          itemBuilder: (context, index) {
+            final itemGrid = shippingDetails[index];
+
+            return GestureDetector(
+              onTap: () {
+                if (itemGrid["id"] == "1") {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => LabelsScreen(
+                        label: item.additionalOrderDetails?.manifestUrl ?? '',
+                        title: "Manifest",
+                        courierName:
+                            item.additionalOrderDetails?.courierName ?? '',
                       ),
-                    );
-                    // }
-                  } else if (filteredItems[index]["id"] == "2") {
-                    String path =
-                        widget.item.additionalOrderDetails?.labelUrl ?? '';
-                    // if (kIsWeb) {
-                    //   if (await launchUrl(
-                    //       Uri.parse(path))) {
-                    //     throw Exception(
-                    //         'Could not launch $path');
-                    //   }
-                    // } else {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (ct) => LabelsScreen(
-                          label: path,
-                          title: "Shipping Label",
-                          courierName:
-                              widget.item.additionalOrderDetails?.courierName ??
-                                  '',
-                        ),
-                      ),
-                    );
-                    // }
-                  } else if (filteredItems[index]["id"] == "3") {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (ct) => WelcomeLetterScreen(
-                          userName: widget.item.name ?? '',
-                        ),
-                      ),
-                    );
-                  }
-                },
-                child: Container(
-                  padding: EdgeInsets.symmetric(horizontal: 4.w),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(8),
-                    color: gSecondaryColor,
-                    //  border: Border.all(color: gMainColor, width: 1),
-                    //   boxShadow: [
-                    //     BoxShadow(
-                    //       color: Colors.grey.withOpacity(0.3),
-                    //       blurRadius: 5,
-                    //       offset: const Offset(2, 6),
-                    //     ),
-                    //   ],
-                  ),
-                  child: Center(
-                    child: Row(
-                      // mainAxisAlignment: MainAxisAlignment.center,
-                      // crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        Image(
-                          height: 5.h,
-                          image: AssetImage(filteredItems[index]["image"]),
-                          color: gWhiteColor,
-                        ),
-                        SizedBox(width: 2.w),
-                        Expanded(
-                          child: Text(
-                            filteredItems[index]["title"],
-                            style: TextStyle(
-                              fontFamily: "GothamMedium",
-                              color: gWhiteColor,
-                              fontSize: fontSize13,
-                            ),
-                          ),
-                        ),
-                      ],
                     ),
-                  ),
+                  );
+                } else if (itemGrid["id"] == "2") {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => LabelsScreen(
+                        label: item.additionalOrderDetails?.labelUrl ?? '',
+                        title: "Shipping Label",
+                        courierName:
+                            item.additionalOrderDetails?.courierName ?? '',
+                      ),
+                    ),
+                  );
+                } else if (itemGrid["id"] == "3") {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => WelcomeLetterScreen(
+                        userName: item.name ?? '',
+                      ),
+                    ),
+                  );
+                }
+              },
+              child: Container(
+                padding: EdgeInsets.symmetric(horizontal: 4.w),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(8),
+                  color: gSecondaryColor,
                 ),
-              );
-            }),
+                child: Row(
+                  children: [
+                    Image(
+                      height: 5.h,
+                      image: AssetImage(itemGrid["image"]),
+                      color: gWhiteColor,
+                    ),
+                    SizedBox(width: 2.w),
+                    Expanded(
+                      child: Text(
+                        itemGrid["title"],
+                        style: TextStyle(
+                          fontFamily: "GothamMedium",
+                          color: gWhiteColor,
+                          fontSize: fontSize13,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+
         SizedBox(height: 1.h),
-        ProductDetails(item: widget.item),
+
+        /// ---------------- PRODUCT DETAILS ----------------
+        ProductDetails(item: item),
       ],
     );
+  }
+
+  String _formatPickup(String? value) {
+    if (value == null || value == "null") return "-";
+    final date = DateTime.parse(value);
+    return DateFormat('dd MMM yyyy').format(date);
   }
 }

@@ -561,8 +561,8 @@ class _PackedProductDetailsState extends State<PackedProductDetails>
                   sendOtherStatus();
                 },
                 isLoading: isLoading,
-                buttonWidth:
-                MediaQuery.of(context).size.shortestSide < 600 ? 16.w : 8.w,
+                // buttonWidth:
+                // MediaQuery.of(context).size.shortestSide < 600 ? 16.w : 8.w,
                 radius: 8,
               ),
             ),

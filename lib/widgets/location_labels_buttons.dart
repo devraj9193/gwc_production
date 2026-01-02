@@ -11,7 +11,7 @@ class LocationLabelsButtons extends StatelessWidget {
   final String? courier;
   final List<int> shipmentIds;
   final String? awb;
-
+  final String tabIndex;
   final bool showAmazonLabel;
   final bool showOtherLabel;
   final bool showAllLabels;
@@ -29,6 +29,7 @@ class LocationLabelsButtons extends StatelessWidget {
     this.showAllLabels = false,
     this.showTrackIcon = false,
     this.showSingleLabel = false,
+    required this.tabIndex,
   }) : super(key: key);
 
   @override
@@ -51,13 +52,14 @@ class LocationLabelsButtons extends StatelessWidget {
                       id: "Amazon",
                       courier: "Amazon",
                       isAllLabel: true,
+                      tabIndex: tabIndex,
                     );
                   },
             isLoading: provider.isLabelLoadingMap["Amazon"] == true,
-            buttonWidth: isMobile ? 25.w : 12.w,
-            radius: 8,
+            // buttonWidth: isMobile ? 25.w : 12.w,
+            radius: 6,
           ),
-        if (showOtherLabel) SizedBox(width: 2.w),
+        if (showOtherLabel) SizedBox(width: 1.w),
         if (showOtherLabel)
           ButtonWidget(
             text: "Other Labels",
@@ -71,13 +73,14 @@ class LocationLabelsButtons extends StatelessWidget {
                       id: "Other",
                       courier: "Other",
                       isAllLabel: true,
+                      tabIndex: tabIndex,
                     );
                   },
             isLoading: provider.isLabelLoadingMap["Other"] == true,
-            buttonWidth: isMobile ? 24.w : 12.w,
-            radius: 8,
+            // buttonWidth: isMobile ? 24.w : 12.w,
+            radius: 6,
           ),
-        if (showAllLabels) SizedBox(width: 2.w),
+        if (showAllLabels) SizedBox(width: 1.w),
         if (showAllLabels)
           ButtonWidget(
             text: "All Labels",
@@ -91,11 +94,12 @@ class LocationLabelsButtons extends StatelessWidget {
                       id: orderId.toString(),
                       courier: courier.toString(),
                       isAllLabel: true,
+                      tabIndex: tabIndex,
                     );
                   },
             isLoading: provider.isLabelLoadingMap[orderId] == true,
-            buttonWidth: isMobile ? 18.w : 10.w,
-            radius: 8,
+            // buttonWidth: isMobile ? 18.w : 10.w,
+            radius: 6,
           ),
         if (showSingleLabel)
           ButtonWidget(
@@ -109,13 +113,14 @@ class LocationLabelsButtons extends StatelessWidget {
                       shipmentId: shipmentIds,
                       id: orderId.toString(),
                       courier: courier.toString(),
+                      tabIndex: tabIndex,
                     );
                   },
             isLoading: provider.isLabelLoadingMap[orderId] == true,
-            buttonWidth: isMobile ? 15.w : 7.w,
-            radius: 8,
+            // buttonWidth: isMobile ? 15.w : 7.w,
+            radius: 6,
           ),
-        SizedBox(width: 2.w),
+        SizedBox(width: 1.w),
         if (showTrackIcon)
           GestureDetector(
             onTap: () async {
@@ -127,13 +132,13 @@ class LocationLabelsButtons extends StatelessWidget {
               }
             },
             child: Container(
-              padding: const EdgeInsets.all(8),
+              padding: const EdgeInsets.all(6),
               decoration: const BoxDecoration(
                   color: gSecondaryColor, shape: BoxShape.circle),
               child: Icon(
                 Icons.location_on,
                 color: gWhiteColor,
-                size: 3.h,
+                size: 2.h,
               ),
             ),
           ),

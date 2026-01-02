@@ -69,7 +69,7 @@ class _MyProfileDetailsState extends State<MyProfileDetails> {
                           fontSize: 6.dp),
                     ),
                     TextSpan(
-                      text: '12.3',
+                      text: '12.6',
                       style: TextStyle(
                           fontFamily: fontBook,
                           color: gBlackColor,

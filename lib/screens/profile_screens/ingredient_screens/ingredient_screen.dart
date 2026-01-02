@@ -306,7 +306,7 @@ class _IngredientScreenState extends State<IngredientScreen>
                             }
                           },
                           isLoading: false,
-                          buttonWidth: 6.w,
+                          // buttonWidth: 6.w,
                           radius: 2,
                           color: gBlueColor,
                         ),

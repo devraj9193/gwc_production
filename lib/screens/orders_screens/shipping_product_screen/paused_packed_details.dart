@@ -149,8 +149,8 @@ class _PausedPackedDetailsState extends State<PausedPackedDetails> {
           if (result?.isNotEmpty == true)
             setState(() => packedStatus = result!);
         },
-        buttonWidth:
-            MediaQuery.of(context).size.shortestSide < 600 ? 16.w : 8.w,
+        // buttonWidth:
+        //     MediaQuery.of(context).size.shortestSide < 600 ? 16.w : 8.w,
         radius: 8,
         isLoading: false,
       ),

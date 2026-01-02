@@ -340,7 +340,7 @@ class _LogisticsScreenState extends State<LogisticsScreen>
                           text: 'Change Status',
                           onPressed: () {},
                           isLoading: false,
-                          buttonWidth: 10.w,
+                          // buttonWidth: 10.w,
                           radius: 8,
                           color: gBlueColor,
                         ),
@@ -768,7 +768,7 @@ class _LogisticsScreenState extends State<LogisticsScreen>
                             }
                           },
                           isLoading: false,
-                          buttonWidth: 6.w,
+                          // buttonWidth: 6.w,
                           radius: 2,
                           color: gBlueColor,
                         ),

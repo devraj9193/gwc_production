@@ -1,7 +1,19 @@
+import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 
+import '../common_widget/action_widgets/upload_screens/upload_screen.dart';
+import '../common_widget/delivery_update/delivery_update.dart';
+import '../common_widget/delivery_update/get_delivery_update.dart';
+import '../common_widget/tracking/cook_kit_tracking.dart';
+import '../controller/model/additional_order_models/get_additional_order_model.dart';
 import '../controller/model/shipping_orders_model/order_lists_model.dart';
+import '../controller/providers/additional_orders_provider.dart';
+import '../controller/providers/order_lists_provider.dart';
+import '../screens/additional_order_screens/order_detils_screen.dart';
 import '../screens/orders_screens/shipping_details_screen.dart';
+import '../screens/orders_screens/shipping_product_screen/old_shipping_product_screen.dart';
+import '../screens/ship_rocket_order_list_screens/widget/all_label_view_screen.dart';
 import '../splash_screen.dart';
 import '../dashboard_screen.dart';
 import '../screens/login_screens/shipping_login.dart';
@@ -10,34 +22,27 @@ import '../common_widget/tracking/welcome_letter.dart';
 import '../utils/gwc_apis.dart';
 
 final GoRouter appRouter = GoRouter(
-  // initialLocation: '/',
+  initialLocation: '/',
   redirect: (context, state) {
-    final prefs = GwcApi.preferences!;
-    final isLoggedIn = prefs.getBool(GwcApi.isLogin) ?? false;
+    final prefs = GwcApi.preferences;
+    final isLoggedIn = prefs?.getBool(GwcApi.isLogin) ?? false;
 
-    final path = state.uri.path; // ✅ IMPORTANT
+    final goingToLogin = state.matchedLocation == '/login';
+    final goingToSplash = state.matchedLocation == '/';
 
-    // ✅ Allow deep links on refresh
-    if (path == '/welcome_letter' ||
-        path == '/shipping-details' ||
-        path == '/labels') {
-      return null;
-    }
-
-    if (path == '/') {
-      return isLoggedIn ? '/dash' : '/login';
-    }
-
-    if (!isLoggedIn && path != '/login') {
+    // 🔒 Not logged in → always go to login
+    if (!isLoggedIn && !goingToLogin) {
       return '/login';
     }
 
-    if (isLoggedIn && path == '/login') {
+    // 🔒 Logged in → block going back to login or splash
+    if (isLoggedIn && (goingToLogin || goingToSplash)) {
       return '/dash';
     }
 
-    return null;
+    return null; // allow navigation
   },
+
   routes: [
     /// Splash
     GoRoute(
@@ -71,38 +76,33 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: '/shipping-details',
       builder: (context, state) {
-        final qp = state.uri.queryParameters;
-        final extra = state.extra as Map<String, dynamic>?;
+        final id = state.uri.queryParameters['id'];
+        final tab = state.uri.queryParameters['tab'];
+
+        final provider = context.read<OrderListsProvider>();
+
+        WidgetsBinding.instance.addPostFrameCallback((_) async {
+          if (provider.selectedItem == null) {
+            if (tab == '5') {
+              await provider.fetchDeliveredAndOrders(1);
+            } else {
+              await provider.getShipmentList(1);
+            }
+
+            provider.restoreSelectedItem(
+              id: id ?? '',
+              tabIndex: tab ?? '',
+            );
+          }
+        });
 
         return ShippingDetailsScreen(
-          tapIndex: qp['tapIndex'],
-          userName: qp['userName'],
-          id: qp['id'],
-          address: qp['address'],
-          addressNo: qp['addressNo'],
-          city: qp['city'],
-          state: qp['state'],
-          country: qp['country'],
-          pinCode: qp['pinCode'],
-          status: qp['status'],
-          userId: qp['userId'],
-          patientId: qp['patientId'],
-          notes: qp['notes'],
-          finalDiagnosis: qp['finalDiagnosis'],
-
-          // ✅ BOOLEANS FROM EXTRA (same as List<Orders>)
-          isTracking: extra?['isTracking'] ?? false,
-          isPacked: extra?['isPacked'] ?? false,
-          isJain: extra?['isJain'] ?? false,
-          isPriority: extra?['isPriority'] ?? false,
-          isRtoAndDelivered: extra?['isRtoAndDelivered'] ?? false,
-          showAddressNo: extra?['showAddressNo'] ?? false,
-
-          // ✅ list
-          label: extra?['label'] as List<Orders>?,
+          id: id ?? '',
+          tapIndex: tab ?? '',
         );
       },
     ),
+
 
     /// Labels
     GoRoute(
@@ -113,7 +113,24 @@ final GoRouter appRouter = GoRouter(
         return LabelsScreen(
           label: qp['label'] ?? '',
           title: qp['title'] ?? '',
-          courierName: qp['courier'] ?? '',
+          courierName: qp['courierName'] ?? '',
+          from: qp['from'] ?? '',
+          tabIndex: qp['tabIndex'] ?? '',
+        );
+      },
+    ),
+
+    /// All Labels
+    GoRoute(
+      path: '/all_labels',
+      builder: (context, state) {
+        final qp = state.uri.queryParameters;
+
+        return AllLabelViewScreen(
+          pdfUrl: qp['pdfUrl'] ?? '',
+          title: qp['title'] ?? '',
+          courierName: qp['courierName'] ?? '',
+          tabIndex: qp['tabIndex'] ?? '',
         );
       },
     ),
@@ -125,12 +142,113 @@ final GoRouter appRouter = GoRouter(
         final qp = state.uri.queryParameters;
 
         return WelcomeLetterScreen(
-          userName: qp['userName'] ?? '',
-          from: qp['from'],
-          id: qp['id'], // add this
+          userName: qp['userName'],
+          userId: qp['userId'],
+          id: qp['id'],
+          tabIndex: qp['tab'],
         );
       },
     ),
+
+    ///old shipping product screen
+    GoRoute(
+      path: '/old_shipping_product_screen',
+      builder: (context, state) {
+        final qp = state.uri.queryParameters;
+
+        return OldShippingProductScreen(
+          userId: qp['userId'] ?? '',
+        );
+      },
+    ),
+
+    ///shipping Upload screen
+    GoRoute(
+      path: '/upload_screen',
+      builder: (context, state) {
+        final qp = state.uri.queryParameters;
+        final extra = state.extra as Map<String, dynamic>?;
+
+        return UploadScreen(
+          userName: qp['userName'] ?? '',
+          address: qp['address'] ?? '',
+          addressNo: qp['addressNo'] ?? '',
+          userId: qp['userId'] ?? '',
+          label: extra?['label'] as List<Orders>?,
+        );
+      },
+    ),
+
+    ///shipping get delivery Update
+    GoRoute(
+      path: '/get_delivery_update',
+      builder: (context, state) {
+        final qp = state.uri.queryParameters;
+
+        return GetDeliveryUpdate(
+          userId: qp['userId'] ?? '',
+        );
+      },
+    ),
+
+    ///shipping Delivery Update
+    GoRoute(
+      path: '/delivery_update',
+      builder: (context, state) {
+        final qp = state.uri.queryParameters;
+        final extra = state.extra as Map<String, dynamic>?;
+
+        return DeliveryUpdate(
+          userName: qp['userName'] ?? '',
+          address: qp['address'] ?? '',
+          addressNo: qp['addressNo'] ?? '',
+          userId: qp['userId'] ?? '',
+          label: extra?['label'] as List<Orders>?,
+        );
+      },
+    ),
+
+    ///kit tracking
+    GoRoute(
+      path: '/kit_tracking',
+      builder: (context, state) {
+        final qp = state.uri.queryParameters;
+
+        return CookKitTracking(
+          awbNumber: qp['awbNumber'] ?? '',
+          userName: qp['userName'] ?? '',
+        );
+      },
+    ),
+
+    ///additional details
+    GoRoute(
+      path: '/additional_details',
+      builder: (context, state) {
+        final qp = state.uri.queryParameters;
+
+        final provider = context.read<AdditionalOrdersProvider>();
+
+        /// 1️⃣ normal navigation
+        AdditionalOrders? order = provider.selectedOrder;
+
+        /// 2️⃣ refresh restore
+        order ??= provider.restoreSelectedOrder();
+
+        /// 3️⃣ hard fallback
+        if (order == null) {
+          return const DashboardScreen(index: 1, tapIndex: 1);
+        }
+
+        return OrderDetailsScreen(
+          orderId: order.id.toString(),
+          tapIndex: qp['tapIndex'] ?? '',
+          isPacked: order.additionalOrderDetails?.status != null,
+          isNotPending: order.additionalOrderDetails != null,
+        );
+      },
+    ),
+
 
   ],
 );

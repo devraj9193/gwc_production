@@ -10,6 +10,7 @@ import '../../../controller/providers/search_filter_provider.dart';
 import '../../../utils/app_config.dart';
 import '../../../utils/common_screen_widget.dart';
 import '../../../utils/constants.dart';
+import '../../../utils/navigation_helper.dart';
 import '../../../widgets/customers_list_widgets.dart';
 import '../../../widgets/location_labels_buttons.dart';
 import '../../../widgets/no_data.dart';
@@ -21,8 +22,12 @@ import '../shipping_details_screen.dart';
 class DeliveredListPage extends StatefulWidget {
   final List<Map<String, dynamic>> deliveredList;
   final bool isPacked;
+  final String? tapIndex;
   const DeliveredListPage(
-      {Key? key, required this.deliveredList, this.isPacked = false})
+      {Key? key,
+      required this.deliveredList,
+      this.isPacked = false,
+      this.tapIndex})
       : super(key: key);
 
   @override
@@ -37,12 +42,18 @@ class _DeliveredListPageState extends State<DeliveredListPage> {
   @override
   void initState() {
     super.initState();
+
     final provider = Provider.of<OrderListsProvider>(context, listen: false);
-    provider.fetchDeliveredAndOrders(1);
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      provider.fetchDeliveredAndOrders(1);
+    });
 
     _scrollController.addListener(() {
       if (_scrollController.position.pixels >=
-          _scrollController.position.maxScrollExtent - 200) {
+          _scrollController.position.maxScrollExtent - 200 &&
+          !provider.isDelivered &&
+          provider.deliveredPage < provider.deliveredTotalPages) {
         provider.fetchDeliveredAndOrders(provider.deliveredPage);
       }
     });
@@ -97,12 +108,11 @@ class _DeliveredListPageState extends State<DeliveredListPage> {
         }).toList();
 
         return Column(
-                children: [
-                  SearchFilterBar<Map<String, dynamic>>(
-                      provider: filterProvider),
-                  deliveredProvider.isDelivered
-                      ? Center(child: buildCircularIndicator())
-                      :  Expanded(
+          children: [
+            SearchFilterBar<Map<String, dynamic>>(provider: filterProvider),
+            deliveredProvider.isDelivered
+                ? Center(child: buildCircularIndicator())
+                : Expanded(
                     child: searchText.isNotEmpty
                         ? ListView.builder(
                             controller: _scrollController,
@@ -149,7 +159,7 @@ class _DeliveredListPageState extends State<DeliveredListPage> {
                                           shipmentIds: ids,
                                           showAllLabels: true,
                                           orderId: entry.key,
-                                          courier: entry.key,
+                                          courier: entry.key,tabIndex: widget.tapIndex.toString(),
                                         ),
                                       ],
                                     ),
@@ -169,16 +179,16 @@ class _DeliveredListPageState extends State<DeliveredListPage> {
                               );
                             }).toList()),
                   ),
-                  PaginationWidget(
-                    currentPage: deliveredProvider.deliveredPage,
-                    totalPages: deliveredProvider.deliveredTotalPages,
-                    onPageChanged: (page) {
-                      deliveredProvider.fetchDeliveredAndOrders(page);
-                    },
-                  ),
-                  SizedBox(height: 1.h),
-                ],
-              );
+            PaginationWidget(
+              currentPage: deliveredProvider.deliveredPage,
+              totalPages: deliveredProvider.deliveredTotalPages,
+              onPageChanged: (page) {
+                deliveredProvider.fetchDeliveredAndOrders(page);
+              },
+            ),
+            SizedBox(height: 1.h),
+          ],
+        );
       },
     );
   }
@@ -190,32 +200,41 @@ class _DeliveredListPageState extends State<DeliveredListPage> {
 
     return GestureDetector(
       onTap: () {
-        Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => ShippingDetailsScreen(
-                label: patient["orders"] ?? [],
-                userId: data.user?.id?.toString() ?? '',
-                patientId: data.id?.toString() ?? '',
-                userName: data.user?.name.toString() ?? '',
-                // address: data.user?.address2 ?? '',
-                // city: data.user?.city ?? '',
-                // state: data.user?.state ?? '',
-                // country: data.user?.country ?? '',
-                pinCode: data.user?.pincode ?? '',
-                status: order.status ?? '',
-                addressNo: data.user?.address ?? '',
-                finalDiagnosis:
-                    patient['csDetails']?.first?.finalDiagnosis.toString(),
-                // // notes: data.notes ?? '',
-                isManifestSubmitted: patient['isManifestSubmitted'].toString(),
-                isJain: patient['isJain'].toString() == "1",
-                isPriority: patient['userLabelId'].toString() != "null",
-                isPacked: widget.isPacked,
-                isRtoAndDelivered: true,
-                showAddressNo: true,
-              ),
-            ));
+        context.read<OrderListsProvider>().setSelectedItem(
+          id: data.id.toString(),
+          tabIndex: widget.tapIndex.toString(),
+        );
+
+        NavigationHelper.goReplace(
+          context,
+          '/shipping-details?id=${data.id}&tab=${widget.tapIndex}',
+        );
+        // Navigator.push(
+        //     context,
+        //     MaterialPageRoute(
+        //       builder: (_) => ShippingDetailsScreen(
+        //         label: patient["orders"] ?? [],
+        //         userId: data.user?.id?.toString() ?? '',
+        //         patientId: data.id?.toString() ?? '',
+        //         userName: data.user?.name.toString() ?? '',
+        //         // address: data.user?.address2 ?? '',
+        //         // city: data.user?.city ?? '',
+        //         // state: data.user?.state ?? '',
+        //         // country: data.user?.country ?? '',
+        //         pinCode: data.user?.pincode ?? '',
+        //         status: order.status ?? '',
+        //         addressNo: data.user?.address ?? '',
+        //         finalDiagnosis:
+        //             patient['csDetails']?.first?.finalDiagnosis.toString(),
+        //         // // notes: data.notes ?? '',
+        //         isManifestSubmitted: patient['isManifestSubmitted'].toString(),
+        //         isJain: patient['isJain'].toString() == "1",
+        //         isPriority: patient['userLabelId'].toString() != "null",
+        //         isPacked: widget.isPacked,
+        //         isRtoAndDelivered: true,
+        //         showAddressNo: true,
+        //       ),
+        //     ));
       },
       child: Column(
         children: [
@@ -286,13 +305,15 @@ class _DeliveredListPageState extends State<DeliveredListPage> {
                     ],
                   ),
                 ),
-                if (order != null)
+                if (order?.shippingId != null &&
+                    order!.shippingId!.toString().isNotEmpty)
                   LocationLabelsButtons(
                     shipmentIds: _getShipmentIds(order.shippingId),
                     orderId: data.id.toString(),
                     courier: order.courierName ?? '',
                     showSingleLabel: true,
                     showTrackIcon: true,
+                    tabIndex: widget.tapIndex.toString(),
                     awb: order.awbCode,
                   ),
               ],

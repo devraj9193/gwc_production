@@ -1398,7 +1398,7 @@ class _OrderStatusState extends State<OrderStatus>
               }
             },
             isLoading: false,
-            buttonWidth: 15.w,
+            // buttonWidth: 15.w,
             radius: 8,
           ),
           // TextButton(

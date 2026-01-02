@@ -13,8 +13,10 @@ dependencies:
 
   # UI
   cupertino_icons: ^1.0.2
+
   responsive_builder: ^0.7.1
   dropdown_button2: ^2.3.9
+  horizontal_data_table: ^4.3.3
   crop_your_image: ^1.0.0
   flutter_native_splash: ^2.4.1
   convex_bottom_bar: ^3.0.0

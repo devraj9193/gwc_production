@@ -16,6 +16,7 @@ import '../../../controller/model/tracking_model/shipping_track_model.dart';
 import '../../../utils/common_screen_widget.dart';
 import '../../../utils/constants.dart';
 import '../../../widgets/widgets.dart';
+import '../../utils/navigation_helper.dart';
 
 class CookKitTracking extends StatefulWidget {
   final String userName;
@@ -150,8 +151,11 @@ class _CookKitTrackingState extends State<CookKitTracking> {
           child: Column(
             children: [
               buildAppBar(() {
-                Navigator.pop(context);
-              }),
+                NavigationHelper.goBack(
+                  context,
+                  fallback: '/shipping-details',
+                );
+              },),
               Expanded(
                 child: (showTrackingProgress)
                     ? buildCircularIndicator()

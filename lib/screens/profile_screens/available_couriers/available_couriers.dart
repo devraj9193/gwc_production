@@ -125,7 +125,7 @@ class _AvailableCouriersState extends State<AvailableCouriers> {
               text: "Submit",
               onPressed: provider.isPinCodeLoading ? () {} : handleSubmit,
               isLoading: provider.isPinCodeLoading,
-              buttonWidth: responsive.isMobile ? 15.w : 10.w,
+              // buttonWidth: responsive.isMobile ? 15.w : 10.w,
               radius: 8,
             ),
           ),

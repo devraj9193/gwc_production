@@ -336,10 +336,10 @@ class _PoStockInState extends State<PoStockIn> {
                               text: 'Submit',
                               isLoading: false,
                               radius: 8,
-                              buttonWidth:
-                                  MediaQuery.of(context).size.shortestSide < 600
-                                      ? 15.w
-                                      : 7.w,
+                              // buttonWidth:
+                              //     MediaQuery.of(context).size.shortestSide < 600
+                              //         ? 15.w
+                              //         : 7.w,
                               color: gPrimaryColor,
                             ),
                           ),
@@ -475,10 +475,10 @@ class _PoStockInState extends State<PoStockIn> {
                         text: 'QC Check',
                         isLoading: false,
                         radius: 8,
-                        buttonWidth:
-                            MediaQuery.of(context).size.shortestSide < 600
-                                ? 15.w
-                                : 8.w,
+                        // buttonWidth:
+                        //     MediaQuery.of(context).size.shortestSide < 600
+                        //         ? 15.w
+                        //         : 8.w,
                         color: gPrimaryColor,
                       ),
                     ],

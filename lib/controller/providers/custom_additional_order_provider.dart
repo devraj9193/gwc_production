@@ -300,7 +300,7 @@ class CustomAdditionalOrdersProvider extends ChangeNotifier {
               }
             },
             isLoading: false,
-            buttonWidth: 100,
+            // buttonWidth: 100,
             radius: 8,
           ),
         ],

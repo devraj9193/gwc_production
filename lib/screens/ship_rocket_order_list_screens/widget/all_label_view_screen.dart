@@ -16,11 +16,13 @@ class AllLabelViewScreen extends StatefulWidget {
   final String pdfUrl;
   final String title;
   final String courierName;
+  final String? tabIndex;
+
   const AllLabelViewScreen({
     Key? key,
     required this.pdfUrl,
     required this.title,
-    required this.courierName,
+    required this.courierName, this.tabIndex,
   }) : super(key: key);
 
   @override

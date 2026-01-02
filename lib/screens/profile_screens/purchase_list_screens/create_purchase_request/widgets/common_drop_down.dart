@@ -4,6 +4,7 @@ import 'package:flutter_sizer/flutter_sizer.dart';
 
 import '../../../../../controller/model/create_purchase_model/get_vendor_list_model.dart';
 import '../../../../../utils/constants.dart';
+import '../../../../../utils/opacity_to_alpha.dart';
 
 class CommonDropdown extends StatelessWidget {
   final String label;
@@ -55,8 +56,6 @@ class CommonDropdown extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final defaultColor = borderColor ?? Colors.grey.shade400;
-    final focusColor = focusedBorderColor ?? theme.colorScheme.primary;
     final errColor = errorBorderColor ?? theme.colorScheme.error;
     final width = borderWidth ?? 1.2;
 
@@ -75,9 +74,26 @@ class CommonDropdown extends StatelessWidget {
           decoration: InputDecoration(
             isDense: true,
             contentPadding: EdgeInsets.symmetric(horizontal: 2.w, vertical: 1.3.h),
-            border: getInputBorder(defaultColor, width),
-            enabledBorder: getInputBorder(defaultColor, width),
-            focusedBorder: getInputBorder(focusColor, width + 0.3),
+            filled: true,
+            fillColor: gWhiteColor,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: BorderSide(
+                  color: newLightGreyColor.withAlpha(AlphaHelper.fromOpacity(0.5))
+              ),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: BorderSide(
+                  color: newLightGreyColor.withAlpha(AlphaHelper.fromOpacity(0.5))
+              ),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: BorderSide(
+                  color: newLightGreyColor.withAlpha(AlphaHelper.fromOpacity(0.5))
+              ),
+            ),
             errorBorder: getInputBorder(errColor, width),
             focusedErrorBorder: getInputBorder(errColor, width + 0.3),
             suffixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),

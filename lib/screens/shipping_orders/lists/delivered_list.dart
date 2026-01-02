@@ -16,10 +16,11 @@ import '../../../widgets/shipping_grid_view_data.dart';
 import '../shipping_details_screen.dart';
 
 class DeliveredListPage extends StatefulWidget {
+  final String tapIndex;
   final List<Map<String, dynamic>> deliveredList;
   final bool isPacked;
   const DeliveredListPage(
-      {Key? key, required this.deliveredList, this.isPacked = false})
+      {Key? key, required this.deliveredList, this.isPacked = false, required this.tapIndex})
       : super(key: key);
 
   @override
@@ -110,7 +111,7 @@ class _DeliveredListPageState extends State<DeliveredListPage> {
                                 LocationLabelsButtons(
                                   shipmentIds: ids,
                                   showAllLabels: true,
-                                  orderId: entry.key,
+                                  orderId: entry.key,tabIndex: widget.tapIndex.toString(),
                                   courier: entry.key,
                                 ),
                               ],
@@ -232,7 +233,7 @@ class _DeliveredListPageState extends State<DeliveredListPage> {
                   shipmentIds: _getShipmentIds(order.shippingId),
                   orderId: data.id.toString(),
                   courier: order.courierName ?? '',
-                  showSingleLabel: true,
+                  showSingleLabel: true,tabIndex: widget.tapIndex.toString(),
                   showTrackIcon: true,
                   awb: order.awbCode,
                 ),

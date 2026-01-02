@@ -7,6 +7,7 @@ import '../../../controller/providers/shipping_orders_provider.dart';
 import '../../../controller/model/shipping_product_model/shipping_product_model.dart';
 import '../../../utils/common_screen_widget.dart';
 import '../../../utils/constants.dart';
+import '../../../utils/navigation_helper.dart';
 import '../../../widgets/widgets.dart';
 
 class OldShippingProductScreen extends StatefulWidget {
@@ -61,7 +62,12 @@ class _OldShippingProductScreenState extends State<OldShippingProductScreen>
           Padding(
             padding: EdgeInsets.symmetric(horizontal: 3.w),
             child: buildAppBar(
-              () => Navigator.pop(context),
+              () {
+                NavigationHelper.goBack(
+                  context,
+                  fallback: '/shipping-details',
+                );
+              },
             ),
           ),
           Expanded(child: Column(children: [

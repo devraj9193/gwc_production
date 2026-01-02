@@ -210,10 +210,10 @@ class _OrdersListItemsViewState extends State<OrdersListItemsView> {
                                     sendStatus(data, pendingList);
                                   },
                             isLoading: isLoadingMap[data.id] == true,
-                            buttonWidth:
-                                MediaQuery.of(context).size.shortestSide < 600
-                                    ? 15.w
-                                    : 7.w,
+                            // buttonWidth:
+                            //     MediaQuery.of(context).size.shortestSide < 600
+                            //         ? 15.w
+                            //         : 7.w,
                             radius: 8,
                           ),
                       ),
@@ -467,7 +467,7 @@ class _OrdersListItemsViewState extends State<OrdersListItemsView> {
               }
             },
             isLoading: false,
-            buttonWidth: 15.w,
+            // buttonWidth: 15.w,
             radius: 8,
           ),
           // TextButton(

@@ -92,7 +92,7 @@ class CommonDialog extends StatelessWidget {
                             isLoading: false,
                             radius: 5,
                             color: gGreyColor,
-                            buttonWidth: 8.w,
+                            // buttonWidth: 8.w,
                           ),
                           SizedBox(width: 2.w),
                           ButtonWidget(
@@ -101,7 +101,7 @@ class CommonDialog extends StatelessWidget {
                             isLoading: false,
                             radius: 5,
                             color: gBlueColor,
-                            buttonWidth: 8.w,
+                            // buttonWidth: 8.w,
                           ),
                         ],
                       ),

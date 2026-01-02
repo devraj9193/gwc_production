@@ -15,16 +15,21 @@ import '../../../utils/common_screen_widget.dart';
 import '../../../utils/constants.dart';
 import '../../../utils/opacity_to_alpha.dart';
 import '../../../utils/shipping_member_storage.dart';
+import '../../../widgets/common_divider.dart';
 import '../../../widgets/location_labels_buttons.dart';
 import '../../../widgets/no_data.dart';
+import 'order_time_line.dart';
+import 'previous_order_card.dart';
 
 class PackedListView extends StatefulWidget {
+  final String tapIndex;
   final List<CustomOrdersTempList> item;
   final UserDetails? userDetails;
   const PackedListView({
     Key? key,
     required this.item,
     this.userDetails,
+    required this.tapIndex,
   }) : super(key: key);
 
   @override
@@ -104,16 +109,20 @@ class _PackedListViewState extends State<PackedListView> {
                               padding: EdgeInsets.symmetric(horizontal: 2.w),
                               child: Row(
                                 children: [
-                                  Text(entry.key.toUpperCase(),
-                                      style: TextStyle(
-                                          fontSize: fontSize13,
-                                          fontFamily: fontBold,
-                                          color: Colors.blue)),
+                                  Text(
+                                    entry.key.toUpperCase(),
+                                    style: TextStyle(
+                                      fontSize: fontSize12,
+                                      fontFamily: fontMedium,
+                                      color: Colors.blue,
+                                    ),
+                                  ),
                                   LocationLabelsButtons(
                                     shipmentIds: ids,
                                     showAllLabels: true,
                                     orderId: entry.key,
                                     courier: entry.key,
+                                    tabIndex: widget.tapIndex.toString(),
                                   ),
                                 ],
                               ),
@@ -139,7 +148,7 @@ class _PackedListViewState extends State<PackedListView> {
 
   Widget _buildMainView(CustomOrdersTempList data,
       {bool isSearch = false, bool isLastInGroup = false}) {
-    final updatedDate = DateTime.tryParse(data.updatedAt ?? '');
+    // final updatedDate = DateTime.tryParse(data.updatedAt ?? '');
 
     return GestureDetector(
       // onTap: () => Navigator.push(
@@ -152,37 +161,53 @@ class _PackedListViewState extends State<PackedListView> {
       //     ),
       //   ),
       // ),
-      child: Container(
+      child: Card(
         color: gWhiteColor,
-        child: Column(
-          children: [
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: 2.w),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
+        elevation: 1,
+        shadowColor: gBlackColor.withAlpha(AlphaHelper.fromOpacity(0.5)),
+        margin: EdgeInsets.only(left: 1.5.w, right: 1.5.h, bottom: 1.5.h),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(6),
+          side: BorderSide(
+            color: gGreyColor.withAlpha(AlphaHelper.fromOpacity(0.1)),
+            width: 1,
+          ),
+        ),
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: 1.5.w, vertical: 2.h),
+          child: Column(
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: gWhiteColor,
-                      border: Border.all(
-                          color: gGreyColor
-                              .withAlpha(AlphaHelper.fromOpacity(0.5))),
-                    ),
-                    child: Icon(Icons.person,
-                        color:
-                            gGreyColor.withAlpha(AlphaHelper.fromOpacity(0.5)),
-                        size: 4.h),
-                  ),
-                  SizedBox(width: 2.w),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          data.name ?? "",
-                          style: AllListText().headingText(),
+                        Row(crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              data.name ?? "",
+                              style: AllListText().headingText(),
+                            ),
+                            SizedBox(width: 0.5.w),
+                            if (data.previousOrders != null &&
+                                data.previousOrders!.isNotEmpty)
+                              GestureDetector(
+                                onTap: () {
+                                    showPreviousOrdersPopup(
+                                      context,
+                                      orders: data.previousOrders!,
+                                      title: data.name ?? '',
+                                    );
+                                },
+                                child: Icon(
+                                  Icons.history,
+                                  size: 2.5.h,
+                                  color: gSecondaryColor,
+                                ),
+                              ),
+                          ],
                         ),
                         Text(
                           data.itemName ?? '-',
@@ -208,38 +233,35 @@ class _PackedListViewState extends State<PackedListView> {
                             ),
                           ],
                         ),
-                        Row(
-                          children: [
-                            Text("Awb Number: ",
-                                style: AllListText().otherText()),
-                            Text(
-                              data.awbNumber ?? '',
-                              style: AllListText().subHeadingText(),
-                            ),
-                            SizedBox(width: 0.5.w),
-                            GestureDetector(
-                              onTap: () {
-                                Clipboard.setData(
-                                    ClipboardData(text: data.awbNumber ?? ''));
-                                AppConfig()
-                                    .showSnackbar(context, "AWB Number Copied");
-                              },
-                              child: Icon(
-                                Icons.copy_sharp,
-                                size: 2.h,
-                                color: gHintTextColor,
-                              ),
-                            ),
-                          ],
-                        ),
-                        if (updatedDate != null)
+                        if (data.awbNumber != null &&
+                            data.awbNumber != "null" &&
+                            data.awbNumber!.trim().isNotEmpty)
                           Row(
                             children: [
-                              Text("Date: ", style: AllListText().otherText()),
                               Text(
-                                "${DateFormat('dd MMM yyyy').format(updatedDate)}, "
-                                "${DateFormat('hh : mm aa').format(updatedDate)}",
+                                "Awb Number: ",
+                                style: AllListText().otherText(),
+                              ),
+                              Text(
+                                data.awbNumber!,
                                 style: AllListText().subHeadingText(),
+                              ),
+                              SizedBox(width: 0.5.w),
+                              GestureDetector(
+                                onTap: () {
+                                  Clipboard.setData(
+                                    ClipboardData(text: data.awbNumber!),
+                                  );
+                                  AppConfig().showSnackbar(
+                                    context,
+                                    "AWB Number Copied",
+                                  );
+                                },
+                                child: Icon(
+                                  Icons.copy_sharp,
+                                  size: 2.h,
+                                  color: gHintTextColor,
+                                ),
                               ),
                             ],
                           ),
@@ -252,13 +274,21 @@ class _PackedListViewState extends State<PackedListView> {
                     courier: data.courierPartner,
                     showSingleLabel: true,
                     showTrackIcon: true,
+                    tabIndex: widget.tapIndex.toString(),
                     awb: data.awbNumber,
                   ),
                 ],
               ),
-            ),
-            CustomGroupDivider(isLastInGroup: isLastInGroup),
-          ],
+              const CommonDivider(),
+              SizedBox(height: 0.5.h),
+              OrderTimeline(
+                createdAt: data.createdAt,
+                approvedDate: data.approvedDate,
+                packedDate: data.packedDate,
+                dispatchedDate: data.dispatchedDate,
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -74,6 +74,7 @@ const mediumTextColor = Color(0xff676363);
 const lightTextColor = Color(0xffB9B4B4);
 const whiteTextColor = Color(0xffFFFFFF);
 const dashboardTextColor = Color(0xffC7A102);
+const kLineColor = Color(0xffB9B4B4);
 
 // new dashboard colors
 const kNumberCircleRed = Color(0xffEF8484);

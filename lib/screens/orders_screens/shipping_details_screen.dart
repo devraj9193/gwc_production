@@ -1,19 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_sizer/flutter_sizer.dart';
-import 'package:gwc_shipping_web/screens/shipping_orders/shipping_product_screen/old_shipping_product_screen.dart';
-import 'package:gwc_shipping_web/utils/navigation_helper.dart';
+import 'package:gwc_shipping_web/widgets/loading_indicator.dart';
 import 'package:provider/provider.dart';
+
 import '../../common_widget/action_widgets/action_widget.dart';
-import '../../common_widget/action_widgets/upload_screens/upload_screen.dart';
-import '../../common_widget/delivery_update/delivery_update.dart';
-import '../../common_widget/delivery_update/get_delivery_update.dart';
-import '../../common_widget/tracking/cook_kit_tracking.dart';
-import '../../common_widget/tracking/labels_screen.dart';
-import '../../common_widget/tracking/welcome_letter.dart';
 import '../../common_widget/details_screen/user_info.dart';
 import '../../controller/model/shipping_orders_model/order_lists_model.dart';
 import '../../controller/providers/auth_provider.dart';
+import '../../controller/providers/order_lists_provider.dart';
 import '../../utils/constants.dart';
+import '../../utils/navigation_helper.dart';
 import '../../widgets/shipping_grid_view_data.dart';
 import '../../widgets/widgets.dart';
 import 'common_screen/shipping_grid_view_widget.dart';
@@ -21,280 +17,358 @@ import 'shipping_product_screen/packed_product_details.dart';
 import 'shipping_product_screen/paused_packed_details.dart';
 import 'shipping_product_screen/shipping_product_screen.dart';
 
-class ShippingDetailsScreen extends StatefulWidget {
-  final String? tapIndex,
-      userName,
-      id,
-      address,
-      addressNo,
-      city,
-      state,
-      country,
-      pinCode,
-      status,
-      userId,
-      patientId,
-      isManifestSubmitted,
-      notes,
-      finalDiagnosis;
-  final List<Orders>? label;
-  final bool isTracking, isPacked, isJain, isPriority, isRtoAndDelivered,showAddressNo;
+class ShippingDetailsScreen extends StatelessWidget {
+  final String id;
+  final String tapIndex;
 
   const ShippingDetailsScreen({
-    Key? key,
-    this.tapIndex,
-    this.id,
-    this.userName,
-    this.address,
-    this.addressNo,
-    this.status,
-    this.userId,
-    this.isManifestSubmitted,
-    this.city,
-    this.state,
-    this.country,
-    this.pinCode,
-    this.patientId,
-    this.finalDiagnosis,
-    this.notes,
-    this.label,
-    this.isTracking = false,
-    this.isPacked = false,
-    this.isJain = false,
-    this.isPriority = false,
-    this.isRtoAndDelivered = false,
-    this.showAddressNo = false,
-  }) : super(key: key);
+    super.key,
+    required this.id,
+    required this.tapIndex,
+  });
 
-  @override
-  State<ShippingDetailsScreen> createState() => _ShippingDetailsScreenState();
-}
-
-class _ShippingDetailsScreenState extends State<ShippingDetailsScreen> {
   @override
   Widget build(BuildContext context) {
-    final auth = Provider.of<AuthProvider>(context);
-    final isLabelEmpty = widget.label == null || widget.label!.isEmpty;
-    final order = isLabelEmpty ? null : widget.label!.first;
+    final auth = context.watch<AuthProvider>();
+    final provider = context.watch<OrderListsProvider>();
 
-    return Scaffold(
-      backgroundColor: gWhiteColor,
-      body: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: 3.w),
-              child: buildAppBar(
-                () => NavigationHelper.goBack(
-                  context,
-                  fallback: '/dash?index=0&tab=${widget.tapIndex ?? 0}',
-                ),
-                customAction: true,
-                actions: [
-                  ActionWidget(
-                    onShoppingItems: () {
-                      Navigator.of(context).push(MaterialPageRoute(
-                        builder: (_) => OldShippingProductScreen(
-                          userId: widget.userId.toString(),
-                        ),
-                      ));
-                    },
-                    onUpload: () {
-                      Navigator.of(context).push(MaterialPageRoute(
-                        builder: (_) => UploadScreen(
-                          userName: widget.userName,
-                          address: widget.address,
-                          addressNo: widget.addressNo,
-                          label: widget.label,
-                          userId: widget.userId,
-                        ),
-                      ));
-                    },
-                    onDeliveryUpdate: () {
-                      Navigator.of(context).push(MaterialPageRoute(
-                        builder: (_) => widget.isManifestSubmitted == "1"
-                            ? GetDeliveryUpdate(userId: widget.userId ?? '')
-                            : DeliveryUpdate(
-                                userId: widget.userId,
-                                userName: widget.userName,
-                                address: widget.address,
-                                addressNo: widget.addressNo,
-                                label: widget.label,
-                              ),
-                      ));
-                    },
-                    onCookKitTracking: () {
-                      final awb = (widget.label?.isNotEmpty == true)
-                          ? widget.label!.first.awbCode ?? ''
-                          : '';
-                      Navigator.of(context).push(MaterialPageRoute(
-                        builder: (_) => CookKitTracking(
-                          awbNumber: awb,
-                          userName: widget.userName ?? '',
-                        ),
-                      ));
-                    },
+    if (provider.selectedItem == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        if (tapIndex == '5') {
+          await provider.fetchDeliveredAndOrders(1);
+        } else {
+          await provider.getShipmentList(1);
+        }
+
+        provider.restoreSelectedItem(
+          id: id,
+          tabIndex: tapIndex,
+        );
+      });
+
+      return const Scaffold(
+        body: Center(child: LoadingIndicator()),
+      );
+    }
+
+    dynamic item = provider.selectedItem;
+
+// ✅ Web refresh recovery
+    if (item == null) {
+      if (tapIndex == '5') {
+        item = provider.combinedDeliveredAndOrders
+            .where((e) => e['patient']?.id?.toString() == id)
+            .cast<Map<String, dynamic>?>()
+            .firstOrNull;
+      } else {
+        item = provider.pending
+            .cast<dynamic>()
+            .followedBy(provider.paused)
+            .followedBy(provider.dispatch)
+            .followedBy(provider.inTransit)
+            .followedBy(provider.rto)
+            .firstWhere(
+              (e) => e.id.toString() == id,
+          orElse: () => null,
+        );
+      }
+    }
+
+    if (item == null) {
+      return const Scaffold(
+        body: Center(child: LoadingIndicator()),
+      );
+    }
+
+    /// -------- NORMALIZE DATA (Delivered vs Others) --------
+    final patient = tapIndex == '5' ? item['patient'] : item.patient;
+    final List<Orders> orders =
+    tapIndex == '5' ? List<Orders>.from(item['orders']) : item.orders ?? [];
+
+    final order = orders.isNotEmpty ? orders.first : null;
+
+    final userName = patient?.user?.name ?? '';
+    final status = getStatus(item, tapIndex);
+    final address = patient?.user?.address ?? '';
+    final addressNo = patient?.address2 ?? '';
+    final city = patient?.city ?? '';
+    final state = patient?.state ?? '';
+    final country = patient?.country ?? '';
+    final pinCode = patient?.user?.pincode ?? '';
+    final patientId = patient?.id?.toString();
+
+    final isManifestSubmitted =
+    tapIndex == '5' ? item['isManifestSubmitted'] : item.isManifestSubmitted;
+
+    final isJain = tapIndex == '5' ? item['isJain'] == true : item.isJain == true;
+    final isPriority =
+    tapIndex == '5' ? item['isRepeat'] == true : item.isRepeat == true;
+
+    final isPacked = tapIndex == '2' || tapIndex == '3';
+    final isRtoAndDelivered = tapIndex == '4' || tapIndex == '5';
+
+    final isLabelEmpty = orders.isEmpty;
+
+    return PopScope(
+      canPop: false,
+      child: Scaffold(
+        backgroundColor: gWhiteColor,
+        body: SafeArea(
+          child: Column(
+            children: [
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: 3.w),
+                child: buildAppBar(
+                      () => NavigationHelper.goBack(
+                    context,
+                    fallback: '/dash?index=0&tab=$tapIndex',
                   ),
-                ],
-              ),
-            ),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: EdgeInsets.symmetric(vertical: 1.h),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    CommonProfileTileWidget(
-                      title: "Name : ",
-                      subTitle: widget.userName,
-                      status: widget.status,
-                      showJain: widget.isJain,
-                      address2: widget.addressNo,
-                      city: widget.city,
-                      country: widget.country,
-                      state: widget.state,
-                      pinCode: widget.pinCode,
-                      showRepeat: false,
-                      showDispatch: false,
-                      showPriority: widget.isPriority,
-                      order: widget.label ?? [],
-                      showAddressNo: widget.showAddressNo,
-                    ),
-                    SizedBox(height: 1.h),
-                    ShippingGrid(
-                      items: shippingDetails,
-                      onItemTap: isLabelEmpty
-                          ? (id) {
-                              if (id == "3") {
-                                final uri = Uri(
-                                  path: '/welcome_letter', // ✅ underscore, not hyphen
-                                  queryParameters: {
-                                    "userName": widget.userName ?? '',
-                                    "from": "details",
-                                    "id": widget.id ?? '',
-                                  },
-                                );
-
-                                NavigationHelper.goReplace(
-                                  context,
-                                  uri.toString(),
-                                );
-
-                                // Navigator.push(
-                                //   context,
-                                //   MaterialPageRoute(
-                                //     builder: (_) => WelcomeLetterScreen(
-                                //       userName: widget.userName ?? '',
-                                //     ),
-                                //   ),
-                                // );
-                              }
-                            }
-                          : (id) {
-                              switch (id) {
-                                case "1":
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (_) => LabelsScreen(
-                                        label: order?.manifestUrl ?? '',
-                                        title: "Manifest",
-                                        courierName: order?.courierName ?? '',
-                                      ),
-                                    ),
-                                  );
-                                  break;
-                                case "2":
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (_) => LabelsScreen(
-                                        label: order?.labelUrl ?? '',
-                                        title: "Shipping Label",
-                                        courierName: order?.courierName ?? '',
-                                      ),
-                                    ),
-                                  );
-                                  break;
-                                case "3":
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (_) => WelcomeLetterScreen(
-                                        userName: widget.userName ?? '',
-                                      ),
-                                    ),
-                                  );
-                                  break;
-                              }
+                  customAction: true,
+                  actions: [
+                    ActionWidget(
+                      onShoppingItems: () {
+                        NavigationHelper.goPush(
+                          context,
+                          Uri(
+                            path: '/old_shipping_product_screen',
+                            queryParameters: {"userId": patientId},
+                          ).toString(),
+                        );
+                      },
+                      onUpload: () {
+                        NavigationHelper.goPush(
+                          context,
+                          Uri(
+                            path: '/upload_screen',
+                            queryParameters: {
+                              "userName": userName,
+                              "address": address,
+                              "addressNo": addressNo,
+                              "userId": patientId,
                             },
-                      backgroundColor: gSecondaryColor,
-                      iconColor: gWhiteColor,
-                      showOnlyThirdItem: isLabelEmpty,
+                          ).toString(),
+                          extra: {"label": orders},
+                        );
+                      },
+                      onDeliveryUpdate: !isPacked
+                          ? null
+                          : () {
+                        final uri = isManifestSubmitted == "1"
+                            ? Uri(
+                          path: '/get_delivery_update',
+                          queryParameters: {"userId": patientId},
+                        )
+                            : Uri(
+                          path: '/delivery_update',
+                          queryParameters: {
+                            "userName": userName,
+                            "address": address,
+                            "addressNo": addressNo,
+                            "userId": patientId,
+                          },
+                        );
+
+                        NavigationHelper.goPush(
+                          context,
+                          uri.toString(),
+                          extra: {"label": orders},
+                        );
+                      },
+                      onCookKitTracking: !isPacked
+                          ? null
+                          : () {
+                        final awb = order?.awbCode ?? '';
+                        NavigationHelper.goPush(
+                          context,
+                          Uri(
+                            path: '/kit_tracking',
+                            queryParameters: {
+                              "awbNumber": awb,
+                              "userName": userName,
+                            },
+                          ).toString(),
+                        );
+                      },
                     ),
-                    SizedBox(height: 1.h),
-                    buildBody(auth),
-                    // auth.isRestricted || widget.isRtoAndDelivered
-                    //     ? ShippingProductScreen(userId: widget.userId ?? '')
-                    //     : widget.isPacked
-                    //         ? PackedProductDetails(
-                    //             userId: widget.userId ?? '',
-                    //             patientId: widget.patientId,
-                    //           )
-                    //         :
-                    //         Column(
-                    //             children: [
-                    //               ShippingProductScreen(
-                    //                   userId: widget.userId ?? ""),
-                    //               SizedBox(height: 5.h),
-                    //               PausedPackedDetails(
-                    //                 id: widget.id.toString(),
-                    //                 userId: widget.userId.toString(),
-                    //                 userName: widget.userName.toString(),
-                    //                 note: widget.notes.toString(),
-                    //                 pinCode: widget.pinCode.toString(),
-                    //               ),
-                    //             ],
-                    //           ),
                   ],
                 ),
               ),
-            ),
-          ],
+
+              /// ---------------- BODY ----------------
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.symmetric(vertical: 1.h),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      CommonProfileTileWidget(
+                        title: "Name : ",
+                        subTitle: userName,
+                        status: status,
+                        showJain: isJain,
+                        address2: addressNo,
+                        city: city,
+                        country: country,
+                        state: state,
+                        pinCode: pinCode,
+                        showRepeat: false,
+                        showDispatch: false,
+                        showPriority: isPriority,
+                        order: orders,
+                        showAddressNo: true,
+                      ),
+
+                      SizedBox(height: 1.h),
+
+                      ShippingGrid(
+                        items: shippingDetails,
+                        backgroundColor: gSecondaryColor,
+                        iconColor: gWhiteColor,
+                        showOnlyThirdItem: isLabelEmpty,
+                        onItemTap: isLabelEmpty
+                            ? (id) {
+                          if (id == "3") {
+                            NavigationHelper.goReplace(
+                              context,
+                              Uri(
+                                path: '/welcome_letter',
+                                queryParameters: {
+                                  'userName': userName,
+                                  'userId': patientId,
+                                  'id': id,
+                                  'tab': tapIndex,
+                                },
+                              ).toString(),
+                            );
+
+                            // Navigator.push(
+                            //   context,
+                            //   MaterialPageRoute(
+                            //     builder: (_) => WelcomeLetterScreen(
+                            //       userName: widget.userName ?? '',
+                            //     ),
+                            //   ),
+                            // );
+                          }
+                        }
+                            : (id) {
+                          switch (id) {
+                            case "1":
+                              final uri = Uri(
+                                path: '/labels', // ✅ underscore, not hyphen
+                                queryParameters: {
+                                  "label": order?.manifestUrl ?? '',
+                                  "title": "Manifest",
+                                  "courierName": order?.courierName ?? '',
+                                  "from": 'details',
+                                },
+                              );
+
+                              NavigationHelper.goPush(
+                                context,
+                                uri.toString(),
+                              );
+                              break;
+                            case "2":
+                              final uri = Uri(
+                                path: '/labels', // ✅ underscore, not hyphen
+                                queryParameters: {
+                                  "label": order?.labelUrl ?? '',
+                                  "title": "Shipping Label",
+                                  "courierName": order?.courierName ?? '',
+                                  "from": 'details',
+                                },
+                              );
+
+                              NavigationHelper.goPush(
+                                context,
+                                uri.toString(),
+                              );
+                              break;
+                            case "3":
+                              final uri = Uri(
+                                path: '/welcome_letter',
+                                queryParameters: {
+                                  "userName": userName ?? '',
+                                  "userId": patientId ?? '',
+                                  "id": id,
+                                  "tab": tapIndex,
+                                },
+                              );
+
+                              NavigationHelper.goPush(context, uri.toString());
+
+                              break;
+                          }
+                        },
+                      ),
+
+                      SizedBox(height: 1.h),
+
+                      _buildBody(
+                        auth: auth,
+                        userId: patientId,
+                        isPacked: isPacked,
+                        isRtoAndDelivered: isRtoAndDelivered,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Widget buildBody(AuthProvider auth) {
-    if (auth.isRestricted || widget.isRtoAndDelivered) {
-      return ShippingProductScreen(
-        userId: widget.userId ?? '',
-      );
+  String getStatus(dynamic item, String tapIndex) {
+    // ✅ Approved tab
+    if (tapIndex == '0') {
+      return item.status ?? '';
     }
 
-    if (widget.isPacked) {
-      return PackedProductDetails(
-        userId: widget.userId ?? '',
-        patientId: widget.patientId,
-      );
+    // ✅ Delivered tab (Map)
+    if (tapIndex == '5') {
+      final orders = item['orders'] as List<Orders>?;
+      return orders != null && orders.isNotEmpty
+          ? orders.first.status ?? ''
+          : '';
+    }
+
+    // ✅ All other tabs
+    final orders = item.orders as List<Orders>?;
+    return orders != null && orders.isNotEmpty
+        ? orders.first.status ?? ''
+        : '';
+  }
+
+  Widget _buildBody({
+    required AuthProvider auth,
+    required String? userId,
+    required bool isPacked,
+    required bool isRtoAndDelivered,
+  }) {
+    if (auth.isRestricted || isRtoAndDelivered) {
+      return ShippingProductScreen(userId: userId ?? '');
+    }
+
+    if (isPacked) {
+      return PackedProductDetails(userId: userId ?? '');
     }
 
     return Column(
       children: [
-        ShippingProductScreen(
-          userId: widget.userId ?? '',
-        ),
+        ShippingProductScreen(userId: userId ?? ''),
         SizedBox(height: 5.h),
         PausedPackedDetails(
-          id: widget.id.toString(),
-          userId: widget.userId.toString(),
-          userName: widget.userName.toString(),
-          note: widget.notes.toString(),
-          pinCode: widget.pinCode.toString(),
+          id: userId ?? '',
+          userId: userId ?? '',
+          userName: '',
+          note: '',
+          pinCode: '',
         ),
       ],
     );
   }
-
 }

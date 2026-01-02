@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../utils/constants.dart';
 
-const tapSelectedColor = newBlackColor;
-const tapUnSelectedColor = lightTextColor;
+const tapSelectedColor = gSecondaryColor;
+const tapUnSelectedColor = gHintTextColor;
 const tapIndicatorColor = gSecondaryColor;
 
 class LoginScreen {
@@ -79,7 +79,7 @@ class TabBarText {
     return TextStyle(
       fontFamily: fontMedium,
       color: newBlackColor,
-      fontSize: fontSize15,
+      fontSize: fontSize14,
     );
   }
 
@@ -103,19 +103,19 @@ class TabBarText {
 class AllListText {
   TextStyle headingText() {
     return TextStyle(
-      height: 1.3,
-      fontFamily: fontBold,
+      height: 1.5,
+      fontFamily: fontMedium,
       color: newBlackColor,
-      fontSize: fontSize14,
+      fontSize: fontSize13,
     );
   }
 
-  TextStyle subHeadingText({Color clr = newBlackColor}) {
+  TextStyle subHeadingText({Color clr = gHintTextColor}) {
     return TextStyle(
       fontFamily: fontMedium,
-      height: 1.3,
+      height: 1.5,
       color: clr,
-      fontSize: fontSize12,
+      fontSize: fontSize11,
     );
   }
 
@@ -139,16 +139,16 @@ class AllListText {
 
   TextStyle otherText() {
     return TextStyle(
-      height: 1.3,
+      height: 1.5,
       fontFamily: fontBook,
       color: newBlackColor,
-      fontSize: fontSize12,
+      fontSize: fontSize10,
     );
   }
 
   TextStyle deliveryDateOtherText() {
     return TextStyle(
-      height: 1.3,
+      height: 1.5,
       fontFamily: fontBook,
       color: gSecondaryColor,
       fontSize: fontSize08,
@@ -157,7 +157,7 @@ class AllListText {
 
   TextStyle deliveryDateText(String status) {
     return TextStyle(
-      height: 1.3,
+      height: 1.5,
       fontFamily: fontMedium,
       color: status == "shipping_paused"
           ? gSecondaryColor
@@ -171,7 +171,7 @@ class AllListText {
   TextStyle pickupScheduledDateText(String status) {
     print(status);
     return TextStyle(
-      height: 1.3,
+      height: 1.5,
       fontFamily: fontMedium,
       color: status == "null" ? gSecondaryColor : gBlackColor,
       fontSize: fontSize12,

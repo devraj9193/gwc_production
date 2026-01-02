@@ -21,6 +21,7 @@ import '../../../utils/gwc_apis.dart';
 import '../../../widgets/widgets.dart';
 import '../../../dashboard_screen.dart';
 import '../../controller/model/shipping_orders_model/order_lists_model.dart';
+import '../../utils/navigation_helper.dart';
 
 class DeliveryUpdate extends StatefulWidget {
   final String? userName;
@@ -125,8 +126,11 @@ class _DeliveryUpdateState extends State<DeliveryUpdate> {
             Padding(
               padding: EdgeInsets.symmetric(horizontal: 3.w),
               child: buildAppBar(() {
-                Navigator.pop(context);
-              }),
+                NavigationHelper.goBack(
+                  context,
+                  fallback: '/shipping-details',
+                );
+              },),
             ),
             SizedBox(height: 1.h),
             Padding(

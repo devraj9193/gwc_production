@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_sizer/flutter_sizer.dart';
 import 'package:gwc_shipping_web/screens/custom_orders_temp/widgets/packed_list_view.dart';
 import 'package:gwc_shipping_web/screens/custom_orders_temp/widgets/pending_list_view.dart';
-import 'dart:convert';
-import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
 
 import '../../controller/model/login_model/login_model.dart';
@@ -12,7 +10,7 @@ import '../../controller/providers/search_filter_provider.dart';
 import '../../controller/model/custom_orders_temp_models/get_custom_orders_temp_model.dart';
 import '../../utils/common_screen_widget.dart';
 import '../../utils/constants.dart';
-import '../../utils/gwc_apis.dart';
+import '../../utils/opacity_to_alpha.dart';
 import '../../widgets/customers_list_widgets.dart';
 import '../../widgets/widgets.dart';
 
@@ -48,73 +46,84 @@ class _CustomOrdersListsState extends State<CustomOrdersLists>
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      child: Scaffold(
-        backgroundColor: gWhiteColor,
-        body: Consumer<CustomOrderTempProviders>(
-          builder: (context, provider, _) {
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                TabBar(
-                  tabAlignment: TabAlignment.start,
-                  controller: tabController,
-                  labelColor: tapSelectedColor,
-                  unselectedLabelColor: newLightGreyColor,
-                  padding: EdgeInsets.symmetric(horizontal: 2.w),
-                  isScrollable: true,
-                  labelPadding: EdgeInsets.only(
-                    right: 5.w,
-                    top: 1.h,
-                    bottom: 1.h,
-                  ),
-                  labelStyle: TabBarText().selectedText(),
-                  unselectedLabelStyle: TabBarText().unSelectedText(),
-                  indicatorColor: tapIndicatorColor,
-                  tabs: [
-                    buildTapCount(
-                        'Pending', provider.orderMap['pending']!.length),
-                    buildTapCount(
-                        'Packed', provider.orderMap['packed']!.length),
-                    buildTapCount(
-                        'Dispatched', provider.orderMap['dispatched']!.length),
-                    buildTapCount(
-                        'Delivered', provider.orderMap['delivered']!.length),
-                    buildTapCount(
-                        'Canceled', provider.orderMap['canceled']!.length),
-                  ],
-                ),
-                Expanded(
-                  child: provider.isShippingLoading
-                      ? Center(child: buildCircularIndicator())
-                      : TabBarView(
-                          controller: tabController,
-                          children: [
-                            _buildTabView(provider.orderMap['pending']!,
-                                isPending: true),
-                            _buildTabView(provider.orderMap['packed']!),
-                            _buildTabView(provider.orderMap['dispatched']!),
-                            _buildTabView(provider.orderMap['delivered']!),
-                            _buildTabView(provider.orderMap['canceled']!),
-                          ],
-                        ),
-                ),
+    return Consumer<CustomOrderTempProviders>(
+      builder: (context, provider, _) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TabBar(
+              tabAlignment: TabAlignment.start,
+              controller: tabController,
+              labelColor: tapSelectedColor,
+              unselectedLabelColor:
+                  gTextColor.withAlpha(AlphaHelper.fromOpacity(0.5)),
+              isScrollable: true,
+              labelPadding: EdgeInsets.only(
+                  left: 2.w, right: 3.w, top: 1.5.h, bottom: 1.5.h),
+              // indicatorPadding: EdgeInsets.only(right: 25.w),
+              labelStyle: TabBarText().selectedText(),
+              unselectedLabelStyle: TabBarText().unSelectedText(),
+              indicatorColor: tapIndicatorColor,
+              tabs: [
+                buildTapCount('Pending', provider.orderMap['pending']!.length),
+                buildTapCount('Partner Assigned', provider.orderMap['packed']!.length),
+                buildTapCount(
+                    'Dispatched', provider.orderMap['dispatched']!.length),
+                buildTapCount(
+                    'Delivered', provider.orderMap['delivered']!.length),
+                buildTapCount(
+                    'Canceled', provider.orderMap['canceled']!.length),
               ],
-            );
-          },
-        ),
-      ),
+            ),
+            Expanded(
+              child: provider.isShippingLoading
+                  ? Center(child: buildCircularIndicator())
+                  : Container(
+                      color: gTapColor,
+                      child: TabBarView(
+                        controller: tabController,
+                        children: [
+                          _buildTabView(provider.orderMap['pending']!,
+                              widget.tapIndex.toString(),
+                              isPending: true),
+                          _buildTabView(
+                            provider.orderMap['packed']!,
+                            widget.tapIndex.toString(),
+                          ),
+                          _buildTabView(
+                            provider.orderMap['dispatched']!,
+                            widget.tapIndex.toString(),
+                          ),
+                          _buildTabView(
+                            provider.orderMap['delivered']!,
+                            widget.tapIndex.toString(),
+                          ),
+                          _buildTabView(
+                            provider.orderMap['canceled']!,
+                            widget.tapIndex.toString(),
+                          ),
+                        ],
+                      ),
+                    ),
+            ),
+          ],
+        );
+      },
     );
   }
 
   /// 🔁 Builds each tab with a search filter provider
-  Widget _buildTabView(List<CustomOrdersTempList> items,
+  Widget _buildTabView(List<CustomOrdersTempList> items, String tapIndex,
       {bool isPending = false}) {
     return ChangeNotifierProvider<SearchFilterProvider<CustomOrdersTempList>>(
       create: (_) => SearchFilterProvider<CustomOrdersTempList>(),
       builder: (_, __) => isPending
           ? PendingListView(item: items, userDetails: widget.userDetails)
-          : PackedListView(item: items, userDetails: widget.userDetails),
+          : PackedListView(
+              item: items,
+              userDetails: widget.userDetails,
+              tapIndex: widget.tapIndex.toString(),
+            ),
     );
   }
 }

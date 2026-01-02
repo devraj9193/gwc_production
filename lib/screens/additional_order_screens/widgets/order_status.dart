@@ -181,7 +181,7 @@ class _OrderStatusState extends State<OrderStatus> {
               setState(() => packedStatus = status!);
             }
           },
-          buttonWidth: MediaQuery.of(context).size.shortestSide < 600 ? 15.w : 7.w,
+          // buttonWidth: MediaQuery.of(context).size.shortestSide < 600 ? 15.w : 7.w,
           radius: 8, isLoading: false,
         ),
       );

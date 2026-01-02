@@ -126,6 +126,7 @@ class _ShippingStatusState extends State<ShippingStatus>
                     builder: (context, _) => RtoList(
                       packedList: provider.rto,
                       isPacked: true,
+                      tapIndex: "4",
                     ),
                   ),
                   // Delivered Tab
@@ -134,7 +135,7 @@ class _ShippingStatusState extends State<ShippingStatus>
                     builder: (context, _) => DeliveredListPage(
                       deliveredList:
                       provider.combinedDeliveredAndOrders,
-                      isPacked: true,
+                      isPacked: true, tapIndex: "5",
                     ),
                   ),
                 ],

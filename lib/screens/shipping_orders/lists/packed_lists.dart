@@ -124,7 +124,7 @@ class _PackedListsState extends State<PackedLists> {
                                               color: Colors.blue)),
                                       LocationLabelsButtons(
                                         shipmentIds: ids,
-                                        showAllLabels: true,
+                                        showAllLabels: true,tabIndex: widget.tapIndex.toString(),
                                         orderId: entry.key,
                                         courier: entry.key,
                                       ),
@@ -241,7 +241,7 @@ class _PackedListsState extends State<PackedLists> {
                 LocationLabelsButtons(
                   shipmentIds: [int.tryParse(order?.shippingId ?? '') ?? 0],
                   orderId: data.id.toString(),
-                  courier: order?.courierName ?? '',
+                  courier: order?.courierName ?? '',tabIndex: widget.tapIndex.toString(),
                   showSingleLabel: true,
                   showTrackIcon: true,
                   awb: order?.awbCode,

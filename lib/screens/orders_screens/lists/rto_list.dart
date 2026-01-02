@@ -6,10 +6,12 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../../common_widget/list/group_divider.dart';
 import '../../../common_widget/list/search_and_filter.dart';
+import '../../../controller/providers/order_lists_provider.dart';
 import '../../../controller/providers/search_filter_provider.dart';
 import '../../../utils/app_config.dart';
 import '../../../utils/common_screen_widget.dart';
 import '../../../utils/constants.dart';
+import '../../../utils/navigation_helper.dart';
 import '../../../widgets/customers_list_widgets.dart';
 import '../../../widgets/location_labels_buttons.dart';
 import '../../../widgets/shipping_grid_view_data.dart';
@@ -18,7 +20,13 @@ import '../shipping_details_screen.dart';
 class RtoList extends StatefulWidget {
   final List packedList;
   final bool isPacked;
-  const RtoList({Key? key, required this.packedList, this.isPacked = false})
+  final String? tapIndex;
+
+  const RtoList(
+      {Key? key,
+      required this.packedList,
+      this.isPacked = false,
+      this.tapIndex})
       : super(key: key);
 
   @override
@@ -114,7 +122,7 @@ class _RtoListState extends State<RtoList> {
                         color: Colors.blue)),
                 LocationLabelsButtons(
                   shipmentIds: ids,
-                  showAllLabels: true,
+                  showAllLabels: true,tabIndex: widget.tapIndex.toString(),
                   orderId: entry.key,
                   courier: entry.key,
                 ),
@@ -139,31 +147,44 @@ class _RtoListState extends State<RtoList> {
     final order = (orders != null && orders.isNotEmpty) ? orders.first : null;
 
     return GestureDetector(
-      onTap: () => Navigator.push(
+      onTap: () {
+        context.read<OrderListsProvider>().setSelectedItem(
+          id: data.id.toString(),
+          tabIndex: widget.tapIndex.toString(),
+        );
+
+        NavigationHelper.goReplace(
           context,
-          MaterialPageRoute(
-              builder: (_) => ShippingDetailsScreen(
-                    isTracking: true,
-                    label: orders ?? [],
-                    userId: data.patient?.user?.id.toString() ?? "",
-                    patientId: data.patient?.id.toString(),
-                    userName: data.patient?.user?.name ?? "",
-                    address: data.patient?.address2 ?? "",
-                    city: data.patient?.city ?? '',
-                    state: data.patient?.state ?? '',
-                    country: data.patient?.country ?? '',
-                    pinCode: data.patient?.user?.pincode ?? '',
-                    status: order.status ?? "",
-                    addressNo: data.patient?.user?.address ?? "",
-                    finalDiagnosis: data.csDetails?.isEmpty == true
-                        ? ""
-                        : data.csDetails?[0].finalDiagnosis ?? '',
-                    isManifestSubmitted: data.isManifestSubmitted,
-                    isPacked: widget.isPacked,
-                    isRtoAndDelivered: true,
-                    isJain: data.isJain == "1",
-                    isPriority: data.userLabelId != "null",
-                  ))),
+          '/shipping-details?id=${data.id}&tab=${widget.tapIndex}',
+        );
+        // Navigator.push(
+        //   context,
+        //   MaterialPageRoute(
+        //     builder: (_) => ShippingDetailsScreen(
+        //       isTracking: true,
+        //       label: orders ?? [],
+        //       userId: data.patient?.user?.id.toString() ?? "",
+        //       patientId: data.patient?.id.toString(),
+        //       userName: data.patient?.user?.name ?? "",
+        //       address: data.patient?.address2 ?? "",
+        //       city: data.patient?.city ?? '',
+        //       state: data.patient?.state ?? '',
+        //       country: data.patient?.country ?? '',
+        //       pinCode: data.patient?.user?.pincode ?? '',
+        //       status: order.status ?? "",
+        //       addressNo: data.patient?.user?.address ?? "",
+        //       finalDiagnosis: data.csDetails?.isEmpty == true
+        //           ? ""
+        //           : data.csDetails?[0].finalDiagnosis ?? '',
+        //       isManifestSubmitted: data.isManifestSubmitted,
+        //       isPacked: widget.isPacked,
+        //       isRtoAndDelivered: true,
+        //       isJain: data.isJain == "1",
+        //       isPriority: data.userLabelId != "null",
+        //     ),
+        //   ),
+        // );
+      },
       child: Column(
         children: [
           Padding(
@@ -176,7 +197,7 @@ class _RtoListState extends State<RtoList> {
                     shipmentIds: [int.parse(order.shippingId)],
                     orderId: data.id.toString(),
                     courier: order.courierName ?? '',
-                    showSingleLabel: true,
+                    showSingleLabel: true,tabIndex: widget.tapIndex.toString(),
                     showTrackIcon: true,
                     awb: order.awbCode,
                   ),

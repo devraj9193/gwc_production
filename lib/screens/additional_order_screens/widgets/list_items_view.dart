@@ -13,16 +13,19 @@ import '../../../controller/model/additional_order_models/get_additional_order_m
 import '../../../utils/common_screen_widget.dart';
 import '../../../utils/constants.dart';
 import '../../../utils/gwc_apis.dart';
+import '../../../utils/navigation_helper.dart';
 import '../../shipping_orders/common_screen/packed_details_dialog.dart';
 import '../order_detils_screen.dart';
 
 class ListItemsView extends StatefulWidget {
+  final String? tapIndex;
   final List<AdditionalOrders> item;
   final bool isPacked;
   const ListItemsView({
     Key? key,
     required this.item,
     this.isPacked = false,
+    this.tapIndex,
   }) : super(key: key);
 
   @override
@@ -73,10 +76,22 @@ class _ListItemsViewState extends State<ListItemsView> {
   Widget buildMainView(AdditionalOrders data) {
     return GestureDetector(
       onTap: () {
-        Navigator.of(context).push(MaterialPageRoute(
-          builder: (_) =>
-              OrderDetailsScreen(item: data, isPacked: widget.isPacked),
-        ));
+        final provider = context.read<AdditionalOrdersProvider>();
+        provider.setSelectedOrder(data);
+
+        final uri = Uri(
+          path: '/additional_details',
+          queryParameters: {
+            'tapIndex': widget.tapIndex,
+          },
+        );
+
+        NavigationHelper.goReplace(context, uri.toString());
+
+        // Navigator.of(context).push(MaterialPageRoute(
+        //   builder: (_) =>
+        //       OrderDetailsScreen(item: data, isPacked: widget.isPacked),
+        // ));
       },
       child: Container(
         decoration: const BoxDecoration(color: gWhiteColor),
@@ -233,13 +248,12 @@ class _ListItemsViewState extends State<ListItemsView> {
       final gramMatch = RegExp(r'(\d+(?:\.\d+)?)\s*g').firstMatch(text);
 
       // Match kilograms: 1kg or 1 kg
-      final kgMatch   = RegExp(r'(\d+(?:\.\d+)?)\s*kg').firstMatch(text);
+      final kgMatch = RegExp(r'(\d+(?:\.\d+)?)\s*kg').firstMatch(text);
 
       if (gramMatch != null) {
         double grams = double.tryParse(gramMatch.group(1) ?? '0') ?? 0;
         totalKg += grams / 1000; // convert g → kg
-      }
-      else if (kgMatch != null) {
+      } else if (kgMatch != null) {
         double kg = double.tryParse(kgMatch.group(1) ?? '0') ?? 0;
         totalKg += kg; // already in kg
       }

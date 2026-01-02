@@ -202,10 +202,10 @@ class _RequestLeaveDialogState extends State<RequestLeaveDialog> {
                           text: "Close",
                           onPressed: () => Navigator.pop(context),
                           isLoading: false,
-                          buttonWidth:
-                              MediaQuery.of(context).size.shortestSide < 600
-                                  ? 15.w
-                                  : 7.w,
+                          // buttonWidth:
+                          //     MediaQuery.of(context).size.shortestSide < 600
+                          //         ? 15.w
+                          //         : 7.w,
                           radius: 8,
                           color: gGreyColor,
                         ),
@@ -220,10 +220,10 @@ class _RequestLeaveDialogState extends State<RequestLeaveDialog> {
                                   }
                                 },
                           isLoading: widget.provider.isSubmitting,
-                          buttonWidth:
-                              MediaQuery.of(context).size.shortestSide < 600
-                                  ? 15.w
-                                  : 10.w,
+                          // buttonWidth:
+                          //     MediaQuery.of(context).size.shortestSide < 600
+                          //         ? 15.w
+                          //         : 10.w,
                           radius: 8,
                         ),
                       ],

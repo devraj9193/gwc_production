@@ -154,10 +154,10 @@ class CourierButton extends StatelessWidget {
                             text: "Close",
                             onPressed: () => Navigator.pop(context),
                             isLoading: false,
-                            buttonWidth:
-                            MediaQuery.of(context).size.shortestSide < 600
-                                ? 14.w
-                                : 6.w,
+                            // buttonWidth:
+                            // MediaQuery.of(context).size.shortestSide < 600
+                            //     ? 14.w
+                            //     : 6.w,
                             radius: 8,
                           ),
                         ],

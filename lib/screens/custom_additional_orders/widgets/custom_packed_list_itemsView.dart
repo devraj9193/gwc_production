@@ -15,6 +15,7 @@ import '../../../widgets/no_data.dart';
 import '../custom_order_detils.dart';
 
 class CustomPackedListItemsView extends StatefulWidget {
+  final String? tapIndex;
   final List<CustomOrder> item;
   final bool isPacked, isDispatched, isDeliveredAndCancelled, isNotPending;
 
@@ -24,7 +25,7 @@ class CustomPackedListItemsView extends StatefulWidget {
     this.isPacked = false,
     this.isDispatched = false,
     this.isDeliveredAndCancelled = false,
-    this.isNotPending = false,
+    this.isNotPending = false, this.tapIndex,
   }) : super(key: key);
 
   @override
@@ -103,7 +104,7 @@ class _CustomPackedListItemsViewState extends State<CustomPackedListItemsView> {
                                   shipmentIds: ids,
                                   showAllLabels: true,
                                   orderId: entry.key,
-                                  courier: entry.key,
+                                  courier: entry.key,tabIndex: widget.tapIndex.toString(),
                                 ),
                               ],
                             ),
@@ -198,7 +199,7 @@ class _CustomPackedListItemsViewState extends State<CustomPackedListItemsView> {
                   courier: order?.courierName,
                   showSingleLabel: true,
                   showTrackIcon: true,
-                  awb: order?.awbCode,
+                  awb: order?.awbCode,tabIndex: widget.tapIndex.toString(),
                 ),
               ],
             ),

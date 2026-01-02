@@ -5,6 +5,7 @@ import '../../controller/providers/auth_provider.dart';
 import '../../utils/common_screen_widget.dart';
 import '../../utils/constants.dart';
 import '../../common_widget/button/button_widget.dart';
+import '../../utils/responsive_helper.dart';
 import '../profile_screens/purchase_list_screens/create_purchase_request/widgets/custom_date_text_field.dart';
 
 class ShippingLogin extends StatefulWidget {
@@ -30,51 +31,52 @@ class _ShippingLoginState extends State<ShippingLogin> {
   @override
   Widget build(BuildContext context) {
     final auth = Provider.of<AuthProvider>(context);
-    final isWeb = MediaQuery.of(context).size.width > 600;
+    final responsive = ResponsiveHelper(context);
     final isKeyboardVisible = MediaQuery.of(context).viewInsets.bottom > 0;
 
-    return Scaffold(
-      body: isWeb
-          ? Row(
-              children: [
-                Expanded(
-                  child: Image.asset(
-                    "assets/images/Group 5022.png",
-                    fit: BoxFit.cover,
-                  ),
+    return PopScope(canPop: false,
+      child: Scaffold(
+        body: responsive.isMobile
+            ? Column(
+          children: [
+            if (!isKeyboardVisible)
+              SizedBox(
+                height: 35.h,
+                width: double.infinity,
+                child: Image.asset(
+                  "assets/images/Group 5022.png",
+                  fit: BoxFit.cover,
                 ),
-                Expanded(child: buildForm(auth)),
-              ],
-            )
-          : Column(
-              children: [
-                if (!isKeyboardVisible)
-                SizedBox(
-                  height: 35.h,
-                  width: double.infinity,
-                  child: Image.asset(
-                    "assets/images/Group 5022.png",
-                    fit: BoxFit.cover,
-                  ),
-                ),
-                Expanded(
-                  child: SingleChildScrollView(
-                    child: buildForm(auth),
-                  ),
-                ),
-              ],
+              ),
+            Expanded(
+              child: SingleChildScrollView(
+                child: buildForm(auth,responsive),
+              ),
             ),
+          ],
+        ) : Row(
+                children: [
+                  Expanded(
+                    child: Image.asset(
+                      "assets/images/Group 5022.png",
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                  Expanded(child: buildForm(auth,responsive)),
+                ],
+              ),
+      ),
     );
   }
 
-  Widget buildForm(AuthProvider auth) {
+  Widget buildForm(AuthProvider auth,ResponsiveHelper responsive) {
     return Form(
       key: formKey,
       child: Padding(
         padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 3.h),
         child: Column(
-          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Image.asset("assets/images/Gut wellness logo.png", height: 10.h),
             SizedBox(height: 2.h),
@@ -143,24 +145,24 @@ class _ShippingLoginState extends State<ShippingLogin> {
               },
             ),
             SizedBox(height: 5.h),
-            Center(
-              child: ButtonWidget(
-                text: "Login",
-                onPressed: auth.isLoginLoading
-                    ? () {}
-                    : () {
-                  if (formKey.currentState!.validate()) {
-                    auth.buildLogin(context);
-                  }
-                },
-                isLoading: auth.isLoginLoading,
-                radius: 8,
-                buttonWidth: MediaQuery.of(context).size.width > 600 ? 8.w : 20.w,
+            Align(
+              alignment: Alignment.center,
+              child: SizedBox(
+                width: responsive.isMobile ? 25.w : 8.w,
+                child: ButtonWidget(
+                  text: "Login",
+                  onPressed: auth.isLoginLoading
+                      ? () {}
+                      : () {
+                    if (formKey.currentState!.validate()) {
+                      auth.buildLogin(context);
+                    }
+                  },
+                  isLoading: auth.isLoginLoading,
+                  radius: 8,fontSize: fontSize11,
+                ),
               ),
             ),
-            // emailField(auth),
-            // SizedBox(height: 3.h),
-            // passwordField(auth),
           ],
         ),
       ),

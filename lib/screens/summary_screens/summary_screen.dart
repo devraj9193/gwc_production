@@ -277,7 +277,7 @@ class _SummaryScreenState extends State<SummaryScreen> {
                 },
                 isLoading: false,
                 radius: 8,
-                buttonWidth: responsive.isMobile ? 30.w : 15.w,
+                // buttonWidth: responsive.isMobile ? 30.w : 15.w,
               ),
             SizedBox(height: 1.h),
           ],

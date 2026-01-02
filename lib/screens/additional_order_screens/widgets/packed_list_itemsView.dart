@@ -3,11 +3,13 @@ import 'package:flutter/services.dart';
 import 'package:flutter_sizer/flutter_sizer.dart';
 import 'package:provider/provider.dart';
 import '../../../common_widget/list/search_and_filter.dart';
+import '../../../controller/providers/additional_orders_provider.dart';
 import '../../../controller/providers/search_filter_provider.dart';
 import '../../../controller/model/additional_order_models/get_additional_order_model.dart';
 import '../../../utils/app_config.dart';
 import '../../../utils/common_screen_widget.dart';
 import '../../../utils/constants.dart';
+import '../../../utils/navigation_helper.dart';
 import '../../../utils/opacity_to_alpha.dart';
 import '../../../widgets/customers_list_widgets.dart';
 import '../../../widgets/location_labels_buttons.dart';
@@ -15,6 +17,7 @@ import '../../../widgets/no_data.dart';
 import '../order_detils_screen.dart';
 
 class PackedListItemsView extends StatefulWidget {
+  final String? tapIndex;
   final List<AdditionalOrders> item;
   final bool isPacked, isNotPending, isDispatched, isDeliveredAndCancelled;
 
@@ -24,7 +27,7 @@ class PackedListItemsView extends StatefulWidget {
     this.isPacked = false,
     this.isDispatched = false,
     this.isNotPending = false,
-    this.isDeliveredAndCancelled = false,
+    this.isDeliveredAndCancelled = false, this.tapIndex,
   }) : super(key: key);
 
   @override
@@ -111,6 +114,7 @@ class _PackedListItemsViewState extends State<PackedListItemsView> {
                                   showAllLabels: true,
                                   orderId: entry.key,
                                   courier: entry.key,
+                                  tabIndex: widget.tapIndex.toString(),
                                 ),
                               ],
                             ),
@@ -130,16 +134,44 @@ class _PackedListItemsViewState extends State<PackedListItemsView> {
     final order = data.additionalOrderDetails;
 
     return GestureDetector(
-      onTap: () => Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) => OrderDetailsScreen(
-            item: data,
-            isPacked: widget.isPacked,
-            isNotPending: widget.isNotPending,
-          ),
-        ),
-      ),
+      onTap: () {
+        final provider = context.read<AdditionalOrdersProvider>();
+        provider.setSelectedOrder(data);
+
+        final uri = Uri(
+          path: '/additional_details',
+          queryParameters: {
+            'tapIndex': widget.tapIndex,
+          },
+        );
+
+        NavigationHelper.goReplace(context, uri.toString());
+        // final uri = Uri(
+        //   path: '/additional_details',
+        //   queryParameters: {
+        //     "tapIndex": widget.tapIndex,
+        //   },
+        // );
+        // NavigationHelper.goReplace(
+        //   context,
+        //   uri.toString(),
+        //   extra: {
+        //     "item": data,
+        //     "isPacked": widget.isPacked,
+        //     "isNotPending": widget.isNotPending,
+        //   },
+        // );
+        // Navigator.push(
+        //   context,
+        //   MaterialPageRoute(
+        //     builder: (_) => OrderDetailsScreen(
+        //       item: data,
+        //       isPacked: widget.isPacked,
+        //       isNotPending: widget.isNotPending,
+        //     ),
+        //   ),
+        // );
+      },
       child: Container(
         color: gWhiteColor,
         child: Column(
@@ -211,7 +243,7 @@ class _PackedListItemsViewState extends State<PackedListItemsView> {
                   courier: order?.courierName,
                   showSingleLabel: true,
                   showTrackIcon: true,
-                  awb: order?.awbCode,
+                  awb: order?.awbCode,tabIndex: widget.tapIndex.toString(),
                 ),
               ],
             ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_sizer/flutter_sizer.dart';
 import 'package:gwc_shipping_web/screens/profile_screens/check_pincode_screens/check_pincode_screen.dart';
+import 'package:gwc_shipping_web/utils/navigation_helper.dart';
 import 'package:gwc_shipping_web/utils/opacity_to_alpha.dart';
 import '../../controller/model/login_model/login_model.dart';
 import '../../utils/common_screen_widget.dart';
@@ -50,8 +51,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text("My Profile", style: ProfileScreenText().headingText()),
-                SizedBox(height: 2.h),
                 Row(
                   children: [
                     _buildProfileImage(profileImg),
@@ -269,8 +268,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   void _logOut() async {
     await _pref.clear();
-    Navigator.pushReplacement(
-        context, MaterialPageRoute(builder: (_) => const ShippingLogin()));
+    NavigationHelper.goReplace(context, "/login");
+    // Navigator.pushReplacement(
+    //     context, MaterialPageRoute(builder: (_) => const ShippingLogin()));
   }
 }
 

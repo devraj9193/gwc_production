@@ -29,10 +29,10 @@ class _CustomOrderSummaryScreenState extends State<CustomOrderSummaryScreen> {
   @override
   void initState() {
     super.initState();
-    Future.microtask(() {
-      Provider.of<CustomOrderTempProviders>(context, listen: false)
-          .fetchOrdersList();
-    });
+    // Future.microtask(() {
+    //   Provider.of<CustomOrderTempProviders>(context, listen: false)
+    //       .fetchOrdersList();
+    // });
   }
 
   void _openDateRangePicker() {
@@ -108,77 +108,95 @@ class _CustomOrderSummaryScreenState extends State<CustomOrderSummaryScreen> {
       });
     }
 
-    return Scaffold(
-      backgroundColor: gWhiteColor,
-      body: SafeArea(
-        child: Column(
+    return Column(
+      children: [
+        Row(
+          mainAxisAlignment: filteredList.isNotEmpty
+              ? MainAxisAlignment.spaceBetween
+              : MainAxisAlignment.end,
           children: [
-            Padding(
-              padding: EdgeInsets.only(left: 2.w, right: 2.w, top: 1.h),
-              child: buildAppBar(
-                () => Navigator.pop(context),
-                customAction: true,
-                actions: [
-                  InkWell(
-                    onTap: _openDateRangePicker,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 16, vertical: 12),
-                      decoration: BoxDecoration(
-                        color: Colors.blueAccent
-                            .withAlpha(AlphaHelper.fromOpacity(0.1)),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.date_range,
-                            color: gHintTextColor,
-                            size: 3.h,
-                          ),
-                          SizedBox(width: 0.5.w),
-                          Text(
-                            (fromDate == null || toDate == null)
-                                ? "Select Date Range"
-                                : "${DateFormat('dd MMM').format(fromDate!)} → ${DateFormat('dd MMM').format(toDate!)}",
-                            style: TextStyle(
-                              fontFamily: fontMedium,
-                              color: gBlackColor,
-                              fontSize: fontSize13,
-                            ),
-                          ),
-                          if (fromDate != null) ...[
-                            SizedBox(width: 0.5.w),
-                            GestureDetector(
-                              onTap: () {
-                                setState(() {
-                                  fromDate = null;
-                                  toDate = null;
-                                });
-                              },
-                              child: Icon(
-                                Icons.close,
-                                color: gHintTextColor,
-                                size: 3.h,
-                              ),
-                            )
-                          ]
-                        ],
-                      ),
+            filteredList.isNotEmpty
+                ? Text(
+                    "Total Orders : ${filteredList.length}",
+                    style: TextStyle(
+                      fontFamily: fontMedium,
+                      fontSize: fontSize15,
+                      color: gBlackColor,
                     ),
                   )
-                ],
+                : const SizedBox(),
+            InkWell(
+              onTap: _openDateRangePicker,
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                decoration: BoxDecoration(
+                  color:
+                      Colors.blueAccent.withAlpha(AlphaHelper.fromOpacity(0.1)),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.date_range,
+                      color: gHintTextColor,
+                      size: 3.h,
+                    ),
+                    SizedBox(width: 0.5.w),
+                    Text(
+                      (fromDate == null || toDate == null)
+                          ? "Select Date Range"
+                          : "${DateFormat('dd MMM').format(fromDate!)} → ${DateFormat('dd MMM').format(toDate!)}",
+                      style: TextStyle(
+                        fontFamily: fontMedium,
+                        color: gBlackColor,
+                        fontSize: fontSize13,
+                      ),
+                    ),
+                    if (fromDate != null) ...[
+                      SizedBox(width: 0.5.w),
+                      GestureDetector(
+                        onTap: () {
+                          setState(() {
+                            fromDate = null;
+                            toDate = null;
+                          });
+                        },
+                        child: Icon(
+                          Icons.close,
+                          color: gHintTextColor,
+                          size: 3.h,
+                        ),
+                      )
+                    ]
+                  ],
+                ),
               ),
-            ),
-            Expanded(
-              child: provider.isShippingLoading
-                  ? Center(child: buildCircularIndicator())
+            )
+          ],
+        ),
+        Expanded(
+          child: provider.isShippingLoading
+              ? Center(child: buildCircularIndicator())
 
-                  /// No date selected
-                  : (fromDate == null || toDate == null)
+              /// No date selected
+              : (fromDate == null || toDate == null)
+                  ? Center(
+                      child: Text(
+                        "Please select a date range",
+                        style: TextStyle(
+                          color: gHintTextColor,
+                          fontSize: fontSize16,
+                          fontFamily: fontMedium,
+                        ),
+                      ),
+                    )
+
+                  /// No data found
+                  : filteredList.isEmpty
                       ? Center(
                           child: Text(
-                            "Please select a date range",
+                            "No Orders found in selected date range",
                             style: TextStyle(
                               color: gHintTextColor,
                               fontSize: fontSize16,
@@ -187,53 +205,38 @@ class _CustomOrderSummaryScreenState extends State<CustomOrderSummaryScreen> {
                           ),
                         )
 
-                      /// No data found
-                      : filteredList.isEmpty
-                          ? Center(
-                              child: Text(
-                                "No Orders found in selected date range",
-                                style: TextStyle(
-                                  color: gHintTextColor,
-                                  fontSize: fontSize16,
-                                  fontFamily: fontMedium,
-                                ),
-                              ),
-                            )
+                      /// Show filtered data
+                      : Builder(
+                          builder: (_) {
+                            // 🔥 Extract item names from filtered list
+                            final itemNames =
+                                filteredList.map((e) => e.itemName).toList();
 
-                          /// Show filtered data
-                          : Builder(
-                              builder: (_) {
-                                // 🔥 Extract item names from filtered list
-                                final itemNames = filteredList
-                                    .map((e) => e.itemName)
-                                    .toList();
+                            final itemCounts = buildItemCount(itemNames);
 
-                                final itemCounts = buildItemCount(itemNames);
-
-                                return Column(
-                                  children: [
-                                    SizedBox(height: 2.h),
-                                    Padding(
-                                      padding: EdgeInsets.symmetric(horizontal: 2.w, vertical: 1.h),
-                                      child: Text(
-                                        "Total Orders : ${filteredList.length}",
-                                        style: TextStyle(
-                                          fontFamily: fontMedium,
-                                          fontSize: fontSize15,
-                                          color: gBlackColor,
-                                        ),
-                                      ),
-                                    ),
-                                    buildItemSummaryTable(itemCounts),
-                                  ],
-                                );
-                              },
-                            ),
-            ),
-            SizedBox(height: 1.h),
-          ],
+                            return Column(
+                              children: [
+                                SizedBox(height: 2.h),
+                                // Padding(
+                                //   padding: EdgeInsets.symmetric(
+                                //       horizontal: 2.w, vertical: 1.h),
+                                //   child: Text(
+                                //     "Total Orders : ${filteredList.length}",
+                                //     style: TextStyle(
+                                //       fontFamily: fontMedium,
+                                //       fontSize: fontSize15,
+                                //       color: gBlackColor,
+                                //     ),
+                                //   ),
+                                // ),
+                                buildItemSummaryTable(itemCounts),
+                              ],
+                            );
+                          },
+                        ),
         ),
-      ),
+        SizedBox(height: 1.h),
+      ],
     );
   }
 

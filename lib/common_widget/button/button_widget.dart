@@ -4,6 +4,7 @@ import 'package:gwc_shipping_web/widgets/widgets.dart';
 import 'package:provider/provider.dart';
 import '../../controller/providers/auth_provider.dart';
 import '../../utils/constants.dart';
+import '../../utils/responsive_helper.dart';
 
 class ButtonWidget extends StatefulWidget {
   final String text;
@@ -13,7 +14,9 @@ class ButtonWidget extends StatefulWidget {
   final Color? textColor;
   final Color? loadingColor;
   final double? radius;
-  final double? buttonWidth;
+  final EdgeInsets? padding;
+  final double? buttonHeight;
+  final double? fontSize;
   final String? font;
   final bool isLabel;
 
@@ -27,7 +30,9 @@ class ButtonWidget extends StatefulWidget {
     this.textColor,
     this.loadingColor,
     this.radius,
-    this.buttonWidth,
+    this.padding,
+    this.buttonHeight,
+    this.fontSize,
     this.font,
   }) : super(key: key);
 
@@ -38,12 +43,14 @@ class ButtonWidget extends StatefulWidget {
 class _ButtonWidgetState extends State<ButtonWidget> {
   @override
   Widget build(BuildContext context) {
+    final responsive = ResponsiveHelper(context);
+
     Color buttonColor = widget.color ?? gSecondaryColor;
     Color buttonTextColor = widget.textColor ?? gWhiteColor;
     Color loadingButtonColor = widget.loadingColor ?? gWhiteColor;
     double borRadius = widget.radius ?? 30.0;
-    double buttonWidth = widget.buttonWidth ?? 30.w;
     String buttonFont = widget.font ?? fontMedium;
+    double fontSize = widget.fontSize ?? fontSize10;
 
     return Consumer<AuthProvider>(builder: (context, auth, _) {
       // ✅ Hide button if user is restricted AND isLabel is false
@@ -54,13 +61,12 @@ class _ButtonWidgetState extends State<ButtonWidget> {
       }
 
       return SizedBox(
-        width: buttonWidth,
-        height: 5.h,
+        height: widget.buttonHeight ?? 4.h, // height optional
         child: ElevatedButton(
           style: ElevatedButton.styleFrom(
             backgroundColor: buttonColor,
             alignment: Alignment.center,
-            padding: EdgeInsets.symmetric(vertical: 1.h, horizontal: 1.w),
+            padding: widget.padding ?? EdgeInsets.symmetric(vertical: 1.h, horizontal: 1.w),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(borRadius),
             ),
@@ -74,7 +80,7 @@ class _ButtonWidgetState extends State<ButtonWidget> {
               style: TextStyle(
                 fontFamily: buttonFont,
                 color: buttonTextColor,
-                fontSize: fontSize13,
+                fontSize: fontSize,
               ),
             ),
           ),
@@ -83,55 +89,3 @@ class _ButtonWidgetState extends State<ButtonWidget> {
     });
   }
 }
-
-
-// class CommonButton extends StatefulWidget {
-//   final String text;
-//   final VoidCallback onPressed;
-//   final bool isLoading;
-//   final Color color;
-//   final Color textColor;
-//
-//   const CommonButton({
-//     required this.text,
-//     required this.onPressed,
-//     this.isLoading = false,
-//     this.color = Colors.blue,
-//     this.textColor = Colors.white,
-//     Key? key,
-//   }) : super(key: key);
-//
-//   @override
-//   _CommonButtonState createState() => _CommonButtonState();
-// }
-//
-// class _CommonButtonState extends State<CommonButton> {
-//   @override
-//   Widget build(BuildContext context) {
-//     return ElevatedButton(
-//       style: ElevatedButton.styleFrom(
-//         backgroundColor: widget.color,
-//         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
-//         shape: RoundedRectangleBorder(
-//           borderRadius: BorderRadius.circular(10),
-//         ),
-//       ),
-//       onPressed: widget.isLoading
-//           ? null
-//           : widget.onPressed, // Disable button if loading
-//       child: widget.isLoading
-//           ? const SizedBox(
-//               width: 20,
-//               height: 20,
-//               child: CircularProgressIndicator(
-//                 valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-//                 strokeWidth: 2,
-//               ),
-//             )
-//           : Text(
-//               widget.text,
-//               style: TextStyle(color: widget.textColor, fontSize: 16),
-//             ),
-//     );
-//   }
-// }

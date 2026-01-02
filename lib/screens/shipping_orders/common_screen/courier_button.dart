@@ -23,7 +23,7 @@ class CourierButton extends StatelessWidget {
     return GestureDetector(
       onTap: () => _showCourierDialog(context),
       child: Container(
-        padding: const EdgeInsets.all(8),
+        padding: const EdgeInsets.all(5),
         decoration: const BoxDecoration(
           color: gSecondaryColor,
           shape: BoxShape.circle,
@@ -31,7 +31,7 @@ class CourierButton extends StatelessWidget {
         child: Icon(
           Icons.local_shipping_outlined,
           color: gWhiteColor,
-          size: 3.h,
+          size: 2.5.h,
         ),
       ),
     );
@@ -154,10 +154,10 @@ class CourierButton extends StatelessWidget {
                             text: "Close",
                             onPressed: () => Navigator.pop(context),
                             isLoading: false,
-                            buttonWidth:
-                            MediaQuery.of(context).size.shortestSide < 600
-                                ? 14.w
-                                : 6.w,
+                            // buttonWidth:
+                            // MediaQuery.of(context).size.shortestSide < 600
+                            //     ? 14.w
+                            //     : 6.w,
                             radius: 8,
                           ),
                         ],

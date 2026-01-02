@@ -69,7 +69,7 @@ Text isJainTest({Color? textColor}) {
     style: TextStyle(
       fontFamily: fontMedium,
       color: buttonTextColor,
-      fontSize: fontSize10,
+      fontSize: fontSize09,
     ),
   );
 }
@@ -111,7 +111,7 @@ Container dispatch() {
           style: TextStyle(
             fontFamily: fontBook,
             color: newBlackColor,
-            fontSize: fontSize10,
+            fontSize: fontSize09,
           ),
         ),
       ],
@@ -127,7 +127,7 @@ Text isPriorityText({Color? textColor}) {
     style: TextStyle(
       fontFamily: fontMedium,
       color: buttonTextColor,
-      fontSize: fontSize10,
+      fontSize: fontSize09,
     ),
   );
 }

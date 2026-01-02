@@ -8,6 +8,7 @@ import '../../controller/providers/search_filter_provider.dart';
 import '../../controller/model/additional_order_models/get_additional_order_model.dart';
 import '../../utils/common_screen_widget.dart';
 import '../../utils/constants.dart';
+import '../../utils/opacity_to_alpha.dart';
 import '../../widgets/customers_list_widgets.dart';
 import '../../widgets/widgets.dart';
 
@@ -51,14 +52,12 @@ class _AdditionalOrdersListState extends State<AdditionalOrdersList>
             tabAlignment: TabAlignment.start,
             controller: tabController,
             labelColor: tapSelectedColor,
-            unselectedLabelColor: newLightGreyColor,
-            padding: EdgeInsets.symmetric(horizontal: 2.w),
+            unselectedLabelColor:
+                gTextColor.withAlpha(AlphaHelper.fromOpacity(0.5)),
             isScrollable: true,
             labelPadding: EdgeInsets.only(
-              right: 5.w,
-              top: 1.h,
-              bottom: 1.h,
-            ),
+                left: 2.w, right: 3.w, top: 1.5.h, bottom: 1.5.h),
+            // indicatorPadding: EdgeInsets.only(right: 25.w),
             labelStyle: TabBarText().selectedText(),
             unselectedLabelStyle: TabBarText().unSelectedText(),
             indicatorColor: tapIndicatorColor,
@@ -74,52 +73,66 @@ class _AdditionalOrdersListState extends State<AdditionalOrdersList>
           Expanded(
             child: (provider.isLoading)
                 ? Center(child: buildCircularIndicator())
-                : TabBarView(
-                    controller: tabController,
-                    children: [
-                      ChangeNotifierProvider<
-                          SearchFilterProvider<AdditionalOrders>>(
-                        create: (_) => SearchFilterProvider<AdditionalOrders>(),
-                        builder: (context, _) =>
-                            ListItemsView(item: provider.pending),
-                      ),
-                      ChangeNotifierProvider<
-                          SearchFilterProvider<AdditionalOrders>>(
-                        create: (_) => SearchFilterProvider<AdditionalOrders>(),
-                        builder: (context, _) => PackedListItemsView(
-                          item: provider.packed,
-                          isPacked: true,
-                          isNotPending: true,
+                : Container(
+                    color: gTapColor,
+                    child: TabBarView(
+                      controller: tabController,
+                      children: [
+                        ChangeNotifierProvider<
+                            SearchFilterProvider<AdditionalOrders>>(
+                          create: (_) =>
+                              SearchFilterProvider<AdditionalOrders>(),
+                          builder: (context, _) => ListItemsView(
+                            item: provider.pending,
+                            tapIndex: "0",
+                          ),
                         ),
-                      ),
-                      ChangeNotifierProvider<
-                          SearchFilterProvider<AdditionalOrders>>(
-                        create: (_) => SearchFilterProvider<AdditionalOrders>(),
-                        builder: (context, _) => PackedListItemsView(
-                          item: provider.dispatched,
-                          isPacked: true,
-                          isNotPending: true,
+                        ChangeNotifierProvider<
+                            SearchFilterProvider<AdditionalOrders>>(
+                          create: (_) =>
+                              SearchFilterProvider<AdditionalOrders>(),
+                          builder: (context, _) => PackedListItemsView(
+                            item: provider.packed,
+                            isPacked: true,
+                            isNotPending: true,
+                            tapIndex: "1",
+                          ),
                         ),
-                      ),
-                      ChangeNotifierProvider<
-                          SearchFilterProvider<AdditionalOrders>>(
-                        create: (_) => SearchFilterProvider<AdditionalOrders>(),
-                        builder: (context, _) => PackedListItemsView(
-                          item: provider.delivered,
-                          isPacked: true,
-                          isNotPending: true,
+                        ChangeNotifierProvider<
+                            SearchFilterProvider<AdditionalOrders>>(
+                          create: (_) =>
+                              SearchFilterProvider<AdditionalOrders>(),
+                          builder: (context, _) => PackedListItemsView(
+                            item: provider.dispatched,
+                            isPacked: true,
+                            isNotPending: true,
+                            tapIndex: "2",
+                          ),
                         ),
-                      ),
-                      ChangeNotifierProvider<
-                          SearchFilterProvider<AdditionalOrders>>(
-                        create: (_) => SearchFilterProvider<AdditionalOrders>(),
-                        builder: (context, _) => PackedListItemsView(
-                          item: provider.canceled,
-                          isPacked: true,
-                          isNotPending: true,
+                        ChangeNotifierProvider<
+                            SearchFilterProvider<AdditionalOrders>>(
+                          create: (_) =>
+                              SearchFilterProvider<AdditionalOrders>(),
+                          builder: (context, _) => PackedListItemsView(
+                            item: provider.delivered,
+                            isPacked: true,
+                            isNotPending: true,
+                            tapIndex: "3",
+                          ),
                         ),
-                      ),
-                    ],
+                        ChangeNotifierProvider<
+                            SearchFilterProvider<AdditionalOrders>>(
+                          create: (_) =>
+                              SearchFilterProvider<AdditionalOrders>(),
+                          builder: (context, _) => PackedListItemsView(
+                            item: provider.canceled,
+                            isPacked: true,
+                            isNotPending: true,
+                            tapIndex: "4",
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
           ),
         ],

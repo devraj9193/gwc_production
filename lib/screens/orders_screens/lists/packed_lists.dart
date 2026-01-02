@@ -6,15 +6,16 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../../common_widget/list/group_divider.dart';
 import '../../../common_widget/list/search_and_filter.dart';
+import '../../../controller/providers/order_lists_provider.dart';
 import '../../../controller/providers/search_filter_provider.dart';
 import '../../../utils/app_config.dart';
 import '../../../utils/common_screen_widget.dart';
 import '../../../utils/constants.dart';
+import '../../../utils/navigation_helper.dart';
 import '../../../widgets/customers_list_widgets.dart';
 import '../../../widgets/location_labels_buttons.dart';
 import '../../../widgets/no_data.dart';
 import '../../../widgets/shipping_grid_view_data.dart';
-import '../shipping_details_screen.dart';
 
 class PackedLists extends StatefulWidget {
   final String? tapIndex;
@@ -58,7 +59,7 @@ class _PackedListsState extends State<PackedLists> {
 
         uniqueCouriers.add(courier);
         groupedData.putIfAbsent(courier, () => []).add(item);
-      } else{
+      } else {
         String courier = "Courier Not Assigned";
         uniqueCouriers.add(courier);
         groupedData.putIfAbsent(courier, () => []).add(item);
@@ -70,7 +71,6 @@ class _PackedListsState extends State<PackedLists> {
           .setCourierNames(uniqueCouriers);
     });
   }
-
 
   @override
   Widget build(BuildContext context) {
@@ -102,9 +102,12 @@ class _PackedListsState extends State<PackedLists> {
                     : ListView(
                         children: filtered.entries.map((entry) {
                           final ids = entry.value
-                              .map((e) => (e.orders != null && e.orders!.isNotEmpty)
-                              ? int.tryParse(e.orders!.first.shippingId ?? '') ?? 0
-                              : 0)
+                              .map((e) => (e.orders != null &&
+                                      e.orders!.isNotEmpty)
+                                  ? int.tryParse(
+                                          e.orders!.first.shippingId ?? '') ??
+                                      0
+                                  : 0)
                               .toList();
                           return Padding(
                             padding: EdgeInsets.symmetric(vertical: 1.h),
@@ -124,7 +127,7 @@ class _PackedListsState extends State<PackedLists> {
                                       LocationLabelsButtons(
                                         shipmentIds: ids,
                                         showAllLabels: true,
-                                        orderId: entry.key,
+                                        orderId: entry.key,tabIndex: widget.tapIndex.toString(),
                                         courier: entry.key,
                                       ),
                                     ],
@@ -152,34 +155,49 @@ class _PackedListsState extends State<PackedLists> {
       {bool isSearch = false, bool isLastInGroup = false}) {
     final patient = data.patient;
     final user = patient?.user;
-    final order = (data.orders != null && data.orders!.isNotEmpty) ? data.orders!.first : null;
+    final order = (data.orders != null && data.orders!.isNotEmpty)
+        ? data.orders!.first
+        : null;
 
     return GestureDetector(
-      onTap: () => Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) => ShippingDetailsScreen(
-            isTracking: true,
-            label: data.orders ?? [],
-            userId: user?.id.toString() ?? "",
-            patientId: patient?.id.toString(),
-            userName: user?.name ?? "",
-            address: patient?.address2 ?? "",
-            city: patient?.city ?? '',
-            state: patient?.state ?? '',
-            country: patient?.country ?? '',
-            pinCode: user?.pincode ?? '',
-            status: data.orders?.first.status,
-            addressNo: user?.address ?? "",
-            finalDiagnosis: data.csDetails?.first.finalDiagnosis ?? '',
-            notes: '',
-            isManifestSubmitted: data.isManifestSubmitted,
-            isPacked: widget.isPacked,
-            isJain: data.isJain == "1",
-            isPriority: data.userLabelId != "null",
-          ),
-        ),
-      ),
+      onTap: () {
+
+        context.read<OrderListsProvider>().setSelectedItem(
+          id: data.id.toString(),
+          tabIndex: widget.tapIndex.toString(),
+        );
+
+        NavigationHelper.goReplace(
+          context,
+          '/shipping-details?id=${data.id}&tab=${widget.tapIndex}',
+        );
+
+        // Navigator.push(
+        //   context,
+        //   MaterialPageRoute(
+        //     builder: (_) => ShippingDetailsScreen(
+        //       isTracking: true,
+        //       label: data.orders ?? [],
+        //       userId: user?.id.toString() ?? "",
+        //       patientId: patient?.id.toString(),
+        //       userName: user?.name ?? "",
+        //       address: patient?.address2 ?? "",
+        //       city: patient?.city ?? '',
+        //       state: patient?.state ?? '',
+        //       country: patient?.country ?? '',
+        //       pinCode: user?.pincode ?? '',
+        //       status: data.orders?.first.status,
+        //       addressNo: user?.address ?? "",
+        //       finalDiagnosis: data.csDetails?.first.finalDiagnosis ?? '',
+        //       notes: '',
+        //       isManifestSubmitted: data.isManifestSubmitted,
+        //       isPacked: widget.isPacked,
+        //       isJain: data.isJain == "1",
+        //       isPriority: data.userLabelId != "null",
+        //     ),
+        //   ),
+        // );
+      },
       child: Column(
         children: [
           Padding(
@@ -208,7 +226,8 @@ class _PackedListsState extends State<PackedLists> {
                       buildInfoRow("Status : ", order?.status ?? ''),
                       Row(
                         children: [
-                          Text("Awb Number: ", style: AllListText().otherText()),
+                          Text("Awb Number: ",
+                              style: AllListText().otherText()),
                           Text(
                             order?.awbCode ?? '',
                             style: AllListText().subHeadingText(),
@@ -216,10 +235,16 @@ class _PackedListsState extends State<PackedLists> {
                           SizedBox(width: 0.5.w),
                           GestureDetector(
                             onTap: () {
-                              Clipboard.setData(ClipboardData(text: order?.awbCode ?? ''));
-                              AppConfig().showSnackbar(context, "AWB Number Copied");
+                              Clipboard.setData(
+                                  ClipboardData(text: order?.awbCode ?? ''));
+                              AppConfig()
+                                  .showSnackbar(context, "AWB Number Copied");
                             },
-                            child: Icon(Icons.copy_sharp, size: 2.h,color: gHintTextColor,),
+                            child: Icon(
+                              Icons.copy_sharp,
+                              size: 2.h,
+                              color: gHintTextColor,
+                            ),
                           ),
                         ],
                       ),
@@ -243,7 +268,7 @@ class _PackedListsState extends State<PackedLists> {
                   orderId: data.id.toString(),
                   courier: order?.courierName ?? '',
                   showSingleLabel: true,
-                  showTrackIcon: true,
+                  showTrackIcon: true,tabIndex: widget.tapIndex.toString(),
                   awb: order?.awbCode,
                 ),
               ],

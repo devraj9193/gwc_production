@@ -11,17 +11,21 @@ import 'package:printing/printing.dart';
 import '../../../common_widget/button/button_widget.dart';
 import '../../../utils/constants.dart';
 import '../../../widgets/widgets.dart';
+import '../../utils/navigation_helper.dart';
 
 class LabelsScreen extends StatefulWidget {
   final String label; // PDF URL
   final String title;
   final String courierName;
-
+  final String? from;
+  final String? tabIndex;
   const LabelsScreen({
     Key? key,
     required this.label,
     required this.title,
     required this.courierName,
+    this.from,
+    this.tabIndex,
   }) : super(key: key);
 
   @override
@@ -62,8 +66,7 @@ class _LabelsScreenState extends State<LabelsScreen> {
         final imageBytes = await page.toPng();
 
 // ✅ Check courier name
-        final isAmazon =
-        widget.courierName.toLowerCase().contains('amazon');
+        final isAmazon = widget.courierName.toLowerCase().contains('amazon');
 
         final Uint8List finalImage;
 
@@ -82,7 +85,6 @@ class _LabelsScreenState extends State<LabelsScreen> {
         setState(() {
           croppedImage = finalImage;
         });
-
       }
     } catch (e) {
       debugPrint("PDF convert error: $e");
@@ -91,19 +93,16 @@ class _LabelsScreenState extends State<LabelsScreen> {
 
   /// ---------------- LEFT SIDE CROP FUNCTION ----------------
   Future<Uint8List> _leftCropImage(
-      Uint8List imageBytes, {
-        double cropWidthRatio = 0.48,
-        double cropHeightRatio = 0.95,
-      }) async {
-
+    Uint8List imageBytes, {
+    double cropWidthRatio = 0.48,
+    double cropHeightRatio = 0.95,
+  }) async {
     final codec = await ui.instantiateImageCodec(imageBytes);
     final frame = await codec.getNextFrame();
     final ui.Image image = frame.image;
 
-    final int cropWidth =
-    (image.width * cropWidthRatio).round();
-    final int cropHeight =
-    (image.height * cropHeightRatio).round();
+    final int cropWidth = (image.width * cropWidthRatio).round();
+    final int cropHeight = (image.height * cropHeightRatio).round();
 
     // ✅ Web-safe: use SceneBuilder
     final recorder = ui.PictureRecorder();
@@ -128,11 +127,9 @@ class _LabelsScreenState extends State<LabelsScreen> {
     );
 
     final picture = recorder.endRecording();
-    final croppedImage =
-    await picture.toImage(cropWidth, cropHeight);
+    final croppedImage = await picture.toImage(cropWidth, cropHeight);
 
-    final byteData =
-    await croppedImage.toByteData(
+    final byteData = await croppedImage.toByteData(
       format: ui.ImageByteFormat.png,
     );
 
@@ -147,9 +144,7 @@ class _LabelsScreenState extends State<LabelsScreen> {
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (_) => Center(
-        child: buildThreeBounceIndicator()
-      ),
+      builder: (_) => Center(child: buildThreeBounceIndicator()),
     );
 
     await Future.delayed(const Duration(seconds: 2));
@@ -160,7 +155,6 @@ class _LabelsScreenState extends State<LabelsScreen> {
 
     Navigator.pop(context); // close loader
   }
-
 
   Future<Uint8List> _generatePdf() async {
     final pdf = pw.Document();
@@ -192,9 +186,15 @@ class _LabelsScreenState extends State<LabelsScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               SizedBox(height: 1.5.h),
-
               buildAppBar(
-                    () => Navigator.pop(context),
+                () {
+                  NavigationHelper.goBack(
+                    context,
+                    fallback: widget.from == "details"
+                        ? '/shipping-details'
+                        : '/dash?index=0&tab=${widget.tabIndex ?? 0}',
+                  );
+                },
                 showChild: true,
                 showLogo: false,
                 child: Text(
@@ -206,56 +206,51 @@ class _LabelsScreenState extends State<LabelsScreen> {
                   ),
                 ),
               ),
-
               SizedBox(height: 2.h),
-
               croppedImage == null
                   ? Expanded(
-                child: Center(child: buildCircularIndicator()),
-              )
+                      child: Center(child: buildCircularIndicator()),
+                    )
                   : Expanded(
-                child: Column(
-                  children: [
-                    Expanded(
-                      child: Center(
-                        child: Container(
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: gWhiteColor,
-                            borderRadius: BorderRadius.circular(12),
-                            boxShadow: const [
-                              BoxShadow(
-                                color: Colors.black12,
-                                blurRadius: 10,
+                      child: Column(
+                        children: [
+                          Expanded(
+                            child: Center(
+                              child: Container(
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: gWhiteColor,
+                                  borderRadius: BorderRadius.circular(12),
+                                  boxShadow: const [
+                                    BoxShadow(
+                                      color: Colors.black12,
+                                      blurRadius: 10,
+                                    ),
+                                  ],
+                                ),
+                                child: Image.memory(
+                                  croppedImage!,
+                                  fit: BoxFit.contain,
+                                ),
                               ),
-                            ],
+                            ),
                           ),
-                          child: Image.memory(
-                            croppedImage!,
-                            fit: BoxFit.contain,
+                          SizedBox(height: 2.h),
+                          Center(
+                            child: ButtonWidget(
+                              text: "Print Label",
+                              onPressed: isPrinting ? () {} : printLabel,
+                              isLoading: isPrinting,
+                              radius: 8,
+                              // buttonWidth:
+                              //     MediaQuery.of(context).size.width < 600
+                              //         ? 40.w
+                              //         : 15.w,
+                            ),
                           ),
-                        ),
+                        ],
                       ),
                     ),
-
-                    SizedBox(height: 2.h),
-
-                    Center(
-                      child: ButtonWidget(
-                        text: "Print Label",
-                        onPressed: isPrinting ? () {} : printLabel,
-                        isLoading: isPrinting,
-                        radius: 8,
-                        buttonWidth:
-                        MediaQuery.of(context).size.width < 600
-                            ? 40.w
-                            : 15.w,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
               SizedBox(height: 1.h),
             ],
           ),
@@ -264,7 +259,6 @@ class _LabelsScreenState extends State<LabelsScreen> {
     );
   }
 }
-
 
 // import 'package:crop_your_image/crop_your_image.dart';
 // import 'package:flutter/material.dart';

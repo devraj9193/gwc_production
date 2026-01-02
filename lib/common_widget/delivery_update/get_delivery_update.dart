@@ -13,6 +13,7 @@ import '../../../controller/model/error_model.dart';
 import '../../../utils/common_screen_widget.dart';
 import '../../../utils/constants.dart';
 import '../../../widgets/widgets.dart';
+import '../../utils/navigation_helper.dart';
 
 class GetDeliveryUpdate extends StatefulWidget {
   final String userId;
@@ -88,8 +89,11 @@ class _GetDeliveryUpdateState extends State<GetDeliveryUpdate> {
             Padding(
               padding: EdgeInsets.symmetric(horizontal: 3.w),
               child: buildAppBar(() {
-                Navigator.pop(context);
-              }),
+                NavigationHelper.goBack(
+                  context,
+                  fallback: '/shipping-details',
+                );
+              },),
             ),
             SizedBox(height: 1.h),
             Padding(

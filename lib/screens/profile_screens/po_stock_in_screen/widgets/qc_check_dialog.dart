@@ -306,9 +306,9 @@ void showQcTableDialog(BuildContext context) {
                   },
                   isLoading: false,
                   radius: 8,
-                  buttonWidth: MediaQuery.of(context).size.shortestSide < 600
-                      ? 15.w
-                      : 7.w,
+                  // buttonWidth: MediaQuery.of(context).size.shortestSide < 600
+                  //     ? 15.w
+                  //     : 7.w,
                 ),
               ],
             ),

@@ -116,7 +116,7 @@ class _CheckPinCodeScreenState extends State<CheckPinCodeScreen> {
               text: "Submit",
               onPressed: provider.isPinCodeLoading ? () {} : handleSubmit,
               isLoading: provider.isPinCodeLoading,
-              buttonWidth: 10.w,
+              // buttonWidth: 10.w,
               radius: 8,
             ),
           ),

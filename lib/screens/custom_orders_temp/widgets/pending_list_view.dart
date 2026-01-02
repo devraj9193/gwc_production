@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_sizer/flutter_sizer.dart';
 import 'package:gwc_shipping_web/utils/navigation_helper.dart';
 import 'package:gwc_shipping_web/utils/opacity_to_alpha.dart';
+import 'package:gwc_shipping_web/widgets/common_divider.dart';
 import 'package:gwc_shipping_web/widgets/no_data.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -12,15 +14,19 @@ import '../../../controller/model/login_model/login_model.dart';
 import '../../../controller/providers/custom_order_temp_providers.dart';
 import '../../../controller/providers/search_filter_provider.dart';
 import '../../../controller/model/custom_orders_temp_models/get_custom_orders_temp_model.dart';
+import '../../../utils/app_config.dart';
 import '../../../utils/common_screen_widget.dart';
 import '../../../utils/constants.dart';
 import '../../../utils/gwc_apis.dart';
 import '../../../utils/shipping_member_storage.dart';
 import '../../../widgets/common_dialog.dart';
+import '../../../widgets/common_tooltip_widget.dart';
 import '../../ship_rocket_order_list_screens/widget/weight_calculation_data.dart';
 import '../../shipping_orders/common_screen/packed_details_dialog.dart';
 import '../../summary_screens/custom_order_summary_screen.dart';
 import '../../summary_screens/widgets/custom_order_count.dart';
+import 'order_time_line.dart';
+import 'previous_order_card.dart';
 
 class PendingListView extends StatefulWidget {
   final List<CustomOrdersTempList> item;
@@ -41,11 +47,11 @@ class _PendingListViewState extends State<PendingListView> {
 
     const replacements = {
       "Acid Healer Combo 1kg":
-      "500g Ash gourd Drink Mix + 500g Pomegranate Podi",
+          "500g Ash gourd Drink Mix + 500g Pomegranate Podi",
       "Gas, Bloat & Indigestion Combo 480g":
-      "500g Cumin Podi Drink + 500g Kalonji Mix",
+          "500g Cumin Podi Drink + 500g Kalonji Mix",
       "Constipation Healer Combo 1kg":
-      "500g Dry Fruit blend + 500 g Flax seed podi",
+          "500g Dry Fruit blend + 500 g Flax seed podi",
     };
 
     String result = name;
@@ -92,11 +98,12 @@ class _PendingListViewState extends State<PendingListView> {
           SearchFilterBar<CustomOrdersTempList>(
             provider: searchProvider,
             isPending: true,
-            isOnSummary: (){
-              NavigationHelper.push(context, CustomOrderSummaryScreen(item: widget.item));
+            isOnSummary: () {
+              showDateRangeSummariesPopup(context, widget.item);
+              // NavigationHelper.push(
+              //     context, CustomOrderSummaryScreen(item: widget.item));
             },
           ),
-          SizedBox(height: 1.h),
           filteredList.isNotEmpty
               ? buildGroupedList(filteredList)
               : const NoData(),
@@ -152,7 +159,7 @@ class _PendingListViewState extends State<PendingListView> {
                     date,
                     style: TextStyle(
                       fontSize: fontSize14,
-                      fontFamily: fontBold,
+                      fontFamily: fontMedium,
                       color: Colors.blue,
                     ),
                   ),
@@ -160,8 +167,7 @@ class _PendingListViewState extends State<PendingListView> {
                   count == 0
                       ? const SizedBox()
                       : Container(
-                          padding: const EdgeInsets.all(8),
-                          margin: EdgeInsets.only(bottom: 0.5.h),
+                          padding: const EdgeInsets.all(6),
                           decoration: const BoxDecoration(
                             color: kNumberCircleRed,
                             shape: BoxShape.circle,
@@ -169,44 +175,34 @@ class _PendingListViewState extends State<PendingListView> {
                           child: Text(
                             count.toString(),
                             style: TextStyle(
-                              fontSize: 10.dp,
+                              fontSize: fontSize09,
                               fontFamily: fontMedium,
                               color: gWhiteColor,
                             ),
                           ),
                         ),
-                  Tooltip(
-                    message: "Summary",
-                    triggerMode: TooltipTriggerMode.tap,
-                    child: Padding(
-                      padding: EdgeInsets.only(bottom: 0.8.h, left: 0.5.w),
-                      child: InkWell(
-                        onTap: () {
-                          final itemCounts = buildItemCount(
-                            entry.value.map((e) => e.itemName).toList(),
-                          );
-                          showItemSummariesPopup(context, itemCounts,date);
-                        },
-                        child: Container(
-                          padding: const EdgeInsets.all(5),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            shape: BoxShape.circle,
-                            boxShadow: [
-                              BoxShadow(
-                                color: gGreyColor
-                                    .withAlpha(AlphaHelper.fromOpacity(0.5)),
-                                blurRadius: 5,
-                                offset: const Offset(1, 2),
-                              ),
-                            ],
-                          ),
-                          child: Icon(
-                            Icons.summarize_outlined,
-                            size: 2.5.h,
-                            color: kNumberCircleRed,
-                          ),
-                        ),
+                  InkWell(
+                    onTap: () {
+                      final itemCounts = buildItemCount(
+                        entry.value.map((e) => e.itemName).toList(),
+                      );
+                      showItemSummariesPopup(context, itemCounts, date,count.toString());
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.all(2),
+                      margin: EdgeInsets.only(left: 0.5.w),
+                      decoration: BoxDecoration(
+                          color: gWhiteColor,
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(
+                              color: newLightGreyColor
+                                  .withAlpha(AlphaHelper.fromOpacity(0.5)))),
+                      child: CommonTooltipWidget(
+                        message: "Summary",
+                        iconColor: gSecondaryColor,
+                        size: 2.5.h,
+                        isIcon: true,
+                        iconData: Icons.summarize_outlined,
                       ),
                     ),
                   ),
@@ -231,64 +227,70 @@ class _PendingListViewState extends State<PendingListView> {
     );
   }
 
-  Widget buildList(List<CustomOrdersTempList> pendingList) {
-    return ListView.builder(
-      padding: EdgeInsets.symmetric(horizontal: 1.w, vertical: 2.h),
-      physics: const NeverScrollableScrollPhysics(),
-      shrinkWrap: true,
-      itemCount: pendingList.length,
-      itemBuilder: (context, index) {
-        final data = pendingList[index];
-        return buildMainView(data);
-      },
-    );
-  }
-
   Widget buildMainView(CustomOrdersTempList data,
       {bool isLastInGroup = false}) {
-    final updatedDate = DateTime.tryParse(data.createdAt ?? '');
+    // final updatedDate = DateTime.tryParse(data.createdAt ?? '');
 
     final parsedPrice = double.tryParse(data.price ?? '0') ?? 0.0;
     final matched = subtotalMapping[parsedPrice];
-    final isCourier = matched != null;
+    // final isCourier = matched != null;
     final weight = matched?['weight'] ?? 0;
 
     return GestureDetector(
       onTap: () {
         // Optional: Navigate to details
       },
-      child: Container(
-        decoration: const BoxDecoration(color: gWhiteColor),
-        child: Column(
-          children: [
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: 2.w),
-              child: Row(
+      child: Card(
+        color: gWhiteColor,
+        elevation: 1,
+        shadowColor: gBlackColor.withAlpha(AlphaHelper.fromOpacity(0.5)),
+        margin: EdgeInsets.only(left: 1.5.w, right: 1.5.h, bottom: 1.5.h),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(6),
+          side: BorderSide(
+            color: gGreyColor.withAlpha(AlphaHelper.fromOpacity(0.1)),
+            width: 1,
+          ),
+        ),
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: 1.5.w, vertical: 2.h),
+          child: Column(
+            children: [
+              Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: gWhiteColor,
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                          color: gGreyColor
-                              .withAlpha(AlphaHelper.fromOpacity(0.5))),
-                    ),
-                    child: Icon(
-                      Icons.person,
-                      color: gGreyColor.withAlpha(AlphaHelper.fromOpacity(0.5)),
-                      size: 4.h,
-                    ),
-                  ),
-                  SizedBox(width: 2.w),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          data.name ?? "",
-                          style: AllListText().headingText(),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              data.name ?? "",
+                              style: AllListText().headingText(),
+                            ),
+                            SizedBox(width: 0.5.w),
+                            if (data.previousOrders != null &&
+                                data.previousOrders!.isNotEmpty)
+                              Tooltip(
+                                message: "Previous Orders",
+                                child: GestureDetector(
+                                  onTap: () {
+                                    showPreviousOrdersPopup(
+                                      context,
+                                      orders: data.previousOrders!,
+                                      title: data.name ?? '',
+                                    );
+                                  },
+                                  child: Icon(
+                                    Icons.history,
+                                    size: 2.5.h,
+                                    color: gSecondaryColor,
+                                  ),
+                                ),
+                              ),
+                          ],
                         ),
                         Text(
                           formatItemName(data.itemName),
@@ -305,135 +307,122 @@ class _PendingListViewState extends State<PendingListView> {
                             data.phone ?? "-",
                             style: AllListText().subHeadingText(),
                           ),
-                        if (updatedDate != null)
-                          Row(
-                            children: [
-                              Text("Date: ", style: AllListText().otherText()),
-                              Text(
-                                "${DateFormat('dd MMM yyyy').format(updatedDate)}, "
-                                "${DateFormat('hh : mm aa').format(updatedDate)}",
-                                style: AllListText().subHeadingText(),
-                              ),
-                            ],
-                          ),
                       ],
                     ),
                   ),
                   PackActionsRow(
                     isPacking: false,
-                    isCourier: isCourier,
+                    isCourier: false,
                     pinCode: data.pincode ?? '',
                     weight: weight.toString(),
                     onPack: () => buildPackedDetails(data),
                   ),
                 ],
               ),
-            ),
-            CustomGroupDivider(
-              isLastInGroup: isLastInGroup,
-            ),
-          ],
+              const CommonDivider(),
+              OrderTimeline(
+                createdAt: data.createdAt,
+                approvedDate: data.approvedDate,
+                packedDate: data.packedDate,
+                dispatchedDate: data.dispatchedDate,
+                isPendingList: true,
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  // Map<String, int> buildItemCount(List<String?> itemNames) {
-  //   final Map<String, int> result = {};
-  //
-  //   for (final rawName in itemNames) {
-  //     if (rawName == null || rawName.trim().isEmpty) continue;
-  //
-  //     final trimmed = rawName.trim();
-  //
-  //     // 🔥 Acid Healer Combo → split into 2 items
-  //     if (trimmed == "Acid Healer Combo 1kg") {
-  //       const items = [
-  //         "500g Ash Gourd Drink",
-  //         "500g Pomegranate Podi",
-  //       ];
-  //
-  //       for (final item in items) {
-  //         result[item] = (result[item] ?? 0) + 1;
-  //       }
-  //       continue;
-  //     }
-  //
-  //     // 🧹 Normal flow
-  //     String cleaned = trimmed
-  //         .replaceAll("(", "")
-  //         .replaceAll(")", "");
-  //
-  //     // Split by + or ,
-  //     final parts = cleaned.split(RegExp(r"\+|,"));
-  //
-  //     for (var part in parts) {
-  //       final item = part.trim();
-  //       if (item.isEmpty) continue;
-  //
-  //       result[item] = (result[item] ?? 0) + 1;
-  //     }
-  //   }
-  //
-  //   return result;
-  // }
-
-  void showItemSummariesPopup(
+  void showDateRangeSummariesPopup(
     BuildContext context,
-    Map<String, int> itemCounts,
-      String groupedDate,
+    List<CustomOrdersTempList> item,
   ) {
     showDialog(
       context: context,
       barrierDismissible: false,
       builder: (_) => CommonDialog(
+        title: "Date Range Summary",
+        content: CustomOrderSummaryScreen(item: item),
+      ),
+    );
+  }
+
+  void showItemSummariesPopup(
+      BuildContext context,
+      Map<String, int> itemCounts,
+      String groupedDate,
+      String count,
+      ) {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => CommonDialog(
         title: groupedDate,
-        content: Center(
-          child: SizedBox(
-            width: 450,
-            child: SingleChildScrollView(
-              child: Container(
-                margin: EdgeInsets.only(bottom: 2.h),
-                decoration: BoxDecoration(
-                  border: Border.all(
-                    color: Colors.grey.shade300,
-                    width: 1,
-                  ),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
-                  child: DataTable(
-                    headingRowColor: WidgetStateProperty.all(gBgColor),
-                    headingTextStyle: TextStyle(
-                      fontFamily: fontMedium,
-                      fontSize: fontSize14,
-                      color: gBlackColor,
-                    ),
-                    dataTextStyle: TextStyle(
-                      fontFamily: fontBook,
-                      fontSize: fontSize12,
-                      color: gBlackColor,
-                    ),
-                    columns: const [
-                      DataColumn(label: Text("Item Name")),
-                      DataColumn(label: Text("Nos")),
-                    ],
-                    rows: itemCounts.entries.map((e) {
-                      return DataRow(cells: [
-                        DataCell(Text(e.key)),
-                        DataCell(
-                          Text(
-                            e.value.toString(),
-                          ),
-                        ),
-                      ]);
-                    }).toList(),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            /// 🔹 TOTAL COUNT (TOP)
+            Center(
+              child: Padding(
+                padding: EdgeInsets.only(bottom: 1.5.h),
+                child: Text(
+                  "Total Orders : $count",
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontFamily: fontMedium,
+                    fontSize: fontSize14,
+                    color: gBlackColor,
                   ),
                 ),
               ),
             ),
-          ),
+
+            /// 🔹 TABLE
+            SingleChildScrollView(
+              child: Center(
+                child: Container(
+                  margin: EdgeInsets.only(bottom: 2.h),
+                  decoration: BoxDecoration(
+                    border: Border.all(
+                      color: Colors.grey.shade300,
+                      width: 1,
+                    ),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: DataTable(
+                      headingRowColor:
+                      WidgetStateProperty.all(gBgColor),
+                      headingTextStyle: TextStyle(
+                        fontFamily: fontMedium,
+                        fontSize: fontSize14,
+                        color: gBlackColor,
+                      ),
+                      dataTextStyle: TextStyle(
+                        fontFamily: fontBook,
+                        fontSize: fontSize12,
+                        color: gBlackColor,
+                      ),
+                      columns: const [
+                        DataColumn(label: Text("Item Name")),
+                        DataColumn(label: Text("Nos")),
+                      ],
+                      rows: itemCounts.entries.map((e) {
+                        return DataRow(
+                          cells: [
+                            DataCell(Text(e.key)),
+                            DataCell(Text(e.value.toString())),
+                          ],
+                        );
+                      }).toList(),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -481,126 +470,4 @@ class _PendingListViewState extends State<PendingListView> {
       },
     );
   }
-
-// Map<String, double> parseItemName(String raw) {
-  //   final Map<String, double> result = {};
-  //
-  //   // Remove brackets
-  //   final cleaned = raw.replaceAll('(', '').replaceAll(')', '');
-  //
-  //   // Split by + and ,
-  //   final parts = cleaned.split(RegExp(r'[+,]'));
-  //
-  //   final beforeRegex =
-  //   RegExp(r'(\d+(?:\.\d+)?)\s*(kg|g)\s*(.+)', caseSensitive: false);
-  //
-  //   final afterRegex =
-  //   RegExp(r'(.+?)\s*(\d+(?:\.\d+)?)\s*(kg|g)$', caseSensitive: false);
-  //
-  //   for (final part in parts) {
-  //     final text = part.trim();
-  //     if (text.isEmpty) continue;
-  //
-  //     double weightInGrams = 0;
-  //     String name = '';
-  //
-  //     // Case 1: "500g Item"
-  //     final beforeMatch = beforeRegex.firstMatch(text);
-  //     if (beforeMatch != null) {
-  //       final value = double.tryParse(beforeMatch.group(1)!) ?? 0;
-  //       final unit = beforeMatch.group(2)!.toLowerCase();
-  //       name = beforeMatch.group(3)!.trim();
-  //       weightInGrams = unit == 'kg' ? value * 1000 : value;
-  //     }
-  //
-  //     // Case 2: "Item 1kg"
-  //     else {
-  //       final afterMatch = afterRegex.firstMatch(text);
-  //       if (afterMatch != null) {
-  //         name = afterMatch.group(1)!.trim();
-  //         final value = double.tryParse(afterMatch.group(2)!) ?? 0;
-  //         final unit = afterMatch.group(3)!.toLowerCase();
-  //         weightInGrams = unit == 'kg' ? value * 1000 : value;
-  //       }
-  //     }
-  //
-  //     if (name.isNotEmpty && weightInGrams > 0) {
-  //       result[name] = (result[name] ?? 0) + weightInGrams;
-  //     }
-  //   }
-  //
-  //   return result;
-  // }
-  //
-  // Map<String, double> calculateGroupSummary(
-  //     List<CustomOrdersTempList> items) {
-  //   final Map<String, double> summary = {};
-  //
-  //   for (final order in items) {
-  //     final itemName = order.itemName;
-  //     if (itemName == null || itemName.isEmpty) continue;
-  //
-  //     final parsed = parseItemName(itemName);
-  //
-  //     parsed.forEach((name, weight) {
-  //       summary[name] = (summary[name] ?? 0) + weight;
-  //     });
-  //   }
-  //
-  //   return summary;
-  // }
-  //
-  // void showItemSummaryPopup(
-  //     BuildContext context,
-  //     Map<String, double> summary,
-  //     ) {
-  //   showDialog(
-  //     context: context,
-  //     barrierDismissible: false,
-  //     builder: (_) => CommonDialog(
-  //       title: 'Item Summary',
-  //       content: Center(
-  //         child: SizedBox(
-  //           width: 450,
-  //           child: SingleChildScrollView(
-  //             child: Container(
-  //               margin: EdgeInsets.only(bottom: 2.h),
-  //               decoration: BoxDecoration(
-  //                 border: Border.all(
-  //                   color: Colors.grey.shade300,
-  //                   width: 1,
-  //                 ),
-  //                 borderRadius: BorderRadius.circular(8),
-  //               ),
-  //               child: ClipRRect(
-  //                 borderRadius: BorderRadius.circular(8),
-  //                 child: DataTable(
-  //                   headingRowColor: MaterialStateProperty.all(
-  //                     Colors.grey.shade100,
-  //                   ),
-  //                   columns: const [
-  //                     DataColumn(label: Text("Item Name")),
-  //                     DataColumn(label: Text("Weight")),
-  //                   ],
-  //                   rows: summary.entries.map((e) {
-  //                     return DataRow(cells: [
-  //                       DataCell(Text(e.key)),
-  //                       DataCell(
-  //                         Text(
-  //                           e.value >= 1000
-  //                               ? "${(e.value / 1000).toStringAsFixed(2)} kg"
-  //                               : "${e.value.toStringAsFixed(0)} g",
-  //                         ),
-  //                       ),
-  //                     ]);
-  //                   }).toList(),
-  //                 ),
-  //               ),
-  //             ),
-  //           ),
-  //         ),
-  //       ),
-  //     ),
-  //   );
-  // }
 }

@@ -99,7 +99,7 @@ class _ShipRocketOrderListScreenState extends State<ShipRocketOrderListScreen>
                             builder: (context, _) => PackedOrderListItemsView(
                               item: provider.packed,
                               isPacked: true,
-                              isNotPending: true,
+                              isNotPending: true,tapIndex: "1",
                             ),
                           ),
                           ChangeNotifierProvider<
@@ -108,7 +108,7 @@ class _ShipRocketOrderListScreenState extends State<ShipRocketOrderListScreen>
                             builder: (context, _) => PackedOrderListItemsView(
                               item: provider.dispatched,
                               isPacked: true,
-                              isNotPending: true,
+                              isNotPending: true,tapIndex: "2",
                             ),
                           ),
                           ChangeNotifierProvider<
@@ -117,7 +117,7 @@ class _ShipRocketOrderListScreenState extends State<ShipRocketOrderListScreen>
                             builder: (context, _) => PackedOrderListItemsView(
                               item: provider.delivered,
                               isPacked: true,
-                              isNotPending: true,
+                              isNotPending: true,tapIndex: "3",
                             ),
                           ),
                           ChangeNotifierProvider<
@@ -126,7 +126,7 @@ class _ShipRocketOrderListScreenState extends State<ShipRocketOrderListScreen>
                             builder: (context, _) => PackedOrderListItemsView(
                               item: provider.canceled,
                               isPacked: true,
-                              isNotPending: true,
+                              isNotPending: true,tapIndex: "4",
                             ),
                           ),
                         ],

@@ -17,6 +17,7 @@ import '../../../widgets/location_labels_buttons.dart';
 import '../order_list_item_details.dart';
 
 class PackedOrderListItemsView extends StatefulWidget {
+  final String tapIndex;
   final List<OrderList> item;
   final bool isPacked, isDispatched, isDeliveredAndCancelled, isNotPending;
 
@@ -26,7 +27,7 @@ class PackedOrderListItemsView extends StatefulWidget {
     this.isPacked = false,
     this.isDispatched = false,
     this.isDeliveredAndCancelled = false,
-    this.isNotPending = false,
+    this.isNotPending = false, required this.tapIndex,
   }) : super(key: key);
 
   @override
@@ -85,9 +86,9 @@ class _PackedOrderListItemsViewState extends State<PackedOrderListItemsView> {
         SizedBox(height: 1.h),
         Row(children: [
           LocationLabelsButtons(
-              shipmentIds: amazonShipmentIds, showAmazonLabel: true),
+              shipmentIds: amazonShipmentIds, showAmazonLabel: true,tabIndex: widget.tapIndex.toString(),),
           LocationLabelsButtons(
-              shipmentIds: otherShipmentIds, showOtherLabel: true),
+              shipmentIds: otherShipmentIds, showOtherLabel: true,tabIndex: widget.tapIndex.toString(),),
         ]),
         SearchFilterBar<OrderList>(provider: provider),
         Expanded(
@@ -119,7 +120,7 @@ class _PackedOrderListItemsViewState extends State<PackedOrderListItemsView> {
                               LocationLabelsButtons(
                                   shipmentIds: ids,
                                   showAllLabels: true,
-                                  orderId: entry.key,
+                                  orderId: entry.key,tabIndex: widget.tapIndex.toString(),
                                   courier: entry.key),
                             ]),
                             SizedBox(height: 1.h),
@@ -228,7 +229,7 @@ class _PackedOrderListItemsViewState extends State<PackedOrderListItemsView> {
                   shipmentIds: [shipment?.id ?? 0],
                   orderId: data.id.toString(),
                   courier: courier,
-                  showSingleLabel: true,
+                  showSingleLabel: true,tabIndex: widget.tapIndex.toString(),
                   showTrackIcon: true,
                   awb: shipment?.awb,
                 ),

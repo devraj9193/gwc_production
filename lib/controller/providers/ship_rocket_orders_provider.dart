@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:gwc_shipping_web/utils/navigation_helper.dart';
 import '../../common_widget/tracking/labels_screen.dart';
 import '../model/shiprocket_auth_model/label_model.dart';
 import '../model/shiprocket_auth_model/service_ability_model.dart';
@@ -134,6 +135,7 @@ class ShipRocketOrdersProvider extends ChangeNotifier {
     required List<int> shipmentId,
     required String id,
     required String courier,
+    required String tabIndex,
     bool isAllLabel = false,
   }) async {
     isLabelLoadingMap[id] = true;
@@ -152,27 +154,28 @@ class ShipRocketOrdersProvider extends ChangeNotifier {
       if (model.status == 200) {
         final path = model.data?.labelUrl ?? '';
 
-        if (path.isNotEmpty && path != "null") {
-          Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => isAllLabel
-                  ? AllLabelViewScreen(
-                pdfUrl: path,
-                title: "Shipping Label",
-                courierName: courier,
-              )
-                  : LabelsScreen(
-                label: path,
-                title: "Shipping Label",
-                courierName: courier,
-              ),
-            ),
+        if (path.isEmpty || path == "null") {
+          GwcApi().showSnackBar(
+            context,
+            model.data?.response ?? "Failed to load label",
+            isError: true,
           );
-        } else {
-          GwcApi().showSnackBar(context, model.data?.response ?? "Failed to load label", isError: true);
+          return;
         }
-      }
 
+        final uri = Uri(
+          path: isAllLabel ? '/all_labels' : '/labels',
+          queryParameters: {
+            if (isAllLabel) 'pdfUrl': path else 'label': path,
+            'title': 'Shipping Label',
+            'courierName': courier,
+            'tabIndex':tabIndex
+          },
+        );
+
+        /// ✅ WEB SAFE NAVIGATION
+        NavigationHelper.goReplace(context,uri.toString());
+      }
     } catch (e) {
       debugPrint("Error fetching label: $e");
       GwcApi().showSnackBar(context, "Failed to load label", isError: true);
@@ -181,6 +184,7 @@ class ShipRocketOrdersProvider extends ChangeNotifier {
       notifyListeners();
     }
   }
+
 
   void _setLoading(bool value, {required LoadingType type}) {
     switch (type) {

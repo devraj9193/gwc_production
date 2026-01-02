@@ -48,10 +48,60 @@ class OrderListsProvider extends ChangeNotifier {
       rto = [];
   List<Map<String, dynamic>> combinedDeliveredAndOrders = [];
 
-  // List<Pending> pending = [], paused = [];
-  // List<Packed> dispatch = [], inTransit = [];
-  // List rto = [];
-  // List<Map<String, dynamic>> combinedDeliveredAndOrders = [];
+  dynamic selectedItem;
+
+  void setSelectedItem({
+    required String id,
+    required String tabIndex,
+  }) {
+    try {
+      if (tabIndex == '5') {
+        // ✅ DELIVERED TAB
+        selectedItem = combinedDeliveredAndOrders.firstWhere(
+              (e) => e['patient']?.id?.toString() == id,
+        );
+      } else {
+        // ✅ OTHER TABS
+        selectedItem = pending
+            .cast<dynamic>()
+            .followedBy(paused)
+            .followedBy(dispatch)
+            .followedBy(inTransit)
+            .followedBy(rto)
+            .firstWhere((e) => e.id.toString() == id);
+      }
+    } catch (e) {
+      debugPrint("❌ setSelectedItem failed for id=$id tab=$tabIndex");
+      selectedItem = null;
+    }
+
+    notifyListeners();
+  }
+
+  void restoreSelectedItem({
+    required String id,
+    required String tabIndex,
+  }) {
+    try {
+      if (tabIndex == '5') {
+        selectedItem = combinedDeliveredAndOrders.firstWhere(
+              (e) => e['patient']?.id?.toString() == id,
+        );
+      } else {
+        selectedItem = pending
+            .cast<dynamic>()
+            .followedBy(paused)
+            .followedBy(dispatch)
+            .followedBy(inTransit)
+            .followedBy(rto)
+            .firstWhere((e) => e.id.toString() == id);
+      }
+    } catch (_) {
+      selectedItem = null;
+    }
+
+    notifyListeners();
+  }
 
   Future<void> getShipmentList(int page) async {
     _setLoading(true, LoadingType.orderList);
@@ -135,38 +185,84 @@ class OrderListsProvider extends ChangeNotifier {
   Future<void> fetchDeliveredAndOrders(int page) async {
     _setLoading(true, LoadingType.deliveredList);
 
-    combinedDeliveredAndOrders.clear();
-
     try {
-      final json = await NetworkService.get("${GwcApi.ordersListApiUrl}&page=$page");
-      final model = OrdersListModel.fromJson(json);
-
-      if (model.status == 200) {
-        combinedDeliveredAndOrders = [
-          ...(model.data?.delivered?.data ?? []).map((e) => {
-            "patient": e.patient ?? {},
-            "orders": e.orders ?? [],
-            "isManifestSubmitted": e.isManifestSubmitted,
-            "isJain": e.isJain,
-            "isRepeat": e.isRepeat,
-            "userLabelId": e.userLabelId,
-          }),
-          ...(model.data?.orders?.data ?? []).map((e) => {
-            "patient": e.teamPatients?.patient ?? {},
-            "orders": [e],
-            "isManifestSubmitted": e.isManifestSubmitted,
-            "isJain": e.teamPatients?.isJain,
-            "isRepeat": e.teamPatients?.isRepeat,
-            "userLabelId": e.teamPatients?.userLabelId,
-          }),
-        ];
-
-        deliveredPage = int.parse(model.data?.orders?.currentPage ?? "");
-        deliveredTotalPages = int.parse(model.data?.orders?.lastPage ?? "");
-        notifyListeners();
+      // ✅ Clear only for first page
+      if (page == 1) {
+        combinedDeliveredAndOrders.clear();
       }
-    } catch (e) {
-      debugPrint("fetchDeliveredAndOrders error: $e");
+
+      final json =
+      await NetworkService.get("${GwcApi.ordersListApiUrl}&page=$page");
+
+      if (json["status"] == 200) {
+        final model = OrdersListModel.fromJson(json);
+
+        final List<Map<String, dynamic>> tempList = [];
+
+        // ======================
+        // ✅ DELIVERED LIST
+        // ======================
+        for (final e in model.data?.delivered?.data ?? []) {
+          if (e.orders != null &&
+              e.orders!.isNotEmpty &&
+              e.orders!.first.shippingId != null &&
+              e.orders!.first.shippingId!.isNotEmpty &&
+              e.patient != null &&
+              e.patient!.id != null) {
+            tempList.add({
+              "patient": e.patient, // Patient model
+              "orders": e.orders, // List<Orders>
+              "isManifestSubmitted": e.isManifestSubmitted,
+              "isJain": e.isJain,
+              "isRepeat": e.isRepeat,
+              "userLabelId": e.userLabelId,
+            });
+          }
+        }
+
+        // ======================
+        // ✅ ORDERS LIST
+        // ======================
+        for (final e in model.data?.orders?.data ?? []) {
+          final patient = e.teamPatients?.patient;
+
+          if (e.shippingId != null &&
+              e.shippingId!.isNotEmpty &&
+              patient != null &&
+              patient.id != null) {
+            tempList.add({
+              "patient": patient, // Patient model
+              "orders": [e], // wrap single order
+              "isManifestSubmitted": e.isManifestSubmitted,
+              "isJain": e.teamPatients?.isJain,
+              "isRepeat": e.teamPatients?.isRepeat,
+              "userLabelId": e.teamPatients?.userLabelId,
+            });
+          }
+        }
+
+        // ✅ Append (pagination-safe)
+        combinedDeliveredAndOrders.addAll(tempList);
+
+        // ======================
+        // ✅ SAFE PAGINATION
+        // ======================
+        deliveredPage = int.tryParse(
+          model.data?.orders?.currentPage ??
+              model.data?.delivered?.currentPage ??
+              "1",
+        ) ??
+            1;
+
+        deliveredTotalPages = int.tryParse(
+          model.data?.orders?.lastPage ??
+              model.data?.delivered?.lastPage ??
+              "1",
+        ) ??
+            1;
+      }
+    } catch (e, st) {
+      debugPrint("❌ fetchDeliveredAndOrders error: $e\n$st");
     }
 
     _setLoading(false, LoadingType.deliveredList);

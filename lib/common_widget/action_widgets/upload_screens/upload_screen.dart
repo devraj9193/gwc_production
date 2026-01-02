@@ -13,6 +13,7 @@ import '../../../controller/model/shipping_orders_model/order_lists_model.dart';
 import '../../../controller/providers/file_upload_provider.dart';
 import '../../../controller/model/upload_files_model/get_uploaded_files_model.dart';
 import '../../../utils/common_screen_widget.dart';
+import '../../../utils/navigation_helper.dart';
 import '../../../widgets/widgets.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -56,7 +57,10 @@ class _UploadScreenState extends State<UploadScreen> {
 
   headerWidget() {
     return buildAppBar(() {
-      Navigator.pop(context);
+      NavigationHelper.goBack(
+        context,
+        fallback: '/shipping-details',
+      );
     },
         showChild: true,
         showLogo: false,
@@ -188,7 +192,7 @@ class _UploadScreenState extends State<UploadScreen> {
               },
               isLoading: provider.isLoading,
               radius: 8,
-              buttonWidth: isMobile ? 15.w : 10.w,
+              // buttonWidth: isMobile ? 15.w : 10.w,
             ),
           ),
         ]

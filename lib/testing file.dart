@@ -1,153 +1,771 @@
-// shipping_orders_provider.dart
-import 'dart:async';
-import 'package:flutter/foundation.dart';
-import 'package:gwc_shipping_web/utils/gwc_apis.dart';
-import 'package:gwc_shipping_web/utils/network_service.dart';
-import 'controller/model/shipping_orders_model/packed_list_model.dart';
-import 'controller/model/shipping_orders_model/pending_list_model.dart';
-import 'controller/model/shipping_orders_model/shipping_orders_model.dart';
-
-class ShippingOrdersProvider extends ChangeNotifier {
-  bool isListLoading = false;
-
-  int pendingListCount = 0;
-  int pausedListCount = 0;
-  int packedListCount = 0;
-  int rtoListCount = 0;
-  int dispatchedListCount = 0;
-  int ordersAndDeliveredListCount = 0;
-
-  List<Pending> pending = [];
-  List<Pending> paused = [];
-  List<Packed> dispatch = [];
-  List<Packed> inTransit = [];
-  List<dynamic> rto = [];
-  List<Map<String, dynamic>> combinedDeliveredAndOrders = [];
-
-  Future<void> getShipmentList() async {
-    _setLoading(true);
-    final json = await NetworkService.get(GwcApi.pendingUserListApiUrl);
-    final model = ShippingOrdersModel.fromJson(json);
-
-    if (model.status == 200) {
-      final result = await compute(_processData, model);
-
-      pending = result.pending;
-      paused = result.paused;
-      dispatch = result.dispatch;
-      inTransit = result.inTransit;
-      rto = result.rto;
-      combinedDeliveredAndOrders = result.combinedDeliveredAndOrders;
-
-      // Count updates
-      pendingListCount = pending.length;
-      pausedListCount = paused.length;
-      packedListCount = dispatch.length;
-      rtoListCount = rto.length;
-      dispatchedListCount = inTransit.length;
-      ordersAndDeliveredListCount = combinedDeliveredAndOrders.length;
-    }
-
-    _setLoading(false);
-  }
-
-  void _setLoading(bool value) {
-    isListLoading = value;
-    notifyListeners();
-  }
-}
-
-// Helper class for compute result
-class ShippingProcessedData {
-  final List<Pending> pending;
-  final List<Pending> paused;
-  final List<Packed> dispatch;
-  final List<Packed> inTransit;
-  final List<dynamic> rto;
-  final List<Map<String, dynamic>> combinedDeliveredAndOrders;
-
-  ShippingProcessedData({
-    required this.pending,
-    required this.paused,
-    required this.dispatch,
-    required this.inTransit,
-    required this.rto,
-    required this.combinedDeliveredAndOrders,
-  });
-}
-
-// Heavy processing offloaded to isolate
-ShippingProcessedData _processData(ShippingOrdersModel model) {
-  List<Pending> pending = model.data?.pending ?? [];
-  List<Pending> paused = model.data?.paused ?? [];
-  List<Packed> dispatch = [];
-  List<Packed> inTransit = [];
-  List rto = [];
-
-  for (final user in model.data?.packed ?? []) {
-    final status = user.orders?.isNotEmpty == true
-        ? user.orders!.first.status ?? ''
-        : '';
-    switch (status) {
-      case 'NEW':
-      case 'OUT FOR PICKUP':
-      case 'PICKUP EXCEPTION':
-      case 'PICKUP SCHEDULED':
-      case '':
-        dispatch.add(user);
-        break;
-      case 'RTO DELIVERED':
-        rto.add(user);
-        break;
-      case 'DELIVERED':
-        break;
-      default:
-        inTransit.add(user);
-    }
-  }
-
-  for (var e in model.data?.delivered ?? []) {
-    if (e.orders?.isNotEmpty == true &&
-        e.orders!.first.status == "RTO DELIVERED") {
-      rto.add(e);
-    }
-  }
-
-  for (var e in model.data?.orders ?? []) {
-    if (e.status == "RTO DELIVERED") {
-      rto.add(e);
-    }
-  }
-
-  final combinedDeliveredAndOrders = [
-    ...(model.data?.delivered ?? []).map((e) => {
-      "patient": e.patient ?? {},
-      "csDetails": e.csDetails ?? {},
-      "appointments": e.appointments ?? {},
-      "orders": e.orders ?? [],
-      "isManifestSubmitted": e.isManifestSubmitted,
-      "isJain": e.isJain,
-      "isRepeat": e.isRepeat,
-      "userLabelId": e.userLabelId,
-    }),
-    ...(model.data?.orders ?? []).map((e) => {
-      "patient": e.teamPatients?.patient ?? {},
-      "csDetails": e.teamPatients?.csDetails ?? {},
-      "appointments": e.teamPatients?.appointments ?? {},
-      "orders": [e], // wrap single order
-      "isManifestSubmitted": e.isManifestSubmitted,
-      "isJain": e.teamPatients?.isJain,
-      "isRepeat": e.teamPatients?.isRepeat,
-      "userLabelId": e.teamPatients?.userLabelId,
-    }),
-  ];
-
-  return ShippingProcessedData(
-    pending: pending,
-    paused: paused,
-    dispatch: dispatch,
-    inTransit: inTransit,
-    rto: rto,
-    combinedDeliveredAndOrders: combinedDeliveredAndOrders,
-  );
-}
+// import 'package:flutter/material.dart';
+// import 'package:flutter_sizer/flutter_sizer.dart';
+// import 'package:gwc_shipping_web/screens/orders_screens/shipping_product_screen/packed_product_details.dart';
+// import 'package:gwc_shipping_web/screens/orders_screens/shipping_product_screen/shipping_product_screen.dart';
+// import 'package:gwc_shipping_web/screens/shipping_orders/common_screen/shipping_grid_view_widget.dart';
+// import 'package:gwc_shipping_web/utils/navigation_helper.dart';
+// import 'package:provider/provider.dart';
+// import '../../common_widget/action_widgets/action_widget.dart';
+// import '../../common_widget/details_screen/user_info.dart';
+// import '../../controller/model/shipping_orders_model/order_lists_model.dart';
+// import '../../controller/providers/auth_provider.dart';
+// import '../../utils/constants.dart';
+// import '../../widgets/shipping_grid_view_data.dart';
+// import '../../widgets/widgets.dart';
+// import 'common_screen/shipping_grid_view_widget.dart';
+// import 'shipping_product_screen/packed_product_details.dart';
+// import 'shipping_product_screen/paused_packed_details.dart';
+// import 'shipping_product_screen/shipping_product_screen.dart';
+//
+// class ShippingDetailsScreen extends StatefulWidget {
+//   final String? tapIndex,
+//       userName,
+//       id,
+//       address,
+//       addressNo,
+//       city,
+//       state,
+//       country,
+//       pinCode,
+//       status,
+//       userId,
+//       patientId,
+//       isManifestSubmitted,
+//       notes,
+//       finalDiagnosis;
+//   final List<Orders>? label;
+//   final bool isTracking,
+//       isPacked,
+//       isJain,
+//       isPriority,
+//       isRtoAndDelivered,
+//       showAddressNo;
+//
+//   const ShippingDetailsScreen({
+//     Key? key,
+//     this.tapIndex,
+//     this.id,
+//     this.userName,
+//     this.address,
+//     this.addressNo,
+//     this.status,
+//     this.userId,
+//     this.isManifestSubmitted,
+//     this.city,
+//     this.state,
+//     this.country,
+//     this.pinCode,
+//     this.patientId,
+//     this.finalDiagnosis,
+//     this.notes,
+//     this.label,
+//     this.isTracking = false,
+//     this.isPacked = false,
+//     this.isJain = false,
+//     this.isPriority = false,
+//     this.isRtoAndDelivered = false,
+//     this.showAddressNo = false,
+//   }) : super(key: key);
+//
+//   @override
+//   State<ShippingDetailsScreen> createState() => _ShippingDetailsScreenState();
+// }
+//
+// class _ShippingDetailsScreenState extends State<ShippingDetailsScreen> {
+//   @override
+//   Widget build(BuildContext context) {
+//     final auth = Provider.of<AuthProvider>(context);
+//     final isLabelEmpty = widget.label == null || widget.label!.isEmpty;
+//     final order = isLabelEmpty ? null : widget.label!.first;
+//
+//     return Scaffold(
+//       backgroundColor: gWhiteColor,
+//       body: SafeArea(
+//         child: Column(
+//           children: [
+//             Padding(
+//               padding: EdgeInsets.symmetric(horizontal: 3.w),
+//               child: buildAppBar(
+//                     () => NavigationHelper.goBack(
+//                   context,
+//                   fallback: '/dash?index=0&tab=${widget.tapIndex ?? 0}',
+//                 ),
+//                 customAction: true,
+//                 actions: [
+//                   ActionWidget(
+//                     onShoppingItems: () {
+//                       final uri = Uri(
+//                         path:
+//                         '/old_shipping_product_screen', // ✅ underscore, not hyphen
+//                         queryParameters: {
+//                           "userId": widget.userId.toString(),
+//                         },
+//                       );
+//
+//                       NavigationHelper.goPush(
+//                         context,
+//                         uri.toString(),
+//                       );
+//                       // Navigator.of(context).push(MaterialPageRoute(
+//                       //   builder: (_) => OldShippingProductScreen(
+//                       //     userId: widget.userId.toString(),
+//                       //   ),
+//                       // ));
+//                     },
+//                     onUpload: () {
+//                       final uri = Uri(
+//                         path: '/upload_screen', // ✅ underscore, not hyphen
+//                         queryParameters: {
+//                           "userName": widget.userName,
+//                           "address": widget.address,
+//                           "addressNo": widget.addressNo,
+//                           "userId": widget.userId,
+//                         },
+//                       );
+//
+//                       NavigationHelper.goPush(
+//                         context,
+//                         uri.toString(),
+//                         extra: {
+//                           "label": widget.label,
+//                         },
+//                       );
+//                       // Navigator.of(context).push(MaterialPageRoute(
+//                       //   builder: (_) => UploadScreen(
+//                       //     userName: widget.userName,
+//                       //     address: widget.address,
+//                       //     addressNo: widget.addressNo,
+//                       //     label: widget.label,
+//                       //     userId: widget.userId,
+//                       //   ),
+//                       // ));
+//                     },
+//                     onDeliveryUpdate: !widget.isPacked
+//                         ? null
+//                         : () {
+//                       final uri = widget.isManifestSubmitted == "1"
+//                           ? Uri(
+//                         path:
+//                         '/get_delivery_update', // ✅ underscore, not hyphen
+//                         queryParameters: {
+//                           "userId": widget.userId,
+//                         },
+//                       )
+//                           : Uri(
+//                         path:
+//                         '/delivery_update', // ✅ underscore, not hyphen
+//                         queryParameters: {
+//                           "userName": widget.userName,
+//                           "address": widget.address,
+//                           "addressNo": widget.addressNo,
+//                           "userId": widget.userId,
+//                         },
+//                       );
+//
+//                       NavigationHelper.goPush(
+//                         context,
+//                         uri.toString(),
+//                         extra: {
+//                           "label": widget.label,
+//                         },
+//                       );
+//
+//                       // Navigator.of(context).push(MaterialPageRoute(
+//                       //   builder: (_) => widget.isManifestSubmitted == "1"
+//                       //       ? GetDeliveryUpdate(
+//                       //           userId: widget.userId ?? '')
+//                       //       : DeliveryUpdate(
+//                       //           userId: widget.userId,
+//                       //           userName: widget.userName,
+//                       //           address: widget.address,
+//                       //           addressNo: widget.addressNo,
+//                       //           label: widget.label,
+//                       //         ),
+//                       // ));
+//                     },
+//                     onCookKitTracking: !widget.isPacked
+//                         ? null
+//                         : () {
+//                       final awb = (widget.label?.isNotEmpty == true)
+//                           ? widget.label!.first.awbCode ?? ''
+//                           : '';
+//
+//                       final uri = Uri(
+//                         path:
+//                         '/kit_tracking', // ✅ underscore, not hyphen
+//                         queryParameters: {
+//                           "awbNumber": awb,
+//                           "userName": widget.userName ?? '',
+//                         },
+//                       );
+//
+//                       NavigationHelper.goPush(
+//                         context,
+//                         uri.toString(),
+//                       );
+//
+//                       // Navigator.of(context).push(MaterialPageRoute(
+//                       //   builder: (_) => CookKitTracking(
+//                       //     awbNumber: awb,
+//                       //     userName: widget.userName ?? '',
+//                       //   ),
+//                       // ));
+//                     },
+//                   ),
+//                 ],
+//               ),
+//             ),
+//             Expanded(
+//               child: SingleChildScrollView(
+//                 padding: EdgeInsets.symmetric(vertical: 1.h),
+//                 child: Column(
+//                   crossAxisAlignment: CrossAxisAlignment.start,
+//                   children: [
+//                     CommonProfileTileWidget(
+//                       title: "Name : ",
+//                       subTitle: widget.userName,
+//                       status: widget.status,
+//                       showJain: widget.isJain,
+//                       address2: widget.addressNo,
+//                       city: widget.city,
+//                       country: widget.country,
+//                       state: widget.state,
+//                       pinCode: widget.pinCode,
+//                       showRepeat: false,
+//                       showDispatch: false,
+//                       showPriority: widget.isPriority,
+//                       order: widget.label ?? [],
+//                       showAddressNo: widget.showAddressNo,
+//                     ),
+//                     SizedBox(height: 1.h),
+//                     ShippingGrid(
+//                       items: shippingDetails,
+//                       onItemTap: isLabelEmpty
+//                           ? (id) {
+//                         if (id == "3") {
+//                           final uri = Uri(
+//                             path:
+//                             '/welcome_letter', // ✅ underscore, not hyphen
+//                             queryParameters: {
+//                               "userName": widget.userName ?? '',
+//                             },
+//                           );
+//
+//                           NavigationHelper.goPush(
+//                             context,
+//                             uri.toString(),
+//                           );
+//
+//                           // Navigator.push(
+//                           //   context,
+//                           //   MaterialPageRoute(
+//                           //     builder: (_) => WelcomeLetterScreen(
+//                           //       userName: widget.userName ?? '',
+//                           //     ),
+//                           //   ),
+//                           // );
+//                         }
+//                       }
+//                           : (id) {
+//                         switch (id) {
+//                           case "1":
+//                             final uri = Uri(
+//                               path: '/labels', // ✅ underscore, not hyphen
+//                               queryParameters: {
+//                                 "label": order?.manifestUrl ?? '',
+//                                 "title": "Manifest",
+//                                 "courierName": order?.courierName ?? '',
+//                                 "from": 'details',
+//                               },
+//                             );
+//
+//                             NavigationHelper.goPush(
+//                               context,
+//                               uri.toString(),
+//                             );
+//                             break;
+//                           case "2":
+//                             final uri = Uri(
+//                               path: '/labels', // ✅ underscore, not hyphen
+//                               queryParameters: {
+//                                 "label": order?.labelUrl ?? '',
+//                                 "title": "Shipping Label",
+//                                 "courierName": order?.courierName ?? '',
+//                                 "from": 'details',
+//                               },
+//                             );
+//
+//                             NavigationHelper.goPush(
+//                               context,
+//                               uri.toString(),
+//                             );
+//                             break;
+//                           case "3":
+//                             final uri = Uri(
+//                               path:
+//                               '/welcome_letter', // ✅ underscore, not hyphen
+//                               queryParameters: {
+//                                 "userName": widget.userName ?? '',
+//                               },
+//                             );
+//
+//                             NavigationHelper.goPush(
+//                               context,
+//                               uri.toString(),
+//                             );
+//                             break;
+//                         }
+//                       },
+//                       backgroundColor: gSecondaryColor,
+//                       iconColor: gWhiteColor,
+//                       showOnlyThirdItem: isLabelEmpty,
+//                     ),
+//                     SizedBox(height: 1.h),
+//                     buildBody(auth),
+//                     // auth.isRestricted || widget.isRtoAndDelivered
+//                     //     ? ShippingProductScreen(userId: widget.userId ?? '')
+//                     //     : widget.isPacked
+//                     //         ? PackedProductDetails(
+//                     //             userId: widget.userId ?? '',
+//                     //             patientId: widget.patientId,
+//                     //           )
+//                     //         :
+//                     //         Column(
+//                     //             children: [
+//                     //               ShippingProductScreen(
+//                     //                   userId: widget.userId ?? ""),
+//                     //               SizedBox(height: 5.h),
+//                     //               PausedPackedDetails(
+//                     //                 id: widget.id.toString(),
+//                     //                 userId: widget.userId.toString(),
+//                     //                 userName: widget.userName.toString(),
+//                     //                 note: widget.notes.toString(),
+//                     //                 pinCode: widget.pinCode.toString(),
+//                     //               ),
+//                     //             ],
+//                     //           ),
+//                   ],
+//                 ),
+//               ),
+//             ),
+//           ],
+//         ),
+//       ),
+//     );
+//   }
+//
+//   Widget buildBody(AuthProvider auth) {
+//     if (auth.isRestricted || widget.isRtoAndDelivered) {
+//       return ShippingProductScreen(
+//         userId: widget.userId ?? '',
+//       // );
+//     }
+//
+//     if (widget.isPacked) {
+//       return PackedProductDetails(
+//         userId: widget.userId ?? '',
+//         patientId: widget.patientId,
+//       );
+//     }
+//
+//     return Column(
+//       children: [
+//         ShippingProductScreen(
+//           userId: widget.userId ?? '',
+//         ),
+//         SizedBox(height: 5.h),
+//         PausedPackedDetails(
+//           id: widget.id.toString(),
+//           userId: widget.userId.toString(),
+//           userName: widget.userName.toString(),
+//           note: widget.notes.toString(),
+//           pinCode: widget.pinCode.toString(),
+//         ),
+//       ],
+//     );
+//   }
+// }
+// import 'package:flutter/material.dart';
+// import 'package:flutter_sizer/flutter_sizer.dart';
+// import 'package:gwc_shipping_web/utils/navigation_helper.dart';
+// import 'package:provider/provider.dart';
+// import '../../common_widget/action_widgets/action_widget.dart';
+// import '../../common_widget/details_screen/user_info.dart';
+// import '../../controller/model/shipping_orders_model/order_lists_model.dart';
+// import '../../controller/providers/auth_provider.dart';
+// import '../../utils/constants.dart';
+// import '../../widgets/shipping_grid_view_data.dart';
+// import '../../widgets/widgets.dart';
+// import 'common_screen/shipping_grid_view_widget.dart';
+// import 'shipping_product_screen/packed_product_details.dart';
+// import 'shipping_product_screen/paused_packed_details.dart';
+// import 'shipping_product_screen/shipping_product_screen.dart';
+//
+// class ShippingDetailsScreen extends StatefulWidget {
+//   final String? tapIndex,
+//       userName,
+//       id,
+//       address,
+//       addressNo,
+//       city,
+//       state,
+//       country,
+//       pinCode,
+//       status,
+//       userId,
+//       patientId,
+//       isManifestSubmitted,
+//       notes,
+//       finalDiagnosis;
+//   final List<Orders>? label;
+//   final bool isTracking,
+//       isPacked,
+//       isJain,
+//       isPriority,
+//       isRtoAndDelivered,
+//       showAddressNo;
+//
+//   const ShippingDetailsScreen({
+//     Key? key,
+//     this.tapIndex,
+//     this.id,
+//     this.userName,
+//     this.address,
+//     this.addressNo,
+//     this.status,
+//     this.userId,
+//     this.isManifestSubmitted,
+//     this.city,
+//     this.state,
+//     this.country,
+//     this.pinCode,
+//     this.patientId,
+//     this.finalDiagnosis,
+//     this.notes,
+//     this.label,
+//     this.isTracking = false,
+//     this.isPacked = false,
+//     this.isJain = false,
+//     this.isPriority = false,
+//     this.isRtoAndDelivered = false,
+//     this.showAddressNo = false,
+//   }) : super(key: key);
+//
+//   @override
+//   State<ShippingDetailsScreen> createState() => _ShippingDetailsScreenState();
+// }
+//
+// class _ShippingDetailsScreenState extends State<ShippingDetailsScreen> {
+//   @override
+//   Widget build(BuildContext context) {
+//     final auth = Provider.of<AuthProvider>(context);
+//     final isLabelEmpty = widget.label == null || widget.label!.isEmpty;
+//     final order = isLabelEmpty ? null : widget.label!.first;
+//
+//     return Scaffold(
+//       backgroundColor: gWhiteColor,
+//       body: SafeArea(
+//         child: Column(
+//           children: [
+//             Padding(
+//               padding: EdgeInsets.symmetric(horizontal: 3.w),
+//               child: buildAppBar(
+//                     () => NavigationHelper.goBack(
+//                   context,
+//                   fallback: '/dash?index=0&tab=${widget.tapIndex ?? 0}',
+//                 ),
+//                 customAction: true,
+//                 actions: [
+//                   ActionWidget(
+//                     onShoppingItems: () {
+//                       final uri = Uri(
+//                         path:
+//                         '/old_shipping_product_screen', // ✅ underscore, not hyphen
+//                         queryParameters: {
+//                           "userId": widget.userId.toString(),
+//                         },
+//                       );
+//
+//                       NavigationHelper.goPush(
+//                         context,
+//                         uri.toString(),
+//                       );
+//                       // Navigator.of(context).push(MaterialPageRoute(
+//                       //   builder: (_) => OldShippingProductScreen(
+//                       //     userId: widget.userId.toString(),
+//                       //   ),
+//                       // ));
+//                     },
+//                     onUpload: () {
+//                       final uri = Uri(
+//                         path: '/upload_screen', // ✅ underscore, not hyphen
+//                         queryParameters: {
+//                           "userName": widget.userName,
+//                           "address": widget.address,
+//                           "addressNo": widget.addressNo,
+//                           "userId": widget.userId,
+//                         },
+//                       );
+//
+//                       NavigationHelper.goPush(
+//                         context,
+//                         uri.toString(),
+//                         extra: {
+//                           "label": widget.label,
+//                         },
+//                       );
+//                       // Navigator.of(context).push(MaterialPageRoute(
+//                       //   builder: (_) => UploadScreen(
+//                       //     userName: widget.userName,
+//                       //     address: widget.address,
+//                       //     addressNo: widget.addressNo,
+//                       //     label: widget.label,
+//                       //     userId: widget.userId,
+//                       //   ),
+//                       // ));
+//                     },
+//                     onDeliveryUpdate: !widget.isPacked
+//                         ? null
+//                         : () {
+//                       final uri = widget.isManifestSubmitted == "1"
+//                           ? Uri(
+//                         path:
+//                         '/get_delivery_update', // ✅ underscore, not hyphen
+//                         queryParameters: {
+//                           "userId": widget.userId,
+//                         },
+//                       )
+//                           : Uri(
+//                         path:
+//                         '/delivery_update', // ✅ underscore, not hyphen
+//                         queryParameters: {
+//                           "userName": widget.userName,
+//                           "address": widget.address,
+//                           "addressNo": widget.addressNo,
+//                           "userId": widget.userId,
+//                         },
+//                       );
+//
+//                       NavigationHelper.goPush(
+//                         context,
+//                         uri.toString(),
+//                         extra: {
+//                           "label": widget.label,
+//                         },
+//                       );
+//
+//                       // Navigator.of(context).push(MaterialPageRoute(
+//                       //   builder: (_) => widget.isManifestSubmitted == "1"
+//                       //       ? GetDeliveryUpdate(
+//                       //           userId: widget.userId ?? '')
+//                       //       : DeliveryUpdate(
+//                       //           userId: widget.userId,
+//                       //           userName: widget.userName,
+//                       //           address: widget.address,
+//                       //           addressNo: widget.addressNo,
+//                       //           label: widget.label,
+//                       //         ),
+//                       // ));
+//                     },
+//                     onCookKitTracking: !widget.isPacked
+//                         ? null
+//                         : () {
+//                       final awb = (widget.label?.isNotEmpty == true)
+//                           ? widget.label!.first.awbCode ?? ''
+//                           : '';
+//
+//                       final uri = Uri(
+//                         path:
+//                         '/kit_tracking', // ✅ underscore, not hyphen
+//                         queryParameters: {
+//                           "awbNumber": awb,
+//                           "userName": widget.userName ?? '',
+//                         },
+//                       );
+//
+//                       NavigationHelper.goPush(
+//                         context,
+//                         uri.toString(),
+//                       );
+//
+//                       // Navigator.of(context).push(MaterialPageRoute(
+//                       //   builder: (_) => CookKitTracking(
+//                       //     awbNumber: awb,
+//                       //     userName: widget.userName ?? '',
+//                       //   ),
+//                       // ));
+//                     },
+//                   ),
+//                 ],
+//               ),
+//             ),
+//             Expanded(
+//               child: SingleChildScrollView(
+//                 padding: EdgeInsets.symmetric(vertical: 1.h),
+//                 child: Column(
+//                   crossAxisAlignment: CrossAxisAlignment.start,
+//                   children: [
+//                     CommonProfileTileWidget(
+//                       title: "Name : ",
+//                       subTitle: widget.userName,
+//                       status: widget.status,
+//                       showJain: widget.isJain,
+//                       address2: widget.addressNo,
+//                       city: widget.city,
+//                       country: widget.country,
+//                       state: widget.state,
+//                       pinCode: widget.pinCode,
+//                       showRepeat: false,
+//                       showDispatch: false,
+//                       showPriority: widget.isPriority,
+//                       order: widget.label ?? [],
+//                       showAddressNo: widget.showAddressNo,
+//                     ),
+//                     SizedBox(height: 1.h),
+//                     ShippingGrid(
+//                       items: shippingDetails,
+//                       onItemTap: isLabelEmpty
+//                           ? (id) {
+//                         if (id == "3") {
+//                           final uri = Uri(
+//                             path:
+//                             '/welcome_letter', // ✅ underscore, not hyphen
+//                             queryParameters: {
+//                               "userName": widget.userName ?? '',
+//                             },
+//                           );
+//
+//                           NavigationHelper.goPush(
+//                             context,
+//                             uri.toString(),
+//                           );
+//
+//                           // Navigator.push(
+//                           //   context,
+//                           //   MaterialPageRoute(
+//                           //     builder: (_) => WelcomeLetterScreen(
+//                           //       userName: widget.userName ?? '',
+//                           //     ),
+//                           //   ),
+//                           // );
+//                         }
+//                       }
+//                           : (id) {
+//                         switch (id) {
+//                           case "1":
+//                             final uri = Uri(
+//                               path: '/labels', // ✅ underscore, not hyphen
+//                               queryParameters: {
+//                                 "label": order?.manifestUrl ?? '',
+//                                 "title": "Manifest",
+//                                 "courierName": order?.courierName ?? '',
+//                                 "from": 'details',
+//                               },
+//                             );
+//
+//                             NavigationHelper.goPush(
+//                               context,
+//                               uri.toString(),
+//                             );
+//                             break;
+//                           case "2":
+//                             final uri = Uri(
+//                               path: '/labels', // ✅ underscore, not hyphen
+//                               queryParameters: {
+//                                 "label": order?.labelUrl ?? '',
+//                                 "title": "Shipping Label",
+//                                 "courierName": order?.courierName ?? '',
+//                                 "from": 'details',
+//                               },
+//                             );
+//
+//                             NavigationHelper.goPush(
+//                               context,
+//                               uri.toString(),
+//                             );
+//                             break;
+//                           case "3":
+//                             final uri = Uri(
+//                               path:
+//                               '/welcome_letter', // ✅ underscore, not hyphen
+//                               queryParameters: {
+//                                 "userName": widget.userName ?? '',
+//                               },
+//                             );
+//
+//                             NavigationHelper.goPush(
+//                               context,
+//                               uri.toString(),
+//                             );
+//                             break;
+//                         }
+//                       },
+//                       backgroundColor: gSecondaryColor,
+//                       iconColor: gWhiteColor,
+//                       showOnlyThirdItem: isLabelEmpty,
+//                     ),
+//                     SizedBox(height: 1.h),
+//                     buildBody(auth),
+//                     // auth.isRestricted || widget.isRtoAndDelivered
+//                     //     ? ShippingProductScreen(userId: widget.userId ?? '')
+//                     //     : widget.isPacked
+//                     //         ? PackedProductDetails(
+//                     //             userId: widget.userId ?? '',
+//                     //             patientId: widget.patientId,
+//                     //           )
+//                     //         :
+//                     //         Column(
+//                     //             children: [
+//                     //               ShippingProductScreen(
+//                     //                   userId: widget.userId ?? ""),
+//                     //               SizedBox(height: 5.h),
+//                     //               PausedPackedDetails(
+//                     //                 id: widget.id.toString(),
+//                     //                 userId: widget.userId.toString(),
+//                     //                 userName: widget.userName.toString(),
+//                     //                 note: widget.notes.toString(),
+//                     //                 pinCode: widget.pinCode.toString(),
+//                     //               ),
+//                     //             ],
+//                     //           ),
+//                   ],
+//                 ),
+//               ),
+//             ),
+//           ],
+//         ),
+//       ),
+//     );
+//   }
+//
+//   Widget buildBody(AuthProvider auth) {
+//     if (auth.isRestricted || widget.isRtoAndDelivered) {
+//       return ShippingProductScreen(
+//         userId: widget.userId ?? '',
+//       );
+//     }
+//
+//     if (widget.isPacked) {
+//       return PackedProductDetails(
+//         userId: widget.userId ?? '',
+//         patientId: widget.patientId,
+//       );
+//     }
+//
+//     return Column(
+//       children: [
+//         ShippingProductScreen(
+//           userId: widget.userId ?? '',
+//         ),
+//         SizedBox(height: 5.h),
+//         PausedPackedDetails(
+//           id: widget.id.toString(),
+//           userId: widget.userId.toString(),
+//           userName: widget.userName.toString(),
+//           note: widget.notes.toString(),
+//           pinCode: widget.pinCode.toString(),
+//         ),
+//       ],
+//     );
+//   }
+// }
