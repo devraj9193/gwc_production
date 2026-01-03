@@ -2,32 +2,32 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_sizer/flutter_sizer.dart';
 import 'package:gwc_shipping_web/utils/constants.dart';
-import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
 
-import '../../../controller/model/custom_orders_temp_models/get_custom_orders_temp_model.dart';
+import '../../../controller/model/custom_orders_temp_models/previous_order_model.dart';
+import '../../../controller/providers/custom_order_temp_providers.dart';
 import '../../../utils/app_config.dart';
 import '../../../utils/common_screen_widget.dart';
 import '../../../utils/common_utils.dart';
 import '../../../utils/opacity_to_alpha.dart';
 import '../../../widgets/common_dialog.dart';
 import '../../../widgets/common_divider.dart';
+import '../../../widgets/widgets.dart';
 import 'order_time_line.dart';
 
 // 🔹 PUBLIC FUNCTION (USE THIS EVERYWHERE)
 void showPreviousOrdersPopup(
-    BuildContext context, {
-      required List<PreviousOrders> orders,
-      required String title,
-    }) {
-  if (orders.isEmpty) return;
-
+  BuildContext context, {
+  required String title,
+  required String phone,
+}) {
   showDialog(
     context: context,
     barrierDismissible: false,
     builder: (_) => CommonDialog(
       title: title,
       width: 70,
-      content: _PreviousOrdersList(orders: orders),
+      content: _PreviousOrdersList(phone),
     ),
   );
 }
@@ -35,20 +35,37 @@ void showPreviousOrdersPopup(
 // ──────────────────────────────────────────────
 // INTERNAL LIST WIDGET
 class _PreviousOrdersList extends StatelessWidget {
-  final List<PreviousOrders> orders;
-
-  const _PreviousOrdersList({required this.orders});
+  final String phone;
+  const _PreviousOrdersList(this.phone);
 
   @override
   Widget build(BuildContext context) {
-    return ListView.builder(
-      padding: EdgeInsets.only(bottom: 2.h),
-      shrinkWrap: true,
-      itemCount: orders.length,
-      itemBuilder: (_, index) {
-        return _PreviousOrderCard(data: orders[index]);
-      },
-    );
+    return FutureBuilder(
+        future: Provider.of<CustomOrderTempProviders>(context, listen: false)
+            .fetchPreviousOrder(context: context, phone: phone),
+        builder: (context, snapshot) {
+          return Consumer<CustomOrderTempProviders>(
+              builder: (context, provider, _) {
+            return provider.isShippingDeliveredLoading
+                ? buildCircularIndicator()
+                : provider.previousOrders.isEmpty
+                ? Text(
+              'No couriers available.',
+              style: TextStyle(
+                fontFamily: fontBook,
+                fontSize: fontSize15,
+                color: gBlackColor,
+              ),
+            ) : ListView.builder(
+              padding: EdgeInsets.only(bottom: 2.h),
+              shrinkWrap: true,
+              itemCount: provider.previousOrders.length - 1,
+              itemBuilder: (_, index) {
+                return _PreviousOrderCard(data: provider.previousOrders[index + 1]);
+              },
+            );
+          });
+        });
   }
 }
 
@@ -96,8 +113,7 @@ class _PreviousOrderCard extends StatelessWidget {
                 data.courierPartner!,
               ),
 
-            if (hasValue(data.awbNumber))
-              _awbRow(context, data.awbNumber!),
+            if (hasValue(data.awbNumber)) _awbRow(context, data.awbNumber!),
 
             const CommonDivider(),
             SizedBox(height: 0.5.h),

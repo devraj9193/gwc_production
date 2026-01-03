@@ -116,6 +116,12 @@ class GwcApi {
   static String getCustomOrdersTempApiUrl =
       "$baseUrl/api/getshippingData/getCustomOrderTemp";
 
+  static String getCustomOrdersTempDeliveredApiUrl =
+      "$baseUrl/api/getshippingData/getCustomOrderTempExcluded";
+
+  static String getCustomPreviousOrderApiUrl =
+      "$baseUrl/api/shippingUpdateData/getCustomOrderTempByPhone";
+
   static String submitCustomOrdersTemp =
       "$baseUrl/api/shippingUpdateData/postCourierOrderTemp";
 

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_sizer/flutter_sizer.dart';
 import 'package:provider/provider.dart';
+import '../../../common_widget/list/group_divider.dart';
 import '../../../common_widget/list/search_and_filter.dart';
 import '../../../controller/providers/additional_orders_provider.dart';
 import '../../../controller/providers/search_filter_provider.dart';
@@ -61,7 +62,7 @@ class _PackedListItemsViewState extends State<PackedListItemsView> {
     final filteredCourier = provider.selectedCourier;
     final searchText = provider.searchText.toLowerCase();
 
-    final filteredData = filteredCourier == "All"
+    final filteredData = filteredCourier == "All Couriers"
         ? groupedData
         : {filteredCourier: groupedData[filteredCourier] ?? []};
 
@@ -84,8 +85,6 @@ class _PackedListItemsViewState extends State<PackedListItemsView> {
                           _buildMainView(searchResults[i], isSearch: true),
                     )
                   : ListView(
-                      padding:
-                          EdgeInsets.symmetric(horizontal: 1.w, vertical: 1.h),
                       children: filteredData.entries.map((entry) {
                         final ids = entry.value
                             .map((e) => e.additionalOrderDetails?.shippingId)
@@ -97,30 +96,33 @@ class _PackedListItemsViewState extends State<PackedListItemsView> {
                         return Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Row(
-                              children: [
-                                Text(
-                                  entry.key == ''
-                                      ? 'Courier Not Assigned'
-                                      : entry.key.toUpperCase(),
-                                  style: TextStyle(
-                                    fontSize: fontSize13,
-                                    fontFamily: fontBold,
-                                    color: Colors.blue,
+                            Padding(
+                              padding: EdgeInsets.only(bottom: 1.h, left: 2.w),
+                              child: Row(
+                                children: [
+                                  Text(
+                                    entry.key == ''
+                                        ? 'Courier Not Assigned'
+                                        : entry.key.toUpperCase(),
+                                    style: TextStyle(
+                                      fontSize: fontSize13,
+                                      fontFamily: fontBold,
+                                      color: Colors.blue,
+                                    ),
                                   ),
-                                ),
-                                LocationLabelsButtons(
-                                  shipmentIds: ids,
-                                  showAllLabels: true,
-                                  orderId: entry.key,
-                                  courier: entry.key,
-                                  tabIndex: widget.tapIndex.toString(),
-                                ),
-                              ],
+                                  LocationLabelsButtons(
+                                    shipmentIds: ids,
+                                    showAllLabels: true,
+                                    orderId: entry.key,
+                                    courier: entry.key,from: 'additional',
+                                    tabIndex: widget.tapIndex.toString(),
+                                  ),
+                                ],
+                              ),
                             ),
-                            SizedBox(height: 1.h),
                             ...entry.value.map((e) => _buildMainView(e)),
-                            SizedBox(height: 1.5.h),
+                            const CustomGroupDivider(isLastInGroup: true),
+                            SizedBox(height: 1.h),
                           ],
                         );
                       }).toList(),
@@ -172,27 +174,25 @@ class _PackedListItemsViewState extends State<PackedListItemsView> {
         //   ),
         // );
       },
-      child: Container(
+      child:  Card(
         color: gWhiteColor,
-        child: Column(
+        elevation: 1,
+        shadowColor: gBlackColor.withAlpha(AlphaHelper.fromOpacity(0.5)),
+        margin: EdgeInsets.only(left: 1.5.w, right: 1.5.h, bottom: 1.5.h),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(6),
+          side: BorderSide(
+            color: gGreyColor.withAlpha(AlphaHelper.fromOpacity(0.1)),
+            width: 1,
+          ),
+        ),
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: 1.5.w, vertical: 2.h),
+          child:  Column(
           children: [
             Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: gWhiteColor,
-                    border: Border.all(
-                        color:
-                            gGreyColor.withAlpha(AlphaHelper.fromOpacity(0.5))),
-                  ),
-                  child: Icon(Icons.person,
-                      color: gGreyColor.withAlpha(AlphaHelper.fromOpacity(0.5)),
-                      size: 4.h),
-                ),
-                SizedBox(width: 2.w),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -240,20 +240,17 @@ class _PackedListItemsViewState extends State<PackedListItemsView> {
                 LocationLabelsButtons(
                   shipmentIds: [int.tryParse(order?.shippingId ?? '') ?? 0],
                   orderId: data.id.toString(),
-                  courier: order?.courierName,
+                  courier: order?.courierName,from: 'additional',
                   showSingleLabel: true,
                   showTrackIcon: true,
                   awb: order?.awbCode,tabIndex: widget.tapIndex.toString(),
                 ),
               ],
             ),
-            Divider(
-                height: 5.h,
-                color: gBlackColor.withAlpha(AlphaHelper.fromOpacity(0.5))),
           ],
         ),
       ),
-    );
+    ),);
   }
 }
 

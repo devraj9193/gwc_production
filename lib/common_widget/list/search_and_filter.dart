@@ -1,23 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_sizer/flutter_sizer.dart';
-import 'package:gwc_shipping_web/widgets/common_tooltip_widget.dart';
 import 'package:intl/intl.dart';
 
 import '../../controller/providers/search_filter_provider.dart';
 import '../../screens/profile_screens/purchase_list_screens/create_purchase_request/widgets/common_drop_down.dart';
 import '../../utils/constants.dart';
-import '../../utils/opacity_to_alpha.dart';
 import '../../widgets/common_search_bar.dart';
+import '../button/common_circle_icon_button.dart';
 
 class SearchFilterBar<T> extends StatelessWidget {
   final SearchFilterProvider<T> provider;
   final bool isPending;
   final VoidCallback? isOnSummary;
+  final bool showStatusFilter;
 
   const SearchFilterBar({
     super.key,
     required this.provider,
     this.isPending = false,
+    this.showStatusFilter = false,
     this.isOnSummary,
   });
 
@@ -41,9 +42,10 @@ class SearchFilterBar<T> extends StatelessWidget {
           SizedBox(width: 1.w),
 
           /// SEARCH ICON
-          GestureDetector(
+          CommonCircleIconButton(
+            icon: provider.searchIcon,
+            tooltip: "Search",
             onTap: provider.toggleSearchMode,
-            child: _circleIcon(provider.searchIcon, "Search"),
           ),
         ],
       ),
@@ -55,8 +57,19 @@ class SearchFilterBar<T> extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        isPending ? _dateText() : _courierText(),
-        isPending ? _pendingActions(context) : _courierDropdown(context),
+        isPending ? _dateText() : const SizedBox(),
+        // isPending ? _dateText() : _courierText(),
+        isPending
+            ? _pendingActions(context)
+            : Row(
+                children: [
+                  _courierDropdown(context),
+                  if (showStatusFilter) ...[
+                    SizedBox(width: 1.w),
+                    _statusDropdown(context),
+                  ],
+                ],
+              ),
       ],
     );
   }
@@ -75,22 +88,26 @@ class SearchFilterBar<T> extends StatelessWidget {
 
   Widget _pendingActions(BuildContext context) {
     if (provider.selectedDate != null) {
-      return GestureDetector(
+      return CommonCircleIconButton(
+        icon: Icons.close,
+        tooltip: "Close",
         onTap: provider.clearSelectedDate,
-        child: _circleIcon(Icons.close, "Close"),
       );
     }
 
     return Row(
       children: [
         if (isOnSummary != null) ...[
-          GestureDetector(
+          CommonCircleIconButton(
+            icon: Icons.summarize_outlined,
+            tooltip: "Summary",
             onTap: isOnSummary,
-            child: _circleIcon(Icons.summarize_outlined, "Summary"),
           ),
           SizedBox(width: 1.w),
         ],
-        GestureDetector(
+        CommonCircleIconButton(
+          icon: Icons.date_range_outlined,
+          tooltip: "Date Filter",
           onTap: () async {
             final date = await showDatePicker(
               context: context,
@@ -100,7 +117,6 @@ class SearchFilterBar<T> extends StatelessWidget {
             );
             if (date != null) provider.setSelectedDate(date);
           },
-          child: _circleIcon(Icons.date_range_outlined, "Date Filter"),
         ),
       ],
     );
@@ -108,7 +124,7 @@ class SearchFilterBar<T> extends StatelessWidget {
 
   Widget _courierDropdown(BuildContext context) {
     return SizedBox(
-      width: MediaQuery.of(context).size.shortestSide < 600 ? 40.w : 20.w,
+      width: MediaQuery.of(context).size.shortestSide < 600 ? 30.w : 20.w,
       child: CommonDropdown(
         label: '',
         value: provider.selectedCourier,
@@ -120,23 +136,16 @@ class SearchFilterBar<T> extends StatelessWidget {
     );
   }
 
-  // ─────────────────────────────────────────────
-  Widget _circleIcon(IconData icon, String message) {
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: gWhiteColor,
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(
-            color: newLightGreyColor.withAlpha(AlphaHelper.fromOpacity(0.5))
-        )
-      ),
-      child: CommonTooltipWidget(
-        message: message,
-        iconColor: gSecondaryColor,
-        size: 2.5.h,
-        isIcon: true,
-        iconData: icon,
+  Widget _statusDropdown(BuildContext context) {
+    return SizedBox(
+      width: MediaQuery.of(context).size.shortestSide < 600 ? 30.w : 15.w,
+      child: CommonDropdown(
+        label: '',
+        value: provider.selectedStatus,
+        priority: provider.statusNames,
+        showCheckIcon: false,
+        isFullBorder: true,
+        onChanged: (v) => v != null ? provider.setStatus(v) : null,
       ),
     );
   }

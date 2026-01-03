@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_sizer/flutter_sizer.dart';
+import 'package:gwc_shipping_web/routes/app_router.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
@@ -10,6 +11,7 @@ import '../../common_widget/tracking/welcome_letter.dart';
 import '../../controller/model/additional_order_models/get_additional_order_model.dart';
 import '../../controller/providers/additional_orders_provider.dart';
 import '../../utils/common_screen_widget.dart';
+import '../../utils/common_utils.dart';
 import '../../utils/constants.dart';
 import '../../utils/navigation_helper.dart';
 import '../../widgets/shipping_grid_view_data.dart';
@@ -75,10 +77,14 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
             Padding(
               padding: EdgeInsets.symmetric(horizontal: 3.w),
               child: buildAppBar(
-                () => NavigationHelper.goBack(
-                  context,
-                  fallback: '/dash?index=1&tab=${widget.tapIndex ?? 0}',
-                ),
+                (){
+                  final tabName = tabNameFromIndex(
+                    index: widget.tapIndex,
+                    tabMap: additionalTabs,
+                    defaultTab: 'pending',
+                  );
+                  NavigationHelper.goReplace(context, '/additional/$tabName');
+                },
                 customAction: true,
                 actions: [
                   ActionWidget(

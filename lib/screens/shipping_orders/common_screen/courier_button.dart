@@ -3,6 +3,7 @@ import 'package:flutter_sizer/flutter_sizer.dart';
 import 'package:gwc_shipping_web/utils/opacity_to_alpha.dart';
 import 'package:provider/provider.dart';
 
+import '../../../common_widget/button/common_circle_icon_button.dart';
 import '../../../controller/providers/ship_rocket_orders_provider.dart';
 import '../../../utils/constants.dart';
 import '../../../common_widget/button/button_widget.dart';
@@ -20,20 +21,10 @@ class CourierButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    return CommonCircleIconButton(
+      icon: Icons.local_shipping_outlined,
+      tooltip: "Courier Partner",
       onTap: () => _showCourierDialog(context),
-      child: Container(
-        padding: const EdgeInsets.all(5),
-        decoration: const BoxDecoration(
-          color: gSecondaryColor,
-          shape: BoxShape.circle,
-        ),
-        child: Icon(
-          Icons.local_shipping_outlined,
-          color: gWhiteColor,
-          size: 2.5.h,
-        ),
-      ),
     );
   }
 

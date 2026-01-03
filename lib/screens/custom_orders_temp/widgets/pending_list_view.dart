@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_sizer/flutter_sizer.dart';
-import 'package:gwc_shipping_web/utils/navigation_helper.dart';
 import 'package:gwc_shipping_web/utils/opacity_to_alpha.dart';
 import 'package:gwc_shipping_web/widgets/common_divider.dart';
 import 'package:gwc_shipping_web/widgets/no_data.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+
 import '../../../common_widget/button/pack_action_row.dart';
 import '../../../common_widget/list/group_divider.dart';
 import '../../../common_widget/list/search_and_filter.dart';
@@ -14,7 +13,6 @@ import '../../../controller/model/login_model/login_model.dart';
 import '../../../controller/providers/custom_order_temp_providers.dart';
 import '../../../controller/providers/search_filter_provider.dart';
 import '../../../controller/model/custom_orders_temp_models/get_custom_orders_temp_model.dart';
-import '../../../utils/app_config.dart';
 import '../../../utils/common_screen_widget.dart';
 import '../../../utils/constants.dart';
 import '../../../utils/gwc_apis.dart';
@@ -91,26 +89,23 @@ class _PendingListViewState extends State<PendingListView> {
       return matchesSearch && matchesDate;
     }).toList();
 
-    return SingleChildScrollView(
-      physics: const BouncingScrollPhysics(),
-      child: Column(
-        children: [
-          SearchFilterBar<CustomOrdersTempList>(
-            provider: searchProvider,
-            isPending: true,
-            isOnSummary: () {
-              showDateRangeSummariesPopup(context, widget.item);
-              // NavigationHelper.push(
-              //     context, CustomOrderSummaryScreen(item: widget.item));
-            },
+    return Column(
+      children: [
+        SearchFilterBar<CustomOrdersTempList>(
+          provider: searchProvider,
+          isPending: true,
+          isOnSummary: () {
+            showDateRangeSummariesPopup(context, widget.item);
+          },
+        ),
+        Expanded(
+          child: SingleChildScrollView(
+            child: filteredList.isNotEmpty
+                ? buildGroupedList(filteredList)
+                : const NoData(),
           ),
-          filteredList.isNotEmpty
-              ? buildGroupedList(filteredList)
-              : const NoData(),
-
-          // filteredList.isNotEmpty ? buildList(filteredList) : const NoData(),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
@@ -186,7 +181,8 @@ class _PendingListViewState extends State<PendingListView> {
                       final itemCounts = buildItemCount(
                         entry.value.map((e) => e.itemName).toList(),
                       );
-                      showItemSummariesPopup(context, itemCounts, date,count.toString());
+                      showItemSummariesPopup(
+                          context, itemCounts, date, count.toString());
                     },
                     child: Container(
                       padding: const EdgeInsets.all(2),
@@ -219,7 +215,7 @@ class _PendingListViewState extends State<PendingListView> {
                 return buildMainView(items[index], isLastInGroup: isLastItem);
               },
             ),
-
+            const CustomGroupDivider(isLastInGroup: true),
             SizedBox(height: 1.h),
           ],
         );
@@ -244,7 +240,7 @@ class _PendingListViewState extends State<PendingListView> {
         color: gWhiteColor,
         elevation: 1,
         shadowColor: gBlackColor.withAlpha(AlphaHelper.fromOpacity(0.5)),
-        margin: EdgeInsets.only(left: 1.5.w, right: 1.5.h, bottom: 1.5.h),
+        margin: EdgeInsets.only(left: 1.5.w, right: 1.5.w, bottom: 1.5.h),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(6),
           side: BorderSide(
@@ -271,16 +267,15 @@ class _PendingListViewState extends State<PendingListView> {
                               style: AllListText().headingText(),
                             ),
                             SizedBox(width: 0.5.w),
-                            if (data.previousOrders != null &&
-                                data.previousOrders!.isNotEmpty)
+                            if (data.isRepeat == "1")
                               Tooltip(
                                 message: "Previous Orders",
                                 child: GestureDetector(
                                   onTap: () {
                                     showPreviousOrdersPopup(
                                       context,
-                                      orders: data.previousOrders!,
                                       title: data.name ?? '',
+                                      phone: data.phone ?? '',
                                     );
                                   },
                                   child: Icon(
@@ -349,11 +344,11 @@ class _PendingListViewState extends State<PendingListView> {
   }
 
   void showItemSummariesPopup(
-      BuildContext context,
-      Map<String, int> itemCounts,
-      String groupedDate,
-      String count,
-      ) {
+    BuildContext context,
+    Map<String, int> itemCounts,
+    String groupedDate,
+    String count,
+  ) {
     showDialog(
       context: context,
       barrierDismissible: false,
@@ -393,8 +388,7 @@ class _PendingListViewState extends State<PendingListView> {
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(8),
                     child: DataTable(
-                      headingRowColor:
-                      WidgetStateProperty.all(gBgColor),
+                      headingRowColor: WidgetStateProperty.all(gBgColor),
                       headingTextStyle: TextStyle(
                         fontFamily: fontMedium,
                         fontSize: fontSize14,

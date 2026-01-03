@@ -5,8 +5,11 @@ import 'package:provider/provider.dart';
 
 import '../../controller/providers/profile_provider.dart';
 import '../../screens/shipping_orders/common_screen/courier_button.dart';
+import '../../utils/constants.dart';
+import '../../utils/opacity_to_alpha.dart';
+import '../../widgets/common_tooltip_widget.dart';
 import '../../widgets/widgets.dart';
-import 'button_widget.dart';
+import 'common_circle_icon_button.dart';
 import 'pack_button_visibility.dart';
 
 class PackActionsRow extends StatelessWidget {
@@ -16,65 +19,74 @@ class PackActionsRow extends StatelessWidget {
   final VoidCallback? onEditAndPack;
   final String? pinCode;
   final String? weight;
-  final String? title;
 
-  const PackActionsRow(
-      {Key? key,
-      this.isCourier = false,
-      this.isPacking = false,
-      this.onPack,
-      this.onEditAndPack,
-      this.pinCode,
-      this.weight,
-      this.title = "Pack"})
-      : super(key: key);
+  const PackActionsRow({
+    super.key,
+    this.isCourier = false,
+    this.isPacking = false,
+    this.onPack,
+    this.onEditAndPack,
+    this.pinCode,
+    this.weight,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final isMobile = MediaQuery.of(context).size.shortestSide < 600;
-
     final canShow = Provider.of<ProfileProvider>(context).canShowPackButton;
 
     return Row(
       children: [
+        /// PACK
         if (onPack != null)
           (isPacking ?? false)
               ? Center(child: buildCircularIndicator())
               : PackButtonVisibility(
-                  child: ButtonWidget(
-                    text: title.toString(),
-                    onPressed: () {
+                  child:
+                  CommonCircleIconButton(
+                    icon: Icons.inventory_2_outlined,
+                    tooltip: "Pack",
+                    onTap: () {
                       if (canShow) {
                         onPack?.call();
                       } else {
                         GwcApi().showSnackBar(
-                            context, "Insufficient Wallet Balance",
-                            isError: true);
+                          context,
+                          "Insufficient Wallet Balance",
+                          isError: true,
+                        );
                       }
                     },
-                    isLoading: isPacking ?? false,
-                    radius: 8,
                   ),
                 ),
-        if (onPack != null && onEditAndPack != null) SizedBox(width: 0.5.w),
+
+        /// SPACE
+        if (onPack != null && onEditAndPack != null) SizedBox(width: 0.6.w),
+
+        /// EDIT & PACK
         if (onEditAndPack != null)
           PackButtonVisibility(
-            child: ButtonWidget(
-              text: "Edit & Pack",
-              onPressed: () {
+            child: CommonCircleIconButton(
+              icon: Icons.edit_note,
+              tooltip: "Edit & Pack",
+              onTap: () {
                 if (canShow) {
                   onEditAndPack?.call();
                 } else {
-                  GwcApi().showSnackBar(context, "Insufficient Wallet Balance",
-                      isError: true);
+                  GwcApi().showSnackBar(
+                    context,
+                    "Insufficient Wallet Balance",
+                    isError: true,
+                  );
                 }
               },
-              isLoading: false,
-              radius: 8,
             ),
           ),
+
+        /// SPACE
         if ((onPack != null || onEditAndPack != null) && isCourier == true)
-          SizedBox(width: 0.5.w),
+          SizedBox(width: 0.6.w),
+
+        /// COURIER
         if (isCourier ?? false)
           CourierButton(
             pinCode: pinCode ?? '',

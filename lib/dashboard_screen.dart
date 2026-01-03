@@ -3,19 +3,19 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_sizer/flutter_sizer.dart';
 import 'package:get/get.dart';
+import 'package:go_router/go_router.dart';
 import 'package:gwc_shipping_web/screens/orders_screens/order_screen.dart';
 import 'package:gwc_shipping_web/utils/opacity_to_alpha.dart';
 import 'package:gwc_shipping_web/utils/responsive_helper.dart';
 import 'package:provider/provider.dart';
 import 'package:sidebarx/sidebarx.dart';
 import 'controller/model/login_model/login_model.dart';
+import 'screens/custom_orders_temp/custom_orders_lists.dart';
 import 'utils/constants.dart';
 import 'utils/gwc_apis.dart';
 import 'utils/shipping_member_storage.dart';
 import 'widgets/app_bar_widgets/dashboard_app_bar.dart';
-import 'widgets/widgets.dart';
 import 'screens/additional_order_screens/additional_orders_list.dart';
-import 'screens/custom_orders_temp/custom_orders_lists.dart';
 import 'screens/profile_screens/profile_screen.dart';
 import 'controller/providers/profile_provider.dart';
 import 'notification_screen.dart';
@@ -23,15 +23,11 @@ import 'notification_screen.dart';
 class DashboardScreen extends StatefulWidget {
   final int index;
   final int tapIndex;
-  final int? additionalTabIndex;
-  final int? customTabIndex;
-  const DashboardScreen(
-      {Key? key,
-      required this.index,
-      required this.tapIndex,
-      this.additionalTabIndex = 0,
-      this.customTabIndex = 0})
-      : super(key: key);
+  const DashboardScreen({
+    Key? key,
+    required this.index,
+    required this.tapIndex,
+  }) : super(key: key);
 
   @override
   State<DashboardScreen> createState() => _DashboardScreenState();
@@ -46,13 +42,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
   @override
   void initState() {
     super.initState();
-    loadUser();
+
     _controller = SidebarXController(
-      selectedIndex: widget.index,
+      selectedIndex: widget.index, // 👈 from route
       extended: false,
     );
 
     _controller!.addListener(() => setState(() {}));
+
+    loadUser();
 
     Future.microtask(() {
       Provider.of<ProfileProvider>(context, listen: false)
@@ -74,18 +72,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
     'Additional Orders',
     // 'Custom Additional Orders',
     // 'Ship Rocket Orders',
-    'Custom Order',
+    'Custom Orders',
     'Profile',
   ];
 
   Widget _buildPage(int index) {
     final screens = [
       OrderScreen(tapIndex: widget.tapIndex),
-      AdditionalOrdersList(tapIndex: widget.additionalTabIndex ?? 0),
+      AdditionalOrdersList(tapIndex: widget.tapIndex),
       // CustomAdditionalOrdersList(tapIndex: widget.tapIndex),
       // ShipRocketOrderListScreen(tapIndex: widget.tapIndex),
-      CustomOrdersLists(
-          tapIndex: widget.customTabIndex ?? 0, userDetails: userDetails),
+      CustomOrdersLists(tapIndex: widget.tapIndex, userDetails: userDetails),
       ProfileScreen(userDetails: userDetails),
     ];
     return screens[index];
@@ -346,7 +343,16 @@ class ExampleSidebarX extends StatelessWidget {
           label: titles[index],
           onTap: () {
             _controller.selectIndex(index);
-            onItemSelected?.call(); // ✅ Close drawer if on mobile
+
+            final routes = [
+              '/shipping/approved',
+              '/additional/pending',
+              '/custom/orders',
+              '/profile',
+            ];
+
+            context.go(routes[index]);
+            onItemSelected?.call();
           },
         );
       }),

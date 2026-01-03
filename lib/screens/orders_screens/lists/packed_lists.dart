@@ -22,12 +22,12 @@ class PackedLists extends StatefulWidget {
   final List<PendingList> packedList;
   final bool isPacked;
 
-  const PackedLists(
-      {Key? key,
-      required this.packedList,
-      this.isPacked = false,
-      this.tapIndex})
-      : super(key: key);
+  const PackedLists({
+    Key? key,
+    required this.packedList,
+    this.isPacked = false,
+    this.tapIndex,
+  }) : super(key: key);
 
   @override
   State<PackedLists> createState() => _PackedListsState();
@@ -75,7 +75,7 @@ class _PackedListsState extends State<PackedLists> {
   @override
   Widget build(BuildContext context) {
     final provider = Provider.of<SearchFilterProvider<PendingList>>(context);
-    final filtered = provider.selectedCourier == "All"
+    final filtered = provider.selectedCourier == "All Couriers"
         ? groupedData
         : {
             provider.selectedCourier:
@@ -127,8 +127,10 @@ class _PackedListsState extends State<PackedLists> {
                                       LocationLabelsButtons(
                                         shipmentIds: ids,
                                         showAllLabels: true,
-                                        orderId: entry.key,tabIndex: widget.tapIndex.toString(),
+                                        orderId: entry.key,
+                                        tabIndex: widget.tapIndex.toString(),
                                         courier: entry.key,
+                                        from: 'shipping',
                                       ),
                                     ],
                                   ),
@@ -161,11 +163,10 @@ class _PackedListsState extends State<PackedLists> {
 
     return GestureDetector(
       onTap: () {
-
         context.read<OrderListsProvider>().setSelectedItem(
-          id: data.id.toString(),
-          tabIndex: widget.tapIndex.toString(),
-        );
+              id: data.id.toString(),
+              tabIndex: widget.tapIndex.toString(),
+            );
 
         NavigationHelper.goReplace(
           context,
@@ -268,8 +269,10 @@ class _PackedListsState extends State<PackedLists> {
                   orderId: data.id.toString(),
                   courier: order?.courierName ?? '',
                   showSingleLabel: true,
-                  showTrackIcon: true,tabIndex: widget.tapIndex.toString(),
+                  showTrackIcon: true,
+                  tabIndex: widget.tapIndex.toString(),
                   awb: order?.awbCode,
+                  from: 'shipping',
                 ),
               ],
             ),

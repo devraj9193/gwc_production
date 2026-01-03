@@ -21,6 +21,31 @@ import '../common_widget/tracking/labels_screen.dart';
 import '../common_widget/tracking/welcome_letter.dart';
 import '../utils/gwc_apis.dart';
 
+const shippingTabs = {
+  'approved': 0,
+  'paused': 1,
+  'ready': 2,
+  'in-transit': 3,
+  'rto': 4,
+  'delivered': 5,
+};
+
+const additionalTabs = {
+  'pending': 0,
+  'packed': 1,
+  'dispatched': 2,
+  'delivered': 3,
+  'canceled': 4,
+};
+
+const customTabs = {
+  'orders': 0,
+  'partner_assigned': 1,
+  'dispatched': 2,
+  'delivered': 3,
+  'canceled': 4,
+};
+
 final GoRouter appRouter = GoRouter(
   initialLocation: '/',
   redirect: (context, state) {
@@ -37,12 +62,11 @@ final GoRouter appRouter = GoRouter(
 
     // 🔒 Logged in → block going back to login or splash
     if (isLoggedIn && (goingToLogin || goingToSplash)) {
-      return '/dash';
+      return '/shipping/approved';
     }
 
     return null; // allow navigation
   },
-
   routes: [
     /// Splash
     GoRoute(
@@ -58,17 +82,49 @@ final GoRouter appRouter = GoRouter(
 
     /// Dashboard (tab + index safe on refresh)
     GoRoute(
-      path: '/dash',
+      path: '/shipping/:tab',
       builder: (context, state) {
-        final index =
-            int.tryParse(state.uri.queryParameters['index'] ?? '0') ?? 0;
-        final tapIndex =
-            int.tryParse(state.uri.queryParameters['tab'] ?? '0') ?? 0;
+        final tabName = state.pathParameters['tab'] ?? 'approved';
+        final tabIndex = shippingTabs[tabName] ?? 0;
 
         return DashboardScreen(
-          index: index,
-          tapIndex: tapIndex,
+          index: 0, // ✅ Shipping
+          tapIndex: tabIndex,
         );
+      },
+    ),
+
+    GoRoute(
+      path: '/additional/:tab',
+      builder: (context, state) {
+        final tabName = state.pathParameters['tab'] ?? 'pending';
+        final tabIndex = additionalTabs[tabName] ?? 0;
+
+        return DashboardScreen(
+          index: 1, // ✅ Additional
+          tapIndex: tabIndex,
+        );
+      },
+    ),
+
+    GoRoute(
+      path: '/custom/:tab',
+      builder: (context, state) {
+        final tabName = state.pathParameters['tab'] ?? 'orders';
+        final tabIndex = customTabs[tabName] ?? 0;
+
+        return DashboardScreen(
+          index: 2, // ✅ Custom
+          tapIndex: tabIndex,
+        );
+      },
+    ),
+
+
+    GoRoute(
+      path: '/profile',
+      builder: (context, state) {
+        return const DashboardScreen(index: 3, tapIndex: 0);
       },
     ),
 
@@ -102,7 +158,6 @@ final GoRouter appRouter = GoRouter(
         );
       },
     ),
-
 
     /// Labels
     GoRoute(
@@ -248,7 +303,5 @@ final GoRouter appRouter = GoRouter(
         );
       },
     ),
-
-
   ],
 );

@@ -14,6 +14,8 @@ import '../../../utils/common_screen_widget.dart';
 import '../../../utils/constants.dart';
 import '../../../utils/gwc_apis.dart';
 import '../../../utils/navigation_helper.dart';
+import '../../../utils/opacity_to_alpha.dart';
+import '../../custom_orders_temp/widgets/order_time_line.dart';
 import '../../shipping_orders/common_screen/packed_details_dialog.dart';
 import '../order_detils_screen.dart';
 
@@ -51,27 +53,111 @@ class _ListItemsViewState extends State<ListItemsView> {
       return searchMatch && dateMatch;
     }).toList();
 
-    return filteredList.isEmpty
-        ? const NoData()
-        : SingleChildScrollView(
-            physics: const BouncingScrollPhysics(),
-            child: Column(
-              children: [
-                SearchFilterBar<AdditionalOrders>(
-                  provider: searchProvider,
-                  isPending: true,
-                ),
-                ListView.builder(
-                  itemCount: filteredList.length,
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  padding: EdgeInsets.only(top: 2.h),
-                  itemBuilder: (_, index) => buildMainView(filteredList[index]),
-                ),
-              ],
-            ),
-          );
+    return SingleChildScrollView(
+      physics: const BouncingScrollPhysics(),
+      child: Column(
+        children: [
+          SearchFilterBar<AdditionalOrders>(
+            provider: searchProvider,
+            isPending: true,
+          ),
+          filteredList.isEmpty
+              ? const NoData()
+              : buildGroupedList(filteredList),
+        ],
+      ),
+    );
   }
+
+  Widget buildGroupedList(List<AdditionalOrders> list) {
+    Map<String, List<AdditionalOrders>> groupByDate(
+        List<AdditionalOrders> list) {
+      final Map<String, List<AdditionalOrders>> grouped = {};
+
+      for (var item in list) {
+        if (item.createdAt == null) continue;
+
+        DateTime? date = DateTime.tryParse(item.createdAt!);
+        if (date == null) continue;
+
+        String dateKey = DateFormat("dd MMM yyyy").format(date);
+
+        if (!grouped.containsKey(dateKey)) {
+          grouped[dateKey] = [];
+        }
+
+        grouped[dateKey]!.add(item);
+      }
+
+      return grouped;
+    }
+
+    final grouped = groupByDate(list);
+
+    return ListView(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      children: grouped.entries.map((entry) {
+        final date = entry.key;
+        final items = entry.value;
+        final count = items.length;
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: EdgeInsets.only(bottom: 1.h, left: 2.w),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Text(
+                    date,
+                    style: TextStyle(
+                      fontSize: fontSize14,
+                      fontFamily: fontMedium,
+                      color: Colors.blue,
+                    ),
+                  ),
+                  SizedBox(width: 0.5.w),
+                  count == 0
+                      ? const SizedBox()
+                      : Container(
+                    padding: const EdgeInsets.all(6),
+                    decoration: const BoxDecoration(
+                      color: kNumberCircleRed,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Text(
+                      count.toString(),
+                      style: TextStyle(
+                        fontSize: fontSize09,
+                        fontFamily: fontMedium,
+                        color: gWhiteColor,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            // ITEMS UNDER THIS DATE
+            ListView.builder(
+              itemCount: items.length,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemBuilder: (context, index) {
+                final isLastItem = index == items.length - 1;
+                return buildMainView(items[index]);
+              },
+            ),
+
+            const CustomGroupDivider(isLastInGroup: true),
+            SizedBox(height: 1.h),
+          ],
+        );
+      }).toList(),
+    );
+  }
+
 
   Widget buildMainView(AdditionalOrders data) {
     return GestureDetector(
@@ -93,37 +179,43 @@ class _ListItemsViewState extends State<ListItemsView> {
         //       OrderDetailsScreen(item: data, isPacked: widget.isPacked),
         // ));
       },
-      child: Container(
-        decoration: const BoxDecoration(color: gWhiteColor),
-        child: Column(
+      child: Card(
+        color: gWhiteColor,
+        elevation: 1,
+        shadowColor: gBlackColor.withAlpha(AlphaHelper.fromOpacity(0.5)),
+        margin: EdgeInsets.only(left: 1.5.w, right: 1.5.h, bottom: 1.5.h),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(6),
+          side: BorderSide(
+            color: gGreyColor.withAlpha(AlphaHelper.fromOpacity(0.1)),
+            width: 1,
+          ),
+        ),
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: 1.5.w, vertical: 2.h),
+          child:Column(
           children: [
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: 2.w),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  InitialCircleAvatar(name: data.name),
-                  SizedBox(width: 2.w),
-                  Expanded(child: buildDetailsColumn(data)),
-                  PackActionsRow(
-                    isPacking: false,
-                    isCourier: true,
-                    pinCode: data.pincode.toString(),
-                    weight: getTotalWeightInKg(data.productDetails ?? [])
-                        .toString(),
-                    onPack: () {
-                      debugPrint("Pack");
-                      buildPackedDetails(data);
-                    },
-                  ),
-                ],
-              ),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(child: buildDetailsColumn(data)),
+                PackActionsRow(
+                  isPacking: false,
+                  isCourier: true,
+                  pinCode: data.pincode.toString(),
+                  weight: getTotalWeightInKg(data.productDetails ?? [])
+                      .toString(),
+                  onPack: () {
+                    debugPrint("Pack");
+                    buildPackedDetails(data);
+                  },
+                ),
+              ],
             ),
-            const CustomGroupDivider(isLastInGroup: false),
           ],
         ),
       ),
-    );
+    ),);
   }
 
   Widget buildDetailsColumn(AdditionalOrders data) {
@@ -133,7 +225,14 @@ class _ListItemsViewState extends State<ListItemsView> {
         Text(data.name ?? "", style: AllListText().headingText()),
         Text("${data.city ?? ""}, ${data.state ?? ""}.",
             style: AllListText().subHeadingText()),
-        buildDateRow(data),
+        SizedBox(height: 0.5.h),
+        OrderTimeline(
+          createdAt: data.createdAt,
+          approvedDate: "",
+          packedDate: "",
+          dispatchedDate: "",
+          isPendingList: true,
+        ),
         if (widget.isPacked) buildPackedInfo(data),
       ],
     );

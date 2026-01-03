@@ -51,7 +51,7 @@ class _DeliveredListPageState extends State<DeliveredListPage> {
 
     _scrollController.addListener(() {
       if (_scrollController.position.pixels >=
-          _scrollController.position.maxScrollExtent - 200 &&
+              _scrollController.position.maxScrollExtent - 200 &&
           !provider.isDelivered &&
           provider.deliveredPage < provider.deliveredTotalPages) {
         provider.fetchDeliveredAndOrders(provider.deliveredPage);
@@ -94,7 +94,7 @@ class _DeliveredListPageState extends State<DeliveredListPage> {
             Provider.of<SearchFilterProvider<Map<String, dynamic>>>(context);
         final searchText = filterProvider.searchText.toLowerCase();
 
-        final filteredGroup = filterProvider.selectedCourier == "All"
+        final filteredGroup = filterProvider.selectedCourier == "All Couriers"
             ? groupedData
             : {
                 filterProvider.selectedCourier:
@@ -159,7 +159,8 @@ class _DeliveredListPageState extends State<DeliveredListPage> {
                                           shipmentIds: ids,
                                           showAllLabels: true,
                                           orderId: entry.key,
-                                          courier: entry.key,tabIndex: widget.tapIndex.toString(),
+                                          courier: entry.key,
+                                          tabIndex: widget.tapIndex.toString(), from: 'shipping',
                                         ),
                                       ],
                                     ),
@@ -201,9 +202,9 @@ class _DeliveredListPageState extends State<DeliveredListPage> {
     return GestureDetector(
       onTap: () {
         context.read<OrderListsProvider>().setSelectedItem(
-          id: data.id.toString(),
-          tabIndex: widget.tapIndex.toString(),
-        );
+              id: data.id.toString(),
+              tabIndex: widget.tapIndex.toString(),
+            );
 
         NavigationHelper.goReplace(
           context,
@@ -314,7 +315,7 @@ class _DeliveredListPageState extends State<DeliveredListPage> {
                     showSingleLabel: true,
                     showTrackIcon: true,
                     tabIndex: widget.tapIndex.toString(),
-                    awb: order.awbCode,
+                    awb: order.awbCode, from: 'shipping',
                   ),
               ],
             ),

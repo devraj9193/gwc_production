@@ -2,15 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter_sizer/flutter_sizer.dart';
-import '../common_widget/button/button_widget.dart';
-import '../../utils/constants.dart';
-import '../controller/providers/ship_rocket_orders_provider.dart';
+
+import '../../controller/providers/ship_rocket_orders_provider.dart';
+import '../common_widget/button/common_circle_icon_button.dart';
 
 class LocationLabelsButtons extends StatelessWidget {
   final String? orderId;
   final String? courier;
   final List<int> shipmentIds;
   final String? awb;
+  final String from;
   final String tabIndex;
   final bool showAmazonLabel;
   final bool showOtherLabel;
@@ -19,7 +20,7 @@ class LocationLabelsButtons extends StatelessWidget {
   final bool showSingleLabel;
 
   const LocationLabelsButtons({
-    Key? key,
+    super.key,
     this.orderId,
     this.courier,
     required this.shipmentIds,
@@ -30,21 +31,22 @@ class LocationLabelsButtons extends StatelessWidget {
     this.showTrackIcon = false,
     this.showSingleLabel = false,
     required this.tabIndex,
-  }) : super(key: key);
+    required this.from,
+  });
 
   @override
   Widget build(BuildContext context) {
     final provider = Provider.of<ShipRocketOrdersProvider>(context);
-    final isMobile = MediaQuery.of(context).size.shortestSide < 600;
 
     return Row(
       children: [
+        /// AMAZON LABEL
         if (showAmazonLabel)
-          ButtonWidget(
-            text: "Amazon Label",
-            isLabel: true,
-            onPressed: provider.isLabelLoadingMap["Amazon"] == true
-                ? () {}
+          CommonCircleIconButton(
+            icon: Icons.inventory_2_outlined,
+            tooltip: "Amazon Label",
+            onTap: provider.isLabelLoadingMap["Amazon"] == true
+                ? null
                 : () async {
                     await provider.fetchLabels(
                       context: context,
@@ -53,19 +55,20 @@ class LocationLabelsButtons extends StatelessWidget {
                       courier: "Amazon",
                       isAllLabel: true,
                       tabIndex: tabIndex,
+                      from: from,
                     );
                   },
-            isLoading: provider.isLabelLoadingMap["Amazon"] == true,
-            // buttonWidth: isMobile ? 25.w : 12.w,
-            radius: 6,
           ),
-        if (showOtherLabel) SizedBox(width: 1.w),
+
+        if (showOtherLabel) SizedBox(width: 0.6.w),
+
+        /// OTHER LABELS
         if (showOtherLabel)
-          ButtonWidget(
-            text: "Other Labels",
-            isLabel: true,
-            onPressed: provider.isLabelLoadingMap["Other"] == true
-                ? () {}
+          CommonCircleIconButton(
+            icon: Icons.layers_outlined,
+            tooltip: "Other Labels",
+            onTap: provider.isLabelLoadingMap["Other"] == true
+                ? null
                 : () async {
                     await provider.fetchLabels(
                       context: context,
@@ -74,19 +77,20 @@ class LocationLabelsButtons extends StatelessWidget {
                       courier: "Other",
                       isAllLabel: true,
                       tabIndex: tabIndex,
+                      from: from,
                     );
                   },
-            isLoading: provider.isLabelLoadingMap["Other"] == true,
-            // buttonWidth: isMobile ? 24.w : 12.w,
-            radius: 6,
           ),
-        if (showAllLabels) SizedBox(width: 1.w),
+
+        if (showAllLabels) SizedBox(width: 0.6.w),
+
+        /// ALL LABELS
         if (showAllLabels)
-          ButtonWidget(
-            text: "All Labels",
-            isLabel: true,
-            onPressed: provider.isLabelLoadingMap[orderId] == true
-                ? () {}
+          CommonCircleIconButton(
+            icon: Icons.description_outlined,
+            tooltip: "All Labels",
+            onTap: provider.isLabelLoadingMap[orderId] == true
+                ? null
                 : () async {
                     await provider.fetchLabels(
                       context: context,
@@ -95,18 +99,20 @@ class LocationLabelsButtons extends StatelessWidget {
                       courier: courier.toString(),
                       isAllLabel: true,
                       tabIndex: tabIndex,
+                      from: from,
                     );
                   },
-            isLoading: provider.isLabelLoadingMap[orderId] == true,
-            // buttonWidth: isMobile ? 18.w : 10.w,
-            radius: 6,
           ),
+
+        if (showSingleLabel) SizedBox(width: 0.6.w),
+
+        /// SINGLE LABEL
         if (showSingleLabel)
-          ButtonWidget(
-            text: "Label",
-            isLabel: true,
-            onPressed: provider.isLabelLoadingMap[orderId] == true
-                ? () {}
+          CommonCircleIconButton(
+            icon: Icons.receipt_long_outlined,
+            tooltip: "Label",
+            onTap: provider.isLabelLoadingMap[orderId] == true
+                ? null
                 : () async {
                     await provider.fetchLabels(
                       context: context,
@@ -114,33 +120,24 @@ class LocationLabelsButtons extends StatelessWidget {
                       id: orderId.toString(),
                       courier: courier.toString(),
                       tabIndex: tabIndex,
+                      from: from,
                     );
                   },
-            isLoading: provider.isLabelLoadingMap[orderId] == true,
-            // buttonWidth: isMobile ? 15.w : 7.w,
-            radius: 6,
           ),
-        SizedBox(width: 1.w),
+
+        if (showTrackIcon) SizedBox(width: 0.6.w),
+
+        /// TRACK
         if (showTrackIcon)
-          GestureDetector(
+          CommonCircleIconButton(
+            icon: Icons.location_on,
+            tooltip: "Track Shipment",
             onTap: () async {
               if (awb != null && awb!.isNotEmpty) {
                 final path = "https://shiprocket.co/tracking/$awb";
-                if (!await launchUrl(Uri.parse(path))) {
-                  throw Exception('Could not launch $path');
-                }
+                await launchUrl(Uri.parse(path));
               }
             },
-            child: Container(
-              padding: const EdgeInsets.all(6),
-              decoration: const BoxDecoration(
-                  color: gSecondaryColor, shape: BoxShape.circle),
-              child: Icon(
-                Icons.location_on,
-                color: gWhiteColor,
-                size: 2.h,
-              ),
-            ),
           ),
       ],
     );

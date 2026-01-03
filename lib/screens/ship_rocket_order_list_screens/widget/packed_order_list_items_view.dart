@@ -27,7 +27,8 @@ class PackedOrderListItemsView extends StatefulWidget {
     this.isPacked = false,
     this.isDispatched = false,
     this.isDeliveredAndCancelled = false,
-    this.isNotPending = false, required this.tapIndex,
+    this.isNotPending = false,
+    required this.tapIndex,
   }) : super(key: key);
 
   @override
@@ -86,9 +87,15 @@ class _PackedOrderListItemsViewState extends State<PackedOrderListItemsView> {
         SizedBox(height: 1.h),
         Row(children: [
           LocationLabelsButtons(
-              shipmentIds: amazonShipmentIds, showAmazonLabel: true,tabIndex: widget.tapIndex.toString(),),
+            shipmentIds: amazonShipmentIds,
+            showAmazonLabel: true,
+            tabIndex: widget.tapIndex.toString(),from: 'shipping',
+          ),
           LocationLabelsButtons(
-              shipmentIds: otherShipmentIds, showOtherLabel: true,tabIndex: widget.tapIndex.toString(),),
+            shipmentIds: otherShipmentIds,from: 'shipping',
+            showOtherLabel: true,
+            tabIndex: widget.tapIndex.toString(),
+          ),
         ]),
         SearchFilterBar<OrderList>(provider: provider),
         Expanded(
@@ -99,7 +106,8 @@ class _PackedOrderListItemsViewState extends State<PackedOrderListItemsView> {
                       padding:
                           EdgeInsets.symmetric(horizontal: 1.w, vertical: 2.h),
                       itemCount: searchResults.length,
-                      itemBuilder: (_, i) => _buildMainView(searchResults[i],isSearch: true),
+                      itemBuilder: (_, i) =>
+                          _buildMainView(searchResults[i], isSearch: true),
                     )
                   : ListView(
                       children: filteredData.entries.map((entry) {
@@ -118,9 +126,10 @@ class _PackedOrderListItemsViewState extends State<PackedOrderListItemsView> {
                                       fontFamily: fontBold,
                                       color: Colors.blue)),
                               LocationLabelsButtons(
-                                  shipmentIds: ids,
+                                  shipmentIds: ids,from: 'shipping',
                                   showAllLabels: true,
-                                  orderId: entry.key,tabIndex: widget.tapIndex.toString(),
+                                  orderId: entry.key,
+                                  tabIndex: widget.tapIndex.toString(),
                                   courier: entry.key),
                             ]),
                             SizedBox(height: 1.h),
@@ -195,7 +204,8 @@ class _PackedOrderListItemsViewState extends State<PackedOrderListItemsView> {
                         buildInfoRow("Date : ", _formatDate(updatedAt)),
                       Row(
                         children: [
-                          Text("Awb Number: ", style: AllListText().otherText()),
+                          Text("Awb Number: ",
+                              style: AllListText().otherText()),
                           Text(
                             data.shipments?.first.awb ?? '',
                             style: AllListText().subHeadingText(),
@@ -203,10 +213,16 @@ class _PackedOrderListItemsViewState extends State<PackedOrderListItemsView> {
                           SizedBox(width: 0.5.w),
                           GestureDetector(
                             onTap: () {
-                              Clipboard.setData(ClipboardData(text: data.shipments?.first.awb  ?? ''));
-                              AppConfig().showSnackbar(context, "AWB Number Copied");
+                              Clipboard.setData(ClipboardData(
+                                  text: data.shipments?.first.awb ?? ''));
+                              AppConfig()
+                                  .showSnackbar(context, "AWB Number Copied");
                             },
-                            child: Icon(Icons.copy_sharp, size: 2.h,color: gHintTextColor,),
+                            child: Icon(
+                              Icons.copy_sharp,
+                              size: 2.h,
+                              color: gHintTextColor,
+                            ),
                           ),
                         ],
                       ),
@@ -219,9 +235,7 @@ class _PackedOrderListItemsViewState extends State<PackedOrderListItemsView> {
                             "Estimated Delivery : ",
                             _formatDateTime(data.etdDate!,
                                 inputFormat: "dd-MM-yyyy hh:mm:ss")),
-                      if (isSearch)
-                        buildInfoRow(
-                            "Courier Name : ", courier),
+                      if (isSearch) buildInfoRow("Courier Name : ", courier),
                     ],
                   ),
                 ),
@@ -229,7 +243,8 @@ class _PackedOrderListItemsViewState extends State<PackedOrderListItemsView> {
                   shipmentIds: [shipment?.id ?? 0],
                   orderId: data.id.toString(),
                   courier: courier,
-                  showSingleLabel: true,tabIndex: widget.tapIndex.toString(),
+                  showSingleLabel: true,from: 'shipping',
+                  tabIndex: widget.tapIndex.toString(),
                   showTrackIcon: true,
                   awb: shipment?.awb,
                 ),

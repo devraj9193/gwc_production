@@ -12,8 +12,11 @@ class SearchFilterProvider<T> extends ChangeNotifier {
   bool isSearchMode = false;
   IconData searchIcon = Icons.search;
 
-  String selectedCourier = "All";
-  List<String> courierNames = ["All"];
+  String selectedCourier = "All Couriers";
+  List<String> courierNames = ["All Couriers"];
+
+  String selectedStatus = "All Status";
+  List<String> statusNames = ["All Status"];
 
   DateTime? selectedDate;
 
@@ -23,6 +26,7 @@ class SearchFilterProvider<T> extends ChangeNotifier {
   late String Function(T) searchFieldExtractor;
   DateTime Function(T)? updatedDateExtractor;
   String Function(T)? courierNameExtractor;
+  String Function(T)? statusNameExtractor;
 
   void toggleSearchMode() {
     isSearchMode = !isSearchMode;
@@ -33,12 +37,24 @@ class SearchFilterProvider<T> extends ChangeNotifier {
   }
 
   void setCourierNames(Set<String> couriers) {
-    courierNames = ["All", ...couriers];
+    courierNames = ["All Couriers", ...couriers];
     notifyListeners();
   }
 
   void setSelectedCourier(String value) {
     selectedCourier = value;
+    applyAllFilters();
+    notifyListeners();
+  }
+
+
+  void setStatusNames(Set<String> status) {
+    statusNames = ["All Status", ...status];
+    notifyListeners();
+  }
+
+  void setStatus(String status) {
+    selectedStatus = status;
     applyAllFilters();
     notifyListeners();
   }
@@ -71,11 +87,15 @@ class SearchFilterProvider<T> extends ChangeNotifier {
           (courierNameExtractor != null &&
               courierNameExtractor!(item) == selectedCourier);
 
+      final matchesStatus = selectedStatus == "All" ||
+          (statusNameExtractor != null &&
+              statusNameExtractor!(item) == selectedStatus);
+
       final matchesDate = selectedDate == null ||
           (updatedDateExtractor != null &&
               isSameDate(updatedDateExtractor!(item), selectedDate!));
 
-      return matchesSearch && matchesCourier && matchesDate;
+      return matchesSearch && matchesCourier && matchesStatus && matchesDate;
     }).toList();
     notifyListeners();
   }

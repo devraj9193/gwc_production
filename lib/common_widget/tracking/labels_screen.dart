@@ -11,6 +11,8 @@ import 'package:printing/printing.dart';
 import '../../../common_widget/button/button_widget.dart';
 import '../../../utils/constants.dart';
 import '../../../widgets/widgets.dart';
+import '../../routes/app_router.dart';
+import '../../utils/common_utils.dart';
 import '../../utils/navigation_helper.dart';
 
 class LabelsScreen extends StatefulWidget {
@@ -177,86 +179,119 @@ class _LabelsScreenState extends State<LabelsScreen> {
   /// ---------------- UI ----------------
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: gWhiteColor,
-      body: SafeArea(
-        child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: 2.w),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SizedBox(height: 1.5.h),
-              buildAppBar(
-                () {
-                  NavigationHelper.goBack(
-                    context,
-                    fallback: widget.from == "details"
-                        ? '/shipping-details'
-                        : '/dash?index=0&tab=${widget.tabIndex ?? 0}',
-                  );
-                },
-                showChild: true,
-                showLogo: false,
-                child: Text(
-                  widget.title,
-                  style: TextStyle(
-                    color: gBlackColor,
-                    fontFamily: fontMedium,
-                    fontSize: fontSize15,
+    return PopScope(
+      canPop: false,
+      onPopInvoked: (didPop) {
+        if (didPop) return;
+
+        _goBack(context);
+      },
+      child: Scaffold(
+        backgroundColor: gWhiteColor,
+        body: SafeArea(
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: 2.w),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(height: 1.5.h),
+                buildAppBar(
+                  () => _goBack(context),
+                  showChild: true,
+                  showLogo: false,
+                  child: Text(
+                    widget.title,
+                    style: TextStyle(
+                      color: gBlackColor,
+                      fontFamily: fontMedium,
+                      fontSize: fontSize15,
+                    ),
                   ),
                 ),
-              ),
-              SizedBox(height: 2.h),
-              croppedImage == null
-                  ? Expanded(
-                      child: Center(child: buildCircularIndicator()),
-                    )
-                  : Expanded(
-                      child: Column(
-                        children: [
-                          Expanded(
-                            child: Center(
-                              child: Container(
-                                padding: const EdgeInsets.all(12),
-                                decoration: BoxDecoration(
-                                  color: gWhiteColor,
-                                  borderRadius: BorderRadius.circular(12),
-                                  boxShadow: const [
-                                    BoxShadow(
-                                      color: Colors.black12,
-                                      blurRadius: 10,
-                                    ),
-                                  ],
-                                ),
-                                child: Image.memory(
-                                  croppedImage!,
-                                  fit: BoxFit.contain,
+                SizedBox(height: 2.h),
+                croppedImage == null
+                    ? Expanded(
+                        child: Center(child: buildCircularIndicator()),
+                      )
+                    : Expanded(
+                        child: Column(
+                          children: [
+                            Expanded(
+                              child: Center(
+                                child: Container(
+                                  padding: const EdgeInsets.all(12),
+                                  decoration: BoxDecoration(
+                                    color: gWhiteColor,
+                                    borderRadius: BorderRadius.circular(12),
+                                    boxShadow: const [
+                                      BoxShadow(
+                                        color: Colors.black12,
+                                        blurRadius: 10,
+                                      ),
+                                    ],
+                                  ),
+                                  child: Image.memory(
+                                    croppedImage!,
+                                    fit: BoxFit.contain,
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                          SizedBox(height: 2.h),
-                          Center(
-                            child: ButtonWidget(
-                              text: "Print Label",
-                              onPressed: isPrinting ? () {} : printLabel,
-                              isLoading: isPrinting,
-                              radius: 8,
-                              // buttonWidth:
-                              //     MediaQuery.of(context).size.width < 600
-                              //         ? 40.w
-                              //         : 15.w,
+                            SizedBox(height: 2.h),
+                            Center(
+                              child: IntrinsicWidth(
+                                child: ButtonWidget(
+                                  text: "Print Label",
+                                  onPressed: isPrinting ? () {} : printLabel,
+                                  isLoading: isPrinting,
+                                  radius: 8,
+                                ),
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-              SizedBox(height: 1.h),
-            ],
+                SizedBox(height: 1.h),
+              ],
+            ),
           ),
         ),
       ),
     );
+  }
+
+  void _goBack(BuildContext context) {
+    switch (widget.from) {
+      case 'shipping':
+        final tabName = tabNameFromIndex(
+          index: widget.tabIndex,
+          tabMap: shippingTabs,
+          defaultTab: 'approved',
+        );
+        NavigationHelper.goReplace(context, '/shipping/$tabName');
+        break;
+
+      case 'additional':
+        final tabName = tabNameFromIndex(
+          index: widget.tabIndex,
+          tabMap: additionalTabs,
+          defaultTab: 'pending',
+        );
+        NavigationHelper.goReplace(context, '/additional/$tabName');
+        break;
+
+      case 'custom':
+        final tabName = tabNameFromIndex(
+          index: widget.tabIndex,
+          tabMap: customTabs,
+          defaultTab: 'orders',
+        );
+        NavigationHelper.goReplace(context, '/custom/$tabName');
+        break;
+
+      default:
+        NavigationHelper.goReplace(context, '/shipping/approved');
+    }
   }
 }
 

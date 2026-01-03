@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_sizer/flutter_sizer.dart';
+import 'package:gwc_shipping_web/utils/navigation_helper.dart';
 import 'package:provider/provider.dart';
 import '../../controller/model/shipping_orders_model/order_lists_model.dart';
 import '../../controller/providers/order_lists_provider.dart';
 import '../../controller/providers/search_filter_provider.dart';
+import '../../routes/app_router.dart';
 import '../../utils/common_screen_widget.dart';
 import '../../utils/constants.dart';
 import '../../utils/opacity_to_alpha.dart';
@@ -27,15 +29,37 @@ class _OrderScreenState extends State<OrderScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
 
+  String _tabNameFromIndex(int index) {
+    return shippingTabs.entries
+        .firstWhere(
+          (e) => e.value == index,
+      orElse: () => const MapEntry('approved', 0),
+    )
+        .key;
+  }
+
   @override
   void initState() {
     super.initState();
+
     _tabController =
         TabController(length: 6, initialIndex: widget.tapIndex, vsync: this);
-    Future.microtask(() {
-      Provider.of<OrderListsProvider>(context, listen: false)
-          .getShipmentList(1);
+
+    _tabController.addListener(() {
+      if (_tabController.indexIsChanging) return;
+      NavigationHelper.goReplace(context,'/shipping/${_tabNameFromIndex(_tabController.index)}');
     });
+
+    Future.microtask(() =>
+        context.read<OrderListsProvider>().getShipmentList(1));
+  }
+
+  @override
+  void didUpdateWidget(covariant OrderScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.tapIndex != widget.tapIndex) {
+      _tabController.animateTo(widget.tapIndex);
+    }
   }
 
   @override

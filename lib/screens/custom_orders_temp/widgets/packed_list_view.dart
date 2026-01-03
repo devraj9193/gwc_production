@@ -1,16 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_sizer/flutter_sizer.dart';
-import 'package:gwc_shipping_web/common_widget/button/button_widget.dart';
-import 'package:gwc_shipping_web/utils/app_config.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../../common_widget/list/group_divider.dart';
 import '../../../common_widget/list/search_and_filter.dart';
 import '../../../controller/model/login_model/login_model.dart';
-import '../../../controller/providers/search_filter_provider.dart';
 import '../../../controller/model/custom_orders_temp_models/get_custom_orders_temp_model.dart';
+import '../../../controller/providers/search_filter_provider.dart';
+import '../../../utils/app_config.dart';
 import '../../../utils/common_screen_widget.dart';
 import '../../../utils/constants.dart';
 import '../../../utils/opacity_to_alpha.dart';
@@ -25,12 +23,13 @@ class PackedListView extends StatefulWidget {
   final String tapIndex;
   final List<CustomOrdersTempList> item;
   final UserDetails? userDetails;
+
   const PackedListView({
-    Key? key,
+    super.key,
     required this.item,
     this.userDetails,
     required this.tapIndex,
-  }) : super(key: key);
+  });
 
   @override
   State<PackedListView> createState() => _PackedListViewState();
@@ -51,7 +50,7 @@ class _PackedListViewState extends State<PackedListView> {
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       Provider.of<SearchFilterProvider<CustomOrdersTempList>>(context,
-              listen: false)
+          listen: false)
           .setCourierNames(uniqueCouriers);
     });
   }
@@ -59,11 +58,11 @@ class _PackedListViewState extends State<PackedListView> {
   @override
   Widget build(BuildContext context) {
     final provider =
-        Provider.of<SearchFilterProvider<CustomOrdersTempList>>(context);
+    Provider.of<SearchFilterProvider<CustomOrdersTempList>>(context);
     final filteredCourier = provider.selectedCourier;
     final searchText = provider.searchText.toLowerCase();
 
-    final filteredData = filteredCourier == "All"
+    final filteredData = filteredCourier == "All Couriers"
         ? groupedData
         : {filteredCourier: groupedData[filteredCourier] ?? []};
 
@@ -74,7 +73,7 @@ class _PackedListViewState extends State<PackedListView> {
       final nameMatch = (e.name ?? '').toLowerCase().contains(searchText);
 
       final phoneMatch =
-          isAdmin ? (e.phone ?? '').toLowerCase().contains(searchText) : false;
+      isAdmin ? (e.phone ?? '').toLowerCase().contains(searchText) : false;
 
       return nameMatch || phoneMatch;
     }).toList();
@@ -86,61 +85,61 @@ class _PackedListViewState extends State<PackedListView> {
           child: widget.item.isEmpty
               ? const NoData()
               : searchText.isNotEmpty
-                  ? ListView.builder(
-                      padding:
-                          EdgeInsets.symmetric(horizontal: 2.w, vertical: 1.h),
-                      itemCount: searchResults.length,
-                      itemBuilder: (context, i) =>
-                          _buildMainView(searchResults[i], isSearch: true),
-                    )
-                  : ListView(
-                      children: filteredData.entries.map((entry) {
-                        final ids = entry.value
-                            .map((e) =>
-                                int.tryParse((e.shipmentId ?? "").trim()))
-                            .where((id) => id != null)
-                            .cast<int>()
-                            .toList();
+              ? ListView.builder(
+            padding:
+            EdgeInsets.symmetric(horizontal: 2.w, vertical: 1.h),
+            itemCount: searchResults.length,
+            itemBuilder: (context, i) =>
+                _buildMainView(searchResults[i], isSearch: true),
+          )
+              : ListView(
+            children: filteredData.entries.map((entry) {
+              final ids = entry.value
+                  .map((e) =>
+                  int.tryParse((e.shipmentId ?? "").trim()))
+                  .where((id) => id != null)
+                  .cast<int>()
+                  .toList();
 
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Padding(
-                              padding: EdgeInsets.symmetric(horizontal: 2.w),
-                              child: Row(
-                                children: [
-                                  Text(
-                                    entry.key.toUpperCase(),
-                                    style: TextStyle(
-                                      fontSize: fontSize12,
-                                      fontFamily: fontMedium,
-                                      color: Colors.blue,
-                                    ),
-                                  ),
-                                  LocationLabelsButtons(
-                                    shipmentIds: ids,
-                                    showAllLabels: true,
-                                    orderId: entry.key,
-                                    courier: entry.key,
-                                    tabIndex: widget.tapIndex.toString(),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            SizedBox(height: 1.h),
-                            ...entry.value.asMap().entries.map((entryItem) {
-                              final index = entryItem.key;
-                              final item = entryItem.value;
-                              final isLast = index == entry.value.length - 1;
-
-                              return _buildMainView(item,
-                                  isLastInGroup: isLast);
-                            }),
-                            SizedBox(height: 1.5.h),
-                          ],
-                        );
-                      }).toList(),
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 2.w),
+                    child: Row(
+                      children: [
+                        Text(
+                          entry.key.toUpperCase(),
+                          style: TextStyle(
+                            fontSize: fontSize12,
+                            fontFamily: fontMedium,
+                            color: Colors.blue,
+                          ),
+                        ),
+                        LocationLabelsButtons(
+                          shipmentIds: ids,
+                          showAllLabels: true,
+                          orderId: entry.key,
+                          courier: entry.key,from: 'custom',
+                          tabIndex: widget.tapIndex.toString(),
+                        ),
+                      ],
                     ),
+                  ),
+                  SizedBox(height: 1.h),
+                  ...entry.value.asMap().entries.map((entryItem) {
+                    final index = entryItem.key;
+                    final item = entryItem.value;
+                    final isLast = index == entry.value.length - 1;
+
+                    return _buildMainView(item,
+                        isLastInGroup: isLast);
+                  }),
+                  SizedBox(height: 1.5.h),
+                ],
+              );
+            }).toList(),
+          ),
         ),
       ],
     );
@@ -191,15 +190,14 @@ class _PackedListViewState extends State<PackedListView> {
                               style: AllListText().headingText(),
                             ),
                             SizedBox(width: 0.5.w),
-                            if (data.previousOrders != null &&
-                                data.previousOrders!.isNotEmpty)
+                            if (data.isRepeat =="1")
                               GestureDetector(
                                 onTap: () {
-                                    showPreviousOrdersPopup(
-                                      context,
-                                      orders: data.previousOrders!,
-                                      title: data.name ?? '',
-                                    );
+                                  showPreviousOrdersPopup(
+                                    context,
+                                    phone: data.phone!,
+                                    title: data.name ?? '',
+                                  );
                                 },
                                 child: Icon(
                                   Icons.history,
@@ -272,8 +270,8 @@ class _PackedListViewState extends State<PackedListView> {
                     shipmentIds: [int.tryParse(data.shipmentId ?? '') ?? 0],
                     orderId: data.id.toString(),
                     courier: data.courierPartner,
-                    showSingleLabel: true,
-                    showTrackIcon: true,
+                    showSingleLabel: false,
+                    showTrackIcon: true,from: 'custom',
                     tabIndex: widget.tapIndex.toString(),
                     awb: data.awbNumber,
                   ),

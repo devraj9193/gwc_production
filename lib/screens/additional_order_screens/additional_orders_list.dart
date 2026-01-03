@@ -6,8 +6,10 @@ import 'package:provider/provider.dart';
 import '../../controller/providers/additional_orders_provider.dart';
 import '../../controller/providers/search_filter_provider.dart';
 import '../../controller/model/additional_order_models/get_additional_order_model.dart';
+import '../../routes/app_router.dart';
 import '../../utils/common_screen_widget.dart';
 import '../../utils/constants.dart';
+import '../../utils/navigation_helper.dart';
 import '../../utils/opacity_to_alpha.dart';
 import '../../widgets/customers_list_widgets.dart';
 import '../../widgets/widgets.dart';
@@ -28,12 +30,42 @@ class _AdditionalOrdersListState extends State<AdditionalOrdersList>
   @override
   void initState() {
     super.initState();
-    tabController =
-        TabController(length: 5, initialIndex: widget.tapIndex, vsync: this);
+
+    tabController = TabController(
+      length: 5,
+      initialIndex: widget.tapIndex, // ✅ IMPORTANT
+      vsync: this,
+    );
+
+    String tabNameFromIndex(int index) {
+      return additionalTabs.entries
+          .firstWhere(
+            (e) => e.value == index,
+        orElse: () => const MapEntry('pending', 0),
+      )
+          .key;
+    }
+
+    tabController.addListener(() {
+      if (tabController.indexIsChanging) return;
+
+      final tabName = tabNameFromIndex(tabController.index);
+      NavigationHelper.goReplace(context, '/additional/$tabName');
+    });
+
     Future.microtask(() {
       Provider.of<AdditionalOrdersProvider>(context, listen: false)
           .getShipmentList();
     });
+  }
+
+  @override
+  void didUpdateWidget(covariant AdditionalOrdersList oldWidget) {
+    super.didUpdateWidget(oldWidget);
+
+    if (oldWidget.tapIndex != widget.tapIndex) {
+      tabController.index = widget.tapIndex; // ✅ FORCE SYNC
+    }
   }
 
   @override

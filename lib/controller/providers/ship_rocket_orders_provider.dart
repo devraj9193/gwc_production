@@ -13,7 +13,9 @@ enum LoadingType { getShippingOrder, getCourier }
 class ShipRocketOrdersProvider extends ChangeNotifier {
   bool isShippingLoading = false;
   bool isCourierPacking = false;
-  Map<String, bool> isLabelLoadingMap = {}; /// for get label ///
+  Map<String, bool> isLabelLoadingMap = {};
+
+  /// for get label ///
 
   List<OrderList> pending = [];
   List<OrderList> packed = [];
@@ -135,6 +137,7 @@ class ShipRocketOrdersProvider extends ChangeNotifier {
     required List<int> shipmentId,
     required String id,
     required String courier,
+    required String from,
     required String tabIndex,
     bool isAllLabel = false,
   }) async {
@@ -169,12 +172,13 @@ class ShipRocketOrdersProvider extends ChangeNotifier {
             if (isAllLabel) 'pdfUrl': path else 'label': path,
             'title': 'Shipping Label',
             'courierName': courier,
-            'tabIndex':tabIndex
+            'from': from,
+            'tabIndex': tabIndex,
           },
-        );
+        ).toString();
 
         /// ✅ WEB SAFE NAVIGATION
-        NavigationHelper.goReplace(context,uri.toString());
+        NavigationHelper.goReplace(context, uri.toString());
       }
     } catch (e) {
       debugPrint("Error fetching label: $e");
@@ -184,7 +188,6 @@ class ShipRocketOrdersProvider extends ChangeNotifier {
       notifyListeners();
     }
   }
-
 
   void _setLoading(bool value, {required LoadingType type}) {
     switch (type) {

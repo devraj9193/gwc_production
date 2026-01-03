@@ -8,6 +8,8 @@ import '../../common_widget/details_screen/user_info.dart';
 import '../../controller/model/shipping_orders_model/order_lists_model.dart';
 import '../../controller/providers/auth_provider.dart';
 import '../../controller/providers/order_lists_provider.dart';
+import '../../routes/app_router.dart';
+import '../../utils/common_utils.dart';
 import '../../utils/constants.dart';
 import '../../utils/navigation_helper.dart';
 import '../../widgets/shipping_grid_view_data.dart';
@@ -119,10 +121,14 @@ class ShippingDetailsScreen extends StatelessWidget {
               Padding(
                 padding: EdgeInsets.symmetric(horizontal: 3.w),
                 child: buildAppBar(
-                      () => NavigationHelper.goBack(
-                    context,
-                    fallback: '/dash?index=0&tab=$tapIndex',
-                  ),
+                      () {
+                        final tabName = tabNameFromIndex(
+                          index: tapIndex,
+                          tabMap: shippingTabs,
+                          defaultTab: 'approved',
+                        );
+                        NavigationHelper.goReplace(context, '/shipping/$tabName');
+                      },
                   customAction: true,
                   actions: [
                     ActionWidget(

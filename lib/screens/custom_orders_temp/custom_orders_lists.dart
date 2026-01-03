@@ -8,8 +8,10 @@ import '../../controller/model/login_model/login_model.dart';
 import '../../controller/providers/custom_order_temp_providers.dart';
 import '../../controller/providers/search_filter_provider.dart';
 import '../../controller/model/custom_orders_temp_models/get_custom_orders_temp_model.dart';
+import '../../routes/app_router.dart';
 import '../../utils/common_screen_widget.dart';
 import '../../utils/constants.dart';
+import '../../utils/navigation_helper.dart';
 import '../../utils/opacity_to_alpha.dart';
 import '../../widgets/customers_list_widgets.dart';
 import '../../widgets/widgets.dart';
@@ -26,16 +28,41 @@ class CustomOrdersLists extends StatefulWidget {
 }
 
 class _CustomOrdersListsState extends State<CustomOrdersLists>
-    with TickerProviderStateMixin {
+    with SingleTickerProviderStateMixin {
   late TabController tabController;
 
   @override
   void initState() {
     super.initState();
-    tabController = TabController(length: 5, vsync: this);
-    Future.microtask(() =>
-        Provider.of<CustomOrderTempProviders>(context, listen: false)
-            .fetchOrdersList());
+
+    tabController =
+        TabController(length: 5, initialIndex: widget.tapIndex, vsync: this);
+
+    String tabNameFromIndex(int index) {
+      return customTabs.entries
+          .firstWhere(
+            (e) => e.value == index,
+            orElse: () => const MapEntry('orders', 0),
+          )
+          .key;
+    }
+
+    tabController.addListener(() {
+      if (tabController.indexIsChanging) return;
+      NavigationHelper.goReplace(
+          context, '/custom/${tabNameFromIndex(tabController.index)}');
+    });
+
+    Future.microtask(
+        () => context.read<CustomOrderTempProviders>().fetchOrdersList());
+  }
+
+  @override
+  void didUpdateWidget(covariant CustomOrdersLists oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.tapIndex != widget.tapIndex) {
+      tabController.animateTo(widget.tapIndex);
+    }
   }
 
   @override
@@ -65,14 +92,11 @@ class _CustomOrdersListsState extends State<CustomOrdersLists>
               unselectedLabelStyle: TabBarText().unSelectedText(),
               indicatorColor: tapIndicatorColor,
               tabs: [
-                buildTapCount('Pending', provider.orderMap['pending']!.length),
-                buildTapCount('Partner Assigned', provider.orderMap['packed']!.length),
-                buildTapCount(
-                    'Dispatched', provider.orderMap['dispatched']!.length),
-                buildTapCount(
-                    'Delivered', provider.orderMap['delivered']!.length),
-                buildTapCount(
-                    'Canceled', provider.orderMap['canceled']!.length),
+                buildTapCount('Orders', provider.pending.length),
+                buildTapCount('Partner Assigned', provider.packed.length),
+                buildTapCount('Dispatched', provider.dispatched.length),
+                buildTapCount('Delivered', provider.delivered.length),
+                buildTapCount('Canceled', provider.canceled.length),
               ],
             ),
             Expanded(
@@ -82,26 +106,13 @@ class _CustomOrdersListsState extends State<CustomOrdersLists>
                       color: gTapColor,
                       child: TabBarView(
                         controller: tabController,
+                        physics: const NeverScrollableScrollPhysics(),
                         children: [
-                          _buildTabView(provider.orderMap['pending']!,
-                              widget.tapIndex.toString(),
-                              isPending: true),
-                          _buildTabView(
-                            provider.orderMap['packed']!,
-                            widget.tapIndex.toString(),
-                          ),
-                          _buildTabView(
-                            provider.orderMap['dispatched']!,
-                            widget.tapIndex.toString(),
-                          ),
-                          _buildTabView(
-                            provider.orderMap['delivered']!,
-                            widget.tapIndex.toString(),
-                          ),
-                          _buildTabView(
-                            provider.orderMap['canceled']!,
-                            widget.tapIndex.toString(),
-                          ),
+                          _buildTabView(provider.pending, isPending: true),
+                          _buildTabView(provider.packed),
+                          _buildTabView(provider.dispatched),
+                          _buildTabView(provider.delivered),
+                          _buildTabView(provider.canceled),
                         ],
                       ),
                     ),
@@ -113,16 +124,21 @@ class _CustomOrdersListsState extends State<CustomOrdersLists>
   }
 
   /// 🔁 Builds each tab with a search filter provider
-  Widget _buildTabView(List<CustomOrdersTempList> items, String tapIndex,
-      {bool isPending = false}) {
+  Widget _buildTabView(
+    List<CustomOrdersTempList> items, {
+    bool isPending = false,
+  }) {
     return ChangeNotifierProvider<SearchFilterProvider<CustomOrdersTempList>>(
       create: (_) => SearchFilterProvider<CustomOrdersTempList>(),
       builder: (_, __) => isPending
-          ? PendingListView(item: items, userDetails: widget.userDetails)
+          ? PendingListView(
+              item: items,
+              userDetails: widget.userDetails,
+            )
           : PackedListView(
               item: items,
               userDetails: widget.userDetails,
-              tapIndex: widget.tapIndex.toString(),
+              tapIndex: tabController.index.toString(),
             ),
     );
   }

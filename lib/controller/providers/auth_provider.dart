@@ -60,7 +60,7 @@ class AuthProvider extends ChangeNotifier {
         passwordController.clear();
 
         if (context.mounted) {
-          context.go('/dash');
+          context.go('/shipping/approved');
         }
       } else {
         if (context.mounted) {
@@ -90,7 +90,7 @@ class AuthProvider extends ChangeNotifier {
     bool isLoggedIn = _prefs?.getBool(GwcApi.isLogin) ?? false;
 
     if (isLoggedIn) {
-      context.go('/dash');
+      context.go('/shipping/approved');
     } else {
       context.go('/login');
     }
