@@ -4,6 +4,7 @@ import 'package:gwc_shipping_web/widgets/no_data.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../../common_widget/list/group_divider.dart';
+import '../../../common_widget/list/group_title_row.dart';
 import '../../../common_widget/list/initial_circle_avatar.dart';
 import '../../../common_widget/button/pack_action_row.dart';
 import '../../../common_widget/list/search_and_filter.dart';
@@ -105,41 +106,10 @@ class _ListItemsViewState extends State<ListItemsView> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Padding(
-              padding: EdgeInsets.only(bottom: 1.h, left: 2.w),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Text(
-                    date,
-                    style: TextStyle(
-                      fontSize: fontSize14,
-                      fontFamily: fontMedium,
-                      color: Colors.blue,
-                    ),
-                  ),
-                  SizedBox(width: 0.5.w),
-                  count == 0
-                      ? const SizedBox()
-                      : Container(
-                    padding: const EdgeInsets.all(6),
-                    decoration: const BoxDecoration(
-                      color: kNumberCircleRed,
-                      shape: BoxShape.circle,
-                    ),
-                    child: Text(
-                      count.toString(),
-                      style: TextStyle(
-                        fontSize: fontSize09,
-                        fontFamily: fontMedium,
-                        color: gWhiteColor,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+            DateCountSummaryRow(
+              date: entry.key.toUpperCase(),
+              count: entry.value.length,
             ),
-            // ITEMS UNDER THIS DATE
             ListView.builder(
               itemCount: items.length,
               shrinkWrap: true,

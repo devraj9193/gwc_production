@@ -3,7 +3,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_sizer/flutter_sizer.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import '../../../common_widget/list/awb_copy_row.dart';
 import '../../../common_widget/list/group_divider.dart';
+import '../../../common_widget/list/group_title_row.dart';
 import '../../../common_widget/list/search_and_filter.dart';
 import '../../../controller/providers/order_lists_provider.dart';
 import '../../../controller/providers/search_filter_provider.dart';
@@ -11,11 +13,13 @@ import '../../../utils/app_config.dart';
 import '../../../utils/common_screen_widget.dart';
 import '../../../utils/constants.dart';
 import '../../../utils/navigation_helper.dart';
+import '../../../utils/opacity_to_alpha.dart';
 import '../../../widgets/customers_list_widgets.dart';
 import '../../../widgets/location_labels_buttons.dart';
 import '../../../widgets/no_data.dart';
 import '../../../widgets/shipping_grid_view_data.dart';
 import '../../../widgets/widgets.dart';
+import '../../custom_orders_temp/widgets/order_time_line.dart';
 import '../common_screen/pagination_widget.dart';
 import '../shipping_details_screen.dart';
 
@@ -142,39 +146,25 @@ class _DeliveredListPageState extends State<DeliveredListPage> {
                               return Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Padding(
-                                    padding:
-                                        EdgeInsets.symmetric(horizontal: 4.w),
-                                    child: Row(
-                                      children: [
-                                        Text(
-                                          entry.key.toUpperCase(),
-                                          style: TextStyle(
-                                            fontSize: fontSize13,
-                                            fontFamily: fontBold,
-                                            color: Colors.blue,
-                                          ),
-                                        ),
-                                        LocationLabelsButtons(
-                                          shipmentIds: ids,
-                                          showAllLabels: true,
-                                          orderId: entry.key,
-                                          courier: entry.key,
-                                          tabIndex: widget.tapIndex.toString(), from: 'shipping',
-                                        ),
-                                      ],
+                                  DateCountSummaryRow(
+                                    date: entry.key == ''
+                                        ? 'Courier Not Assigned'
+                                        : entry.key.toUpperCase(),
+                                    count: entry.value.length,
+                                    child: LocationLabelsButtons(
+                                      shipmentIds: ids,
+                                      showAllLabels: true,
+                                      orderId: entry.key,
+                                      courier: entry.key,
+                                      tabIndex: widget.tapIndex.toString(),
+                                      from: 'shipping',
                                     ),
                                   ),
                                   ...entry.value
                                       .asMap()
                                       .entries
                                       .map((entryMap) {
-                                    final index = entryMap.key;
-                                    final item = entryMap.value;
-                                    final isLast =
-                                        index == entry.value.length - 1;
-                                    return buildItem(item,
-                                        isLastInGroup: isLast);
+                                    return buildItem(entryMap.value);
                                   }),
                                 ],
                               );
@@ -237,11 +227,21 @@ class _DeliveredListPageState extends State<DeliveredListPage> {
         //       ),
         //     ));
       },
-      child: Column(
-        children: [
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: 4.w),
-            child: Row(
+      child: Card(
+        color: gWhiteColor,
+        elevation: 1,
+        shadowColor: gBlackColor.withAlpha(AlphaHelper.fromOpacity(0.5)),
+        margin: EdgeInsets.only(left: 1.5.w, right: 1.5.h, bottom: 1.5.h),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(6),
+          side: BorderSide(
+            color: gGreyColor.withAlpha(AlphaHelper.fromOpacity(0.1)),
+            width: 1,
+          ),
+        ),
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: 1.5.w, vertical: 2.h),
+          child:  Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 Expanded(
@@ -263,46 +263,15 @@ class _DeliveredListPageState extends State<DeliveredListPage> {
                           ],
                         ],
                       ),
-                      if (isSearch && order != null)
-                        buildInfoRow("Courier Name : ", order.courierName),
-                      if (order != null)
-                        buildInfoRow("Status : ", order.status),
-                      Row(
-                        children: [
-                          Text("Awb Number: ",
-                              style: AllListText().otherText()),
-                          Text(
-                            order?.awbCode ?? '',
-                            style: AllListText().subHeadingText(),
-                          ),
-                          SizedBox(width: 0.5.w),
-                          GestureDetector(
-                            onTap: () {
-                              Clipboard.setData(
-                                  ClipboardData(text: order?.awbCode ?? ''));
-                              AppConfig()
-                                  .showSnackbar(context, "AWB Number Copied");
-                            },
-                            child: Icon(
-                              Icons.copy_sharp,
-                              size: 2.h,
-                              color: gHintTextColor,
-                            ),
-                          ),
-                        ],
+                      if (isSearch) buildInfoRow("", order?.courierName ?? ''),
+                      buildInfoRow("", order?.status ?? ''),
+                      AwbCopyRow(awb: order?.awbCode),
+                      OrderTimeline(
+                        createdAt: "",
+                        approvedDate: "",
+                        packedDate: order?.pickupScheduledDate,
+                        dispatchedDate: "",
                       ),
-                      if (order != null)
-                        buildInfoRow(
-                          "Pickup Scheduled Date : ",
-                          order.pickupScheduledDate == "null"
-                              ? "Courier not assigned"
-                              : DateFormat('dd/MM/yyyy').format(
-                                  DateFormat("yyyy-MM-dd hh:mm:ss")
-                                      .parse(order.pickupScheduledDate)),
-                          isDate: true,
-                        ),
-                      if (patient['isJain'] == "1") isJainTest(),
-                      if (patient['userLabelId'] != "null") isPriorityText(),
                     ],
                   ),
                 ),
@@ -315,13 +284,12 @@ class _DeliveredListPageState extends State<DeliveredListPage> {
                     showSingleLabel: true,
                     showTrackIcon: true,
                     tabIndex: widget.tapIndex.toString(),
-                    awb: order.awbCode, from: 'shipping',
+                    awb: order.awbCode,
+                    from: 'shipping',
                   ),
               ],
             ),
           ),
-          CustomGroupDivider(isLastInGroup: isLastInGroup),
-        ],
       ),
     );
   }

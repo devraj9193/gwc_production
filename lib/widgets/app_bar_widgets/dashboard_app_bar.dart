@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_sizer/flutter_sizer.dart';
 import '../../utils/constants.dart';
+import '../../utils/opacity_to_alpha.dart';
 import '../common_divider.dart';
 
 class DashboardAppBar extends StatelessWidget {
@@ -30,7 +31,8 @@ class DashboardAppBar extends StatelessWidget {
       child: Column(
         children: [
           Padding(
-            padding: EdgeInsets.only(left: 1.5.w, top: 2.h, right: 3.w,bottom: 1.h),
+            padding:
+                EdgeInsets.only(left: 1.5.w, top: 2.h, right: 3.w, bottom: 1.h),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -51,10 +53,9 @@ class DashboardAppBar extends StatelessWidget {
                         height: 7.h,
                         child: const Image(
                           image:
-                          AssetImage("assets/images/Gut wellness logo.png"),
+                              AssetImage("assets/images/Gut wellness logo.png"),
                         ),
                       ),
-
                     if (title != null) ...[
                       SizedBox(width: 1.w),
                       Text(
@@ -86,7 +87,16 @@ class DashboardAppBar extends StatelessWidget {
               ],
             ),
           ),
-          CommonDivider(color: gBgColor,thickness: 1.8,verticalMargin: 0),
+          Container(
+            height: 2,
+            decoration: BoxDecoration(
+              color: gWhiteColor,
+              border: Border.all(
+                color: kLineColor.withAlpha(AlphaHelper.fromOpacity(0.2)),
+                width: 2,
+              ),
+            ),
+          ),
         ],
       ),
     );

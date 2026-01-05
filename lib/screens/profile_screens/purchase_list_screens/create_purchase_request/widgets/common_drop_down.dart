@@ -73,7 +73,7 @@ class CommonDropdown extends StatelessWidget {
           ),
           decoration: InputDecoration(
             isDense: true,
-            contentPadding: EdgeInsets.symmetric(horizontal: 2.w, vertical: 1.3.h),
+            contentPadding: EdgeInsets.symmetric(horizontal: 1.w, vertical: 1.3.h),
             filled: true,
             fillColor: gWhiteColor,
             border: OutlineInputBorder(

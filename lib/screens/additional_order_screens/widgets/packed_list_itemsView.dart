@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_sizer/flutter_sizer.dart';
 import 'package:provider/provider.dart';
 import '../../../common_widget/list/group_divider.dart';
+import '../../../common_widget/list/group_title_row.dart';
 import '../../../common_widget/list/search_and_filter.dart';
 import '../../../controller/providers/additional_orders_provider.dart';
 import '../../../controller/providers/search_filter_provider.dart';
@@ -15,7 +16,6 @@ import '../../../utils/opacity_to_alpha.dart';
 import '../../../widgets/customers_list_widgets.dart';
 import '../../../widgets/location_labels_buttons.dart';
 import '../../../widgets/no_data.dart';
-import '../order_detils_screen.dart';
 
 class PackedListItemsView extends StatefulWidget {
   final String? tapIndex;
@@ -96,28 +96,17 @@ class _PackedListItemsViewState extends State<PackedListItemsView> {
                         return Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Padding(
-                              padding: EdgeInsets.only(bottom: 1.h, left: 2.w),
-                              child: Row(
-                                children: [
-                                  Text(
-                                    entry.key == ''
-                                        ? 'Courier Not Assigned'
-                                        : entry.key.toUpperCase(),
-                                    style: TextStyle(
-                                      fontSize: fontSize13,
-                                      fontFamily: fontBold,
-                                      color: Colors.blue,
-                                    ),
-                                  ),
-                                  LocationLabelsButtons(
-                                    shipmentIds: ids,
-                                    showAllLabels: true,
-                                    orderId: entry.key,
-                                    courier: entry.key,from: 'additional',
-                                    tabIndex: widget.tapIndex.toString(),
-                                  ),
-                                ],
+                            DateCountSummaryRow(
+                              date: entry.key == ''
+                                  ? 'Courier Not Assigned'
+                                  : entry.key.toUpperCase(),
+                              count: entry.value.length,
+                              child:  LocationLabelsButtons(
+                                shipmentIds: ids,
+                                showAllLabels: true,
+                                orderId: entry.key,
+                                courier: entry.key,from: 'additional',
+                                tabIndex: widget.tapIndex.toString(),
                               ),
                             ),
                             ...entry.value.map((e) => _buildMainView(e)),
@@ -188,67 +177,63 @@ class _PackedListItemsViewState extends State<PackedListItemsView> {
         ),
         child: Padding(
           padding: EdgeInsets.symmetric(horizontal: 1.5.w, vertical: 2.h),
-          child:  Column(
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(data.name ?? "", style: AllListText().headingText()),
-                      Text("${data.city ?? ''}, ${data.state ?? ''}.",
-                          style: AllListText().subHeadingText()),
-                      if (widget.isDeliveredAndCancelled)
-                        buildInfoRow("Date : ", formatDateTime(data.updatedAt)),
-                      Row(
-                        children: [
-                          Text("Awb Number: ",
-                              style: AllListText().otherText()),
-                          Text(
-                            order?.awbCode ?? '',
-                            style: AllListText().subHeadingText(),
+          child:  Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(data.name ?? "", style: AllListText().headingText()),
+                    Text("${data.city ?? ''}, ${data.state ?? ''}.",
+                        style: AllListText().subHeadingText()),
+                    if (widget.isDeliveredAndCancelled)
+                      buildInfoRow("Date : ", formatDateTime(data.updatedAt)),
+                    Row(
+                      children: [
+                        Text("Awb Number: ",
+                            style: AllListText().otherText()),
+                        Text(
+                          order?.awbCode ?? '',
+                          style: AllListText().subHeadingText(),
+                        ),
+                        SizedBox(width: 0.5.w),
+                        GestureDetector(
+                          onTap: () {
+                            Clipboard.setData(
+                                ClipboardData(text: order?.awbCode ?? ''));
+                            AppConfig()
+                                .showSnackbar(context, "AWB Number Copied");
+                          },
+                          child: Icon(
+                            Icons.copy_sharp,
+                            size: 2.h,
+                            color: gHintTextColor,
                           ),
-                          SizedBox(width: 0.5.w),
-                          GestureDetector(
-                            onTap: () {
-                              Clipboard.setData(
-                                  ClipboardData(text: order?.awbCode ?? ''));
-                              AppConfig()
-                                  .showSnackbar(context, "AWB Number Copied");
-                            },
-                            child: Icon(
-                              Icons.copy_sharp,
-                              size: 2.h,
-                              color: gHintTextColor,
-                            ),
-                          ),
-                        ],
-                      ),
-                      if (widget.isPacked)
-                        buildInfoRow("PickUp Scheduled : ",
-                            formatPickup(order?.pickupScheduledDate)),
-                      if (widget.isDispatched)
-                        buildInfoRow("Estimated Delivery : ", order?.etd ?? ''),
-                      if (isSearch)
-                        buildInfoRow(
-                            "Courier Name : ", order?.courierName ?? ''),
-                    ],
-                  ),
+                        ),
+                      ],
+                    ),
+                    if (widget.isPacked)
+                      buildInfoRow("PickUp Scheduled : ",
+                          formatPickup(order?.pickupScheduledDate)),
+                    if (widget.isDispatched)
+                      buildInfoRow("Estimated Delivery : ", order?.etd ?? ''),
+                    if (isSearch)
+                      buildInfoRow(
+                          "Courier Name : ", order?.courierName ?? ''),
+                  ],
                 ),
-                LocationLabelsButtons(
-                  shipmentIds: [int.tryParse(order?.shippingId ?? '') ?? 0],
-                  orderId: data.id.toString(),
-                  courier: order?.courierName,from: 'additional',
-                  showSingleLabel: true,
-                  showTrackIcon: true,
-                  awb: order?.awbCode,tabIndex: widget.tapIndex.toString(),
-                ),
-              ],
-            ),
-          ],
-        ),
+              ),
+              LocationLabelsButtons(
+                shipmentIds: [int.tryParse(order?.shippingId ?? '') ?? 0],
+                orderId: data.id.toString(),
+                courier: order?.courierName,from: 'additional',
+                showSingleLabel: true,
+                showTrackIcon: true,
+                awb: order?.awbCode,tabIndex: widget.tapIndex.toString(),
+              ),
+            ],
+          ),
       ),
     ),);
   }

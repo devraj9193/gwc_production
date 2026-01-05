@@ -12,6 +12,7 @@ class SearchFilterBar<T> extends StatelessWidget {
   final SearchFilterProvider<T> provider;
   final bool isPending;
   final VoidCallback? isOnSummary;
+  final Widget? child;
   final bool showStatusFilter;
 
   const SearchFilterBar({
@@ -19,7 +20,7 @@ class SearchFilterBar<T> extends StatelessWidget {
     required this.provider,
     this.isPending = false,
     this.showStatusFilter = false,
-    this.isOnSummary,
+    this.isOnSummary, this.child,
   });
 
   @override
@@ -63,6 +64,7 @@ class SearchFilterBar<T> extends StatelessWidget {
             ? _pendingActions(context)
             : Row(
                 children: [
+                  child ?? const SizedBox(),
                   _courierDropdown(context),
                   if (showStatusFilter) ...[
                     SizedBox(width: 1.w),

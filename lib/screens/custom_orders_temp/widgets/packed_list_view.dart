@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_sizer/flutter_sizer.dart';
 import 'package:provider/provider.dart';
 
-import '../../../common_widget/list/group_divider.dart';
+import '../../../common_widget/list/group_title_row.dart';
 import '../../../common_widget/list/search_and_filter.dart';
 import '../../../controller/model/login_model/login_model.dart';
 import '../../../controller/model/custom_orders_temp_models/get_custom_orders_temp_model.dart';
@@ -38,6 +38,12 @@ class PackedListView extends StatefulWidget {
 class _PackedListViewState extends State<PackedListView> {
   final Map<String, List<CustomOrdersTempList>> groupedData = {};
   final Set<String> uniqueCouriers = {};
+  final Set<String> uniqueStatus = {};
+
+  String getDropdownStatus(String? status) {
+    if (status == "1") return "NEW";
+    return status ?? "-";
+  }
 
   @override
   void initState() {
@@ -45,26 +51,42 @@ class _PackedListViewState extends State<PackedListView> {
     for (var item in widget.item) {
       final courierName = (item.courierPartner ?? '').trim();
       final key = courierName.isNotEmpty ? courierName : 'Unassigned';
+      final status = getDropdownStatus(item.status);
+      uniqueStatus.add(status);
       uniqueCouriers.add(key);
       groupedData.putIfAbsent(key, () => []).add(item);
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      Provider.of<SearchFilterProvider<CustomOrdersTempList>>(context,
-          listen: false)
-          .setCourierNames(uniqueCouriers);
+     final provider = Provider.of<SearchFilterProvider<CustomOrdersTempList>>(context,
+              listen: false);
+          provider.setCourierNames(uniqueCouriers);
+          provider.setStatusNames(uniqueStatus);
     });
   }
 
   @override
   Widget build(BuildContext context) {
     final provider =
-    Provider.of<SearchFilterProvider<CustomOrdersTempList>>(context);
+        Provider.of<SearchFilterProvider<CustomOrdersTempList>>(context);
     final filteredCourier = provider.selectedCourier;
+    final filterStatus = provider.selectedStatus;
     final searchText = provider.searchText.toLowerCase();
 
-    final filteredData = filteredCourier == "All Couriers"
-        ? groupedData
-        : {filteredCourier: groupedData[filteredCourier] ?? []};
+    final Map<String, List<CustomOrdersTempList>> filteredData = {};
+
+    groupedData.forEach((courier, list) {
+      // courier filter
+      if (filteredCourier != "All Couriers" && courier != filteredCourier) return;
+
+      final filteredList = list.where((item) {
+        if (filterStatus == "All Status") return true;
+        return getDropdownStatus(item.status) == filterStatus;
+      }).toList();
+
+      if (filteredList.isNotEmpty) {
+        filteredData[courier] = filteredList;
+      }
+    });
 
     final isAdmin =
         widget.userDetails?.email == ShippingMemberStorage.adminEmail;
@@ -75,71 +97,69 @@ class _PackedListViewState extends State<PackedListView> {
       final phoneMatch =
       isAdmin ? (e.phone ?? '').toLowerCase().contains(searchText) : false;
 
-      return nameMatch || phoneMatch;
+      final statusMatch = filterStatus == "All Status"
+          ? true
+          : getDropdownStatus(e.status) == filterStatus;
+
+      return (nameMatch || phoneMatch) && statusMatch;
     }).toList();
 
     return Column(
       children: [
-        SearchFilterBar<CustomOrdersTempList>(provider: provider),
+        SearchFilterBar<CustomOrdersTempList>(
+          provider: provider,
+          showStatusFilter: true,
+        ),
         Expanded(
           child: widget.item.isEmpty
               ? const NoData()
               : searchText.isNotEmpty
-              ? ListView.builder(
-            padding:
-            EdgeInsets.symmetric(horizontal: 2.w, vertical: 1.h),
-            itemCount: searchResults.length,
-            itemBuilder: (context, i) =>
-                _buildMainView(searchResults[i], isSearch: true),
-          )
-              : ListView(
-            children: filteredData.entries.map((entry) {
-              final ids = entry.value
-                  .map((e) =>
-                  int.tryParse((e.shipmentId ?? "").trim()))
-                  .where((id) => id != null)
-                  .cast<int>()
-                  .toList();
+                  ? ListView.builder(
+                      padding:
+                          EdgeInsets.symmetric(horizontal: 2.w, vertical: 1.h),
+                      itemCount: searchResults.length,
+                      itemBuilder: (context, i) =>
+                          _buildMainView(searchResults[i], isSearch: true),
+                    )
+                  : ListView(
+                      children: filteredData.entries.map((entry) {
+                        final ids = entry.value
+                            .map((e) =>
+                                int.tryParse((e.shipmentId ?? "").trim()))
+                            .where((id) => id != null)
+                            .cast<int>()
+                            .toList();
 
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 2.w),
-                    child: Row(
-                      children: [
-                        Text(
-                          entry.key.toUpperCase(),
-                          style: TextStyle(
-                            fontSize: fontSize12,
-                            fontFamily: fontMedium,
-                            color: Colors.blue,
-                          ),
-                        ),
-                        LocationLabelsButtons(
-                          shipmentIds: ids,
-                          showAllLabels: true,
-                          orderId: entry.key,
-                          courier: entry.key,from: 'custom',
-                          tabIndex: widget.tapIndex.toString(),
-                        ),
-                      ],
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            DateCountSummaryRow(
+                              date: entry.key == ''
+                                  ? 'Courier Not Assigned'
+                                  : entry.key.toUpperCase(),
+                              count: entry.value.length,
+                              child: LocationLabelsButtons(
+                                shipmentIds: ids,
+                                showAllLabels: true,
+                                orderId: entry.key,
+                                courier: entry.key,
+                                from: 'custom',
+                                tabIndex: widget.tapIndex.toString(),
+                              ),
+                            ),
+                            ...entry.value.asMap().entries.map((entryItem) {
+                              final index = entryItem.key;
+                              final item = entryItem.value;
+                              final isLast = index == entry.value.length - 1;
+
+                              return _buildMainView(item,
+                                  isLastInGroup: isLast);
+                            }),
+                            SizedBox(height: 1.5.h),
+                          ],
+                        );
+                      }).toList(),
                     ),
-                  ),
-                  SizedBox(height: 1.h),
-                  ...entry.value.asMap().entries.map((entryItem) {
-                    final index = entryItem.key;
-                    final item = entryItem.value;
-                    final isLast = index == entry.value.length - 1;
-
-                    return _buildMainView(item,
-                        isLastInGroup: isLast);
-                  }),
-                  SizedBox(height: 1.5.h),
-                ],
-              );
-            }).toList(),
-          ),
         ),
       ],
     );
@@ -177,20 +197,20 @@ class _PackedListViewState extends State<PackedListView> {
           child: Column(
             children: [
               Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(crossAxisAlignment: CrossAxisAlignment.start,
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
                               data.name ?? "",
                               style: AllListText().headingText(),
                             ),
                             SizedBox(width: 0.5.w),
-                            if (data.isRepeat =="1")
+                            if (data.isRepeat == "1")
                               GestureDetector(
                                 onTap: () {
                                   showPreviousOrdersPopup(
@@ -226,7 +246,7 @@ class _PackedListViewState extends State<PackedListView> {
                           children: [
                             Text("Status: ", style: AllListText().otherText()),
                             Text(
-                              data.status == "1" ? "NEW" : data.status ?? '',
+                              getDropdownStatus(data.status),
                               style: AllListText().subHeadingText(),
                             ),
                           ],
@@ -271,7 +291,8 @@ class _PackedListViewState extends State<PackedListView> {
                     orderId: data.id.toString(),
                     courier: data.courierPartner,
                     showSingleLabel: false,
-                    showTrackIcon: true,from: 'custom',
+                    showTrackIcon: true,
+                    from: 'custom',
                     tabIndex: widget.tapIndex.toString(),
                     awb: data.awbNumber,
                   ),

@@ -22,7 +22,7 @@ class CustomerTagIcon extends StatelessWidget {
     return CommonTooltipWidget(
       message: tooltip,
       iconColor: iconColor ?? gSecondaryColor,
-      size: 3.h,
+      size: 2.5.h,
       isIcon: true,
       iconData: icon,
     );

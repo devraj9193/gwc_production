@@ -4,7 +4,9 @@ import 'package:flutter_sizer/flutter_sizer.dart';
 import 'package:gwc_shipping_web/widgets/no_data.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import '../../../common_widget/list/awb_copy_row.dart';
 import '../../../common_widget/list/group_divider.dart';
+import '../../../common_widget/list/group_title_row.dart';
 import '../../../common_widget/list/search_and_filter.dart';
 import '../../../controller/providers/order_lists_provider.dart';
 import '../../../controller/providers/search_filter_provider.dart';
@@ -12,9 +14,12 @@ import '../../../utils/app_config.dart';
 import '../../../utils/common_screen_widget.dart';
 import '../../../utils/constants.dart';
 import '../../../utils/navigation_helper.dart';
+import '../../../utils/opacity_to_alpha.dart';
+import '../../../widgets/custom_tag_icon.dart';
 import '../../../widgets/customers_list_widgets.dart';
 import '../../../widgets/location_labels_buttons.dart';
 import '../../../widgets/shipping_grid_view_data.dart';
+import '../../custom_orders_temp/widgets/order_time_line.dart';
 import '../shipping_details_screen.dart';
 
 class RtoList extends StatefulWidget {
@@ -105,39 +110,29 @@ class _RtoListState extends State<RtoList> {
         .map((id) => int.parse(id!))
         .toList();
 
-    return Padding(
-      padding: EdgeInsets.only(bottom: 1.5.h),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(height: 1.h),
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: 4.w),
-            child: Row(
-              children: [
-                Text(entry.key.toUpperCase(),
-                    style: TextStyle(
-                        fontSize: fontSize13,
-                        fontFamily: fontBold,
-                        color: Colors.blue)),
-                LocationLabelsButtons(
-                  shipmentIds: ids,
-                  showAllLabels: true,tabIndex: widget.tapIndex.toString(),
-                  orderId: entry.key,from: 'shipping',
-                  courier: entry.key,
-                ),
-              ],
-            ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        DateCountSummaryRow(
+          date: entry.key == ''
+              ? 'Courier Not Assigned'
+              : entry.key.toUpperCase(),
+          count: entry.value.length,
+          child: LocationLabelsButtons(
+            shipmentIds: ids,
+            showAllLabels: true,
+            tabIndex: widget.tapIndex.toString(),
+            orderId: entry.key,
+            from: 'shipping',
+            courier: entry.key,
           ),
-          SizedBox(height: 1.h),
-          ...entry.value.asMap().entries.map((entryMap) {
-            final index = entryMap.key;
-            final item = entryMap.value;
-            final isLast = index == entry.value.length - 1;
-            return buildMainView(item, isLastInGroup: isLast);
-          }).toList(),
-        ],
-      ),
+        ),
+        ...entry.value.asMap().entries.map((entryMap) {
+          return buildMainView(entryMap.value);
+        }).toList(),
+        const CustomGroupDivider(isLastInGroup: true),
+        SizedBox(height: 1.h),
+      ],
     );
   }
 
@@ -149,9 +144,9 @@ class _RtoListState extends State<RtoList> {
     return GestureDetector(
       onTap: () {
         context.read<OrderListsProvider>().setSelectedItem(
-          id: data.id.toString(),
-          tabIndex: widget.tapIndex.toString(),
-        );
+              id: data.id.toString(),
+              tabIndex: widget.tapIndex.toString(),
+            );
 
         NavigationHelper.goReplace(
           context,
@@ -185,27 +180,37 @@ class _RtoListState extends State<RtoList> {
         //   ),
         // );
       },
-      child: Column(
-        children: [
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: 4.w),
-            child: Row(
-              children: [
-                Expanded(child: buildDetails(data, order, isSearch: isSearch)),
-                if (order != null)
-                  LocationLabelsButtons(
-                    shipmentIds: [int.parse(order.shippingId)],
-                    orderId: data.id.toString(),
-                    courier: order.courierName ?? '',
-                    showSingleLabel: true,tabIndex: widget.tapIndex.toString(),
-                    showTrackIcon: true,from: 'shipping',
-                    awb: order.awbCode,
-                  ),
-              ],
-            ),
+      child: Card(
+        color: gWhiteColor,
+        elevation: 1,
+        shadowColor: gBlackColor.withAlpha(AlphaHelper.fromOpacity(0.5)),
+        margin: EdgeInsets.only(left: 1.5.w, right: 1.5.h, bottom: 1.5.h),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(6),
+          side: BorderSide(
+            color: gGreyColor.withAlpha(AlphaHelper.fromOpacity(0.1)),
+            width: 1,
           ),
-          CustomGroupDivider(isLastInGroup: isLastInGroup),
-        ],
+        ),
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: 1.5.w, vertical: 2.h),
+          child: Row(
+            children: [
+              Expanded(child: buildDetails(data, order, isSearch: isSearch)),
+              if (order != null)
+                LocationLabelsButtons(
+                  shipmentIds: [int.parse(order.shippingId)],
+                  orderId: data.id.toString(),
+                  courier: order.courierName ?? '',
+                  showSingleLabel: true,
+                  tabIndex: widget.tapIndex.toString(),
+                  showTrackIcon: true,
+                  from: 'shipping',
+                  awb: order.awbCode,
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -214,47 +219,51 @@ class _RtoListState extends State<RtoList> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(children: [
-          Text(data.patient?.user?.name ?? '',
-              style: AllListText().headingText()),
-          if (data.isManifestSubmitted == "1")
-            Icon(Icons.check_circle, color: gPrimaryColor, size: 2.5.h),
-          if (data.isRepeat == "1") isRepeatIcon(),
-        ]),
-        if (isSearch) buildInfoRow("Courier Name : ", order?.courierName ?? ''),
-        if (order != null) buildInfoRow("Status : ", order?.status ?? ''),
         Row(
           children: [
-            Text("Awb Number: ", style: AllListText().otherText()),
             Text(
-              order?.awbCode ?? '',
-              style: AllListText().subHeadingText(),
-            ),
-            SizedBox(width: 0.5.w),
-            GestureDetector(
-              onTap: () {
-                Clipboard.setData(ClipboardData(text: order?.awbCode ?? ''));
-                AppConfig().showSnackbar(context, "AWB Number Copied");
-              },
-              child: Icon(
-                Icons.copy_sharp,
-                size: 2.h,
-                color: gHintTextColor,
+              data.patient?.user?.name ?? '',
+              style: TextStyle(
+                fontSize: fontSize13,
+                color: gBlackColor,
+                fontFamily: fontMedium,
               ),
             ),
+            SizedBox(width: 0.5.w),
+            if (data.isJain == "1")
+              const CustomerTagIcon(
+                icon: Icons.eco_outlined,
+                tooltip: "Jain Customer",
+              ),
+            if (data.isJain == "1" && data.userLabelId != "null")
+              SizedBox(width: 0.5.w),
+            if (data.userLabelId != "null")
+              const CustomerTagIcon(
+                icon: Icons.priority_high,
+                tooltip: "Priority",
+              ),
+            if (data.isManifestSubmitted == "1")
+              Padding(
+                padding: EdgeInsets.only(left: 1.w),
+                child:
+                    Icon(Icons.check_circle, color: gPrimaryColor, size: 2.5.h),
+              ),
+            if (data.isRepeat == "1")
+              const CustomerTagIcon(
+                icon: Icons.repeat,
+                tooltip: "Repeat Customer",
+              ),
           ],
         ),
-        if (order != null)
-          buildInfoRow(
-              "Pickup Scheduled Date : ",
-              order.pickupScheduledDate == "null"
-                  ? "Courier not assigned"
-                  : DateFormat('dd/MM/yyyy').format(
-                      DateFormat("yyyy-MM-dd hh:mm:ss")
-                          .parse(order.pickupScheduledDate ?? '')),
-              isDate: true),
-        if (data.isJain == "1") isJainTest(),
-        if (data.userLabelId != "null") isPriorityText(),
+        if (isSearch) buildInfoRow("", order?.courierName ?? ''),
+        buildInfoRow("", order?.status ?? ''),
+        AwbCopyRow(awb: order?.awbCode),
+        OrderTimeline(
+          createdAt: "",
+          approvedDate: "",
+          packedDate: order?.pickupScheduledDate,
+          dispatchedDate: "",
+        ),
       ],
     );
   }

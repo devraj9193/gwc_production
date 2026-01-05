@@ -3,8 +3,10 @@ import 'package:flutter_sizer/flutter_sizer.dart';
 import 'package:gwc_shipping_web/controller/model/shipping_orders_model/order_lists_model.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+
 import '../../../common_widget/button/pack_action_row.dart';
 import '../../../common_widget/list/group_divider.dart';
+import '../../../common_widget/list/group_title_row.dart';
 import '../../../common_widget/list/search_and_filter.dart';
 import '../../../controller/providers/order_lists_provider.dart';
 import '../../../controller/providers/search_filter_provider.dart';
@@ -12,10 +14,8 @@ import '../../../controller/providers/shipping_orders_provider.dart';
 import '../../../utils/constants.dart';
 import '../../../utils/navigation_helper.dart';
 import '../../../utils/opacity_to_alpha.dart';
-import '../../../widgets/common_divider.dart';
 import '../../../widgets/custom_tag_icon.dart';
 import '../../../widgets/no_data.dart';
-import '../../../widgets/shipping_grid_view_data.dart';
 import '../../custom_orders_temp/widgets/order_time_line.dart';
 import '../../summary_screens/summary_screen.dart';
 import '../common_screen/packed_details_dialog.dart';
@@ -183,41 +183,10 @@ class _ApprovedListState extends State<ApprovedList> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Padding(
-              padding: EdgeInsets.only(bottom: 1.h, left: 2.w),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Text(
-                    date,
-                    style: TextStyle(
-                      fontSize: fontSize14,
-                      fontFamily: fontMedium,
-                      color: Colors.blue,
-                    ),
-                  ),
-                  SizedBox(width: 0.5.w),
-                  count == 0
-                      ? const SizedBox()
-                      : Container(
-                          padding: const EdgeInsets.all(6),
-                          decoration: const BoxDecoration(
-                            color: kNumberCircleRed,
-                            shape: BoxShape.circle,
-                          ),
-                          child: Text(
-                            count.toString(),
-                            style: TextStyle(
-                              fontSize: fontSize09,
-                              fontFamily: fontMedium,
-                              color: gWhiteColor,
-                            ),
-                          ),
-                        ),
-                ],
-              ),
+            DateCountSummaryRow(
+              date: date,
+              count:count,
             ),
-            // ITEMS UNDER THIS DATE
             ListView.builder(
               itemCount: items.length,
               shrinkWrap: true,

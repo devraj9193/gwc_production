@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 
 import '../../../common_widget/button/pack_action_row.dart';
 import '../../../common_widget/list/group_divider.dart';
+import '../../../common_widget/list/group_title_row.dart';
 import '../../../common_widget/list/search_and_filter.dart';
 import '../../../controller/model/login_model/login_model.dart';
 import '../../../controller/providers/custom_order_temp_providers.dart';
@@ -145,67 +146,42 @@ class _PendingListViewState extends State<PendingListView> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Padding(
-              padding: EdgeInsets.only(bottom: 1.h, left: 2.w),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Text(
+            DateCountSummaryRow(
+              date: date,
+              count: count,
+              child: InkWell(
+                onTap: () {
+                  final itemCounts = buildItemCount(
+                    entry.value.map((e) => e.itemName).toList(),
+                  );
+                  showItemSummariesPopup(
+                    context,
+                    itemCounts,
                     date,
-                    style: TextStyle(
-                      fontSize: fontSize14,
-                      fontFamily: fontMedium,
-                      color: Colors.blue,
+                    count.toString(),
+                  );
+                },
+                child: Container(
+                  padding: const EdgeInsets.all(2),
+                  margin: EdgeInsets.only(left: 0.5.w),
+                  decoration: BoxDecoration(
+                    color: gWhiteColor,
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(
+                      color: newLightGreyColor
+                          .withAlpha(AlphaHelper.fromOpacity(0.5)),
                     ),
                   ),
-                  SizedBox(width: 0.5.w),
-                  count == 0
-                      ? const SizedBox()
-                      : Container(
-                          padding: const EdgeInsets.all(6),
-                          decoration: const BoxDecoration(
-                            color: kNumberCircleRed,
-                            shape: BoxShape.circle,
-                          ),
-                          child: Text(
-                            count.toString(),
-                            style: TextStyle(
-                              fontSize: fontSize09,
-                              fontFamily: fontMedium,
-                              color: gWhiteColor,
-                            ),
-                          ),
-                        ),
-                  InkWell(
-                    onTap: () {
-                      final itemCounts = buildItemCount(
-                        entry.value.map((e) => e.itemName).toList(),
-                      );
-                      showItemSummariesPopup(
-                          context, itemCounts, date, count.toString());
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.all(2),
-                      margin: EdgeInsets.only(left: 0.5.w),
-                      decoration: BoxDecoration(
-                          color: gWhiteColor,
-                          borderRadius: BorderRadius.circular(6),
-                          border: Border.all(
-                              color: newLightGreyColor
-                                  .withAlpha(AlphaHelper.fromOpacity(0.5)))),
-                      child: CommonTooltipWidget(
-                        message: "Summary",
-                        iconColor: gSecondaryColor,
-                        size: 2.5.h,
-                        isIcon: true,
-                        iconData: Icons.summarize_outlined,
-                      ),
-                    ),
+                  child: const CommonTooltipWidget(
+                    message: "Summary",
+                    isIcon: true,
+                    iconData: Icons.summarize_outlined,
+                    iconColor: gSecondaryColor,
+                    size: 20,
                   ),
-                ],
+                ),
               ),
             ),
-            // ITEMS UNDER THIS DATE
             ListView.builder(
               itemCount: items.length,
               shrinkWrap: true,
