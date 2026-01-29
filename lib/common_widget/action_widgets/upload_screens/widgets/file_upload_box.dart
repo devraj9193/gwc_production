@@ -42,7 +42,7 @@ class FileUploadBox extends StatelessWidget {
                       color: gSecondaryColor,
                       borderRadius: BorderRadius.circular(10),
                     ),
-                    child: Text(
+                    child: SelectableText(
                       "Choose File",
                       style: TextStyle(
                         fontFamily: fontMedium,

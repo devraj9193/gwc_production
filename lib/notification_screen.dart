@@ -79,7 +79,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
               SizedBox(height: 2.h),
               Align(
                 alignment: Alignment.topLeft,
-                child: Text(
+                child: SelectableText(
                   "Notification",
                   textAlign: TextAlign.center,
                   style: ProfileScreenText().headingText(),
@@ -159,16 +159,16 @@ class _NotificationScreenState extends State<NotificationScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(notificationList[index].subject,
+                            SelectableText(notificationList[index].subject,
                                 style: AllListText().headingText()),
                             Padding(
                               padding: const EdgeInsets.only(right: 10.0),
-                              child: Text(notificationList[index].message,
+                              child: SelectableText(notificationList[index].message,
                                   style: AllListText()
                                       .notificationSubHeadingText()),
                             ),
                             SizedBox(height: 0.5.h),
-                            Text(notificationList[index].createdAt,
+                            SelectableText(notificationList[index].createdAt,
                                 style: AllListText()
                                     .notificationOtherText()),
                           ],

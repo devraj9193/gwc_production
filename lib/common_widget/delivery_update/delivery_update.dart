@@ -135,7 +135,7 @@ class _DeliveryUpdateState extends State<DeliveryUpdate> {
             SizedBox(height: 1.h),
             Padding(
               padding: EdgeInsets.symmetric(horizontal: 3.w),
-              child: Text(
+              child: SelectableText(
                 "Delivery Update",
                 style: ProfileScreenText().headingText(),
               ),
@@ -186,7 +186,7 @@ class _DeliveryUpdateState extends State<DeliveryUpdate> {
                     child: Center(
                       child: Column(
                         children: [
-                          Text(
+                          SelectableText(
                             "Fembuddy Manifest",
                             style: TextStyle(
                               fontFamily: fontMedium,
@@ -194,7 +194,7 @@ class _DeliveryUpdateState extends State<DeliveryUpdate> {
                               fontSize: fontSize12,
                             ),
                           ),
-                          Text(
+                          SelectableText(
                             "Generated on: ${DateFormat("MMM dd, yyyy").format(DateTime.now())}, ${DateFormat("hh:mm a").format(DateTime.now())}",
                             style: TextStyle(
                               fontFamily: fontBook,
@@ -251,49 +251,47 @@ class _DeliveryUpdateState extends State<DeliveryUpdate> {
                     ),
                   ),
                   columns: const [
-                    DataColumn(label: Text('S.no')),
-                    DataColumn(label: Text('Order no')),
-                    DataColumn(label: Text('Awb no')),
-                    DataColumn(label: Text('Contents')),
-                    // DataColumn(label: Text('')),
+                    DataColumn(label: SelectableText('S.no')),
+                    DataColumn(label: SelectableText('Order no')),
+                    DataColumn(label: SelectableText('Awb no')),
+                    DataColumn(label: SelectableText('Contents')),
+                    // DataColumn(label: SelectableText('')),
                   ],
                   rows: List.generate(productsList.length, (index) {
                     return DataRow(
                       cells: [
                         DataCell(
-                          Text(
+                          SelectableText(
                             "${index + 1}",
                             style: AllListText().otherText(),
                           ),
                         ),
                         DataCell(
-                          Text(
+                          SelectableText(
                             "${productsList[index].orderId}",
                             maxLines: 3,
                             textAlign: TextAlign.start,
-                            overflow: TextOverflow.ellipsis,
                             style: AllListText().otherText(),
                           ),
                           placeholder: true,
                         ),
                         DataCell(
-                          Text(
+                          SelectableText(
                             awbNumber ?? '',
                             style: AllListText().otherText(),
                           ),
                         ),
                         DataCell(
-                          Text(
+                          SelectableText(
                             productsList[index].description ?? '',
                             maxLines: 3,
                             textAlign: TextAlign.start,
-                            overflow: TextOverflow.ellipsis,
                             style: AllListText().otherText(),
                           ),
                           placeholder: true,
                         ),
                         // DataCell(
-                        //   Text(
+                        //   SelectableText(
                         //     "",
                         //     maxLines: 3,
                         //     textAlign: TextAlign.start,
@@ -319,7 +317,7 @@ class _DeliveryUpdateState extends State<DeliveryUpdate> {
               Center(
                 child: Padding(
                   padding: EdgeInsets.symmetric(vertical: 1.h),
-                  child: Text(
+                  child: SelectableText(
                     "To Be Filled By $courierName Logistics Executive",
                     style: TextStyle(
                       fontFamily: fontBold,
@@ -440,7 +438,7 @@ class _DeliveryUpdateState extends State<DeliveryUpdate> {
               ),
               Align(
                 alignment: Alignment.center,
-                child: Text(
+                child: SelectableText(
                     "Fembuddy Pvt Ltd, 32, Kruthi Arcade, 5th Main Rd, Tatanagar, Devinagar, Bengaluru, Karnataka Bangalore,Karnataka-560092.",
                     textAlign: TextAlign.center,
                     style: TextStyle(
@@ -453,7 +451,7 @@ class _DeliveryUpdateState extends State<DeliveryUpdate> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text(
+                  SelectableText(
                     "Contact : ",
                     style: TextStyle(
                       fontFamily: fontMedium,
@@ -462,7 +460,7 @@ class _DeliveryUpdateState extends State<DeliveryUpdate> {
                       fontSize: fontSize11,
                     ),
                   ),
-                  Text(
+                  SelectableText(
                     "9207341525",
                     style: TextStyle(
                       fontFamily: fontBook,
@@ -529,7 +527,7 @@ class _DeliveryUpdateState extends State<DeliveryUpdate> {
                 ),
                 child: (statusLoading)
                     ? buildThreeBounceIndicator(color: gWhiteColor)
-                    : Text(
+                    : SelectableText(
                         'Submit',
                         style: LoginScreen().buttonText(gWhiteColor),
                       ),
@@ -545,7 +543,7 @@ class _DeliveryUpdateState extends State<DeliveryUpdate> {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
+        SelectableText(
           title,
           style: AllListText().otherText(),
         ),
@@ -563,7 +561,7 @@ class _DeliveryUpdateState extends State<DeliveryUpdate> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
+          SelectableText(
             title,
             style: AllListText().otherText(),
           ),

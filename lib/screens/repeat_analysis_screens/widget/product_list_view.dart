@@ -183,7 +183,7 @@ class _ProductsListViewState extends State<ProductsListView> {
               : BorderSide.none,
         ),
       ),
-      child: Text(
+      child: SelectableText(
         text,
         style: TextStyle(
           fontFamily: fontMedium,
@@ -206,10 +206,9 @@ class _ProductsListViewState extends State<ProductsListView> {
           right: BorderSide(color: gHintTextColor.withAlpha(40)),
         ),
       ),
-      child: Text(
+      child: SelectableText(
         data.name ?? '-',
         maxLines: 1,
-        overflow: TextOverflow.ellipsis,
         style: TextStyle(
           fontSize: fontSize12,
           fontFamily: fontMedium,
@@ -232,7 +231,7 @@ class _ProductsListViewState extends State<ProductsListView> {
       children: [
         _cell(
           place,
-          Text(
+          SelectableText(
             "${data.city ?? '-'}, ${data.state ?? '-'}",
             style: TextStyle(
               fontSize: fontSize10,
@@ -295,7 +294,7 @@ class _ProductsListViewState extends State<ProductsListView> {
         color: kNumberCircleRed,
         borderRadius: BorderRadius.circular(20),
       ),
-      child: Text(
+      child: SelectableText(
         count.toString(),
         style: TextStyle(
           fontSize: fontSize10,
@@ -399,9 +398,9 @@ class _ProductsListViewState extends State<ProductsListView> {
 //                   Row(
 //                   crossAxisAlignment: CrossAxisAlignment.center,
 //                   children: [
-//                     Text(
+//                     SelectableText(
 //                       data.name ?? "",
-//                       style: AllListText().headingText(),
+//                       style: AllListSelectableText().headingText(),
 //                     ),
 //                     const SizedBox(width: 6),
 //                     Container(
@@ -412,7 +411,7 @@ class _ProductsListViewState extends State<ProductsListView> {
 //                         color: kNumberCircleRed,
 //                         shape: BoxShape.circle,
 //                       ),
-//                       child: Text(
+//                       child: SelectableText(
 //                         '${data.orderDetails?.length ?? 0}',
 //                         style: TextStyle(
 //                           fontSize: fontSize10,
@@ -424,7 +423,7 @@ class _ProductsListViewState extends State<ProductsListView> {
 //                     ),
 //                   ],
 //                 ),
-//                 Text(
+//                 SelectableText(
 //                       "${data.city ?? "-"}, ${data.state ?? "-"} - ${data.pincode}.",
 //                       style: AllListText().subHeadingText(),
 //                     ),

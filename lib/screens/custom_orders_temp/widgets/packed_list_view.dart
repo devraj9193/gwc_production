@@ -238,7 +238,7 @@ class _PackedListViewState extends State<PackedListView> {
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
+                            SelectableText(
                               data.name ?? "",
                               style: AllListText().headingText(),
                             ),
@@ -260,25 +260,25 @@ class _PackedListViewState extends State<PackedListView> {
                               ),
                           ],
                         ),
-                        Text(
+                        SelectableText(
                           ItemNameFormatter.format(data.itemName),
                           style: AllListText()
                               .subHeadingText(clr: gSecondaryColor),
                         ),
-                        Text(
+                        SelectableText(
                           "${data.city ?? "-"}, ${data.state ?? "-"}",
                           style: AllListText().subHeadingText(),
                         ),
                         if (widget.userDetails?.email ==
                             ShippingMemberStorage.adminEmail)
-                          Text(
+                          SelectableText(
                             data.phone ?? "-",
                             style: AllListText().subHeadingText(),
                           ),
                         Row(
                           children: [
-                            Text("Status: ", style: AllListText().otherText()),
-                            Text(
+                            SelectableText("Status: ", style: AllListText().otherText()),
+                            SelectableText(
                               getDropdownStatus(data.status),
                               style: AllListText().subHeadingText(),
                             ),
@@ -289,11 +289,11 @@ class _PackedListViewState extends State<PackedListView> {
                             data.awbNumber!.trim().isNotEmpty)
                           Row(
                             children: [
-                              Text(
+                              SelectableText(
                                 "Awb Number: ",
                                 style: AllListText().otherText(),
                               ),
-                              Text(
+                              SelectableText(
                                 data.awbNumber!,
                                 style: AllListText().subHeadingText(),
                               ),

@@ -48,7 +48,7 @@ class CommonDialog extends StatelessWidget {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
+                  SelectableText(
                     title,
                     style: TextStyle(
                       fontFamily: fontMedium,

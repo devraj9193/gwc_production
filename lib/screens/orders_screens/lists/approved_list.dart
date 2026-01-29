@@ -273,7 +273,7 @@ class _ApprovedListState extends State<ApprovedList> {
                   children: [
                     Row(
                       children: [
-                        Text(
+                        SelectableText(
                           data.patient?.user?.name ?? '',
                           style: TextStyle(
                             fontSize: fontSize13,
@@ -296,7 +296,7 @@ class _ApprovedListState extends State<ApprovedList> {
                           ),
                       ],
                     ),
-                    Text(
+                    SelectableText(
                       "${data.patient?.city ?? ''}, ${data.patient?.state ?? ''}",
                       style: TextStyle(
                         fontSize: fontSize12,
@@ -356,7 +356,7 @@ class _ApprovedListState extends State<ApprovedList> {
   //             : BorderSide.none,
   //       ),
   //     ),
-  //     child: Text(
+  //     child: SelectableText(
   //       text,
   //       style: TextStyle(
   //         fontFamily: fontMedium,
@@ -381,7 +381,7 @@ class _ApprovedListState extends State<ApprovedList> {
   //     ),
   //     child: child is Widget
   //         ? child // ✅ ensure widget also centered
-  //         : Text(
+  //         : SelectableText(
   //             child.toString(),
   //             // textAlign: TextAlign.center,
   //             style: TextStyle(
@@ -411,7 +411,7 @@ class _ApprovedListState extends State<ApprovedList> {
   //         mainAxisAlignment: MainAxisAlignment.center,
   //         crossAxisAlignment: CrossAxisAlignment.start,
   //         children: [
-  //           Text(
+  //           SelectableText(
   //             data.patient?.user?.name ?? '',
   //             maxLines: 1,
   //             overflow: TextOverflow.ellipsis,

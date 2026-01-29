@@ -199,7 +199,7 @@ class _LabelsScreenState extends State<LabelsScreen> {
                   () => _goBack(context),
                   showChild: true,
                   showLogo: false,
-                  child: Text(
+                  child: SelectableText(
                     widget.title,
                     style: TextStyle(
                       color: gBlackColor,

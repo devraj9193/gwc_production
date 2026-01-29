@@ -77,7 +77,7 @@ class ShippingGrid extends StatelessWidget {
                       Image.asset(item["image"], height: 5.h, color: iconColor),
                       SizedBox(width: 2.w),
                       Expanded(
-                        child: Text(
+                        child: SelectableText(
                           item["title"],
                           style:  TextStyle(
                             fontFamily: "GothamMedium",

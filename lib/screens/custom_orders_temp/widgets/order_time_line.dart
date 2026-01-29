@@ -151,7 +151,7 @@ class OrderTimeline extends StatelessWidget {
           color: iconColor,
         ),
         SizedBox(width: 0.3.w),
-        Text(
+        SelectableText(
           _formatDate(date),
           style: TextStyle(
             fontSize: fontSize10,

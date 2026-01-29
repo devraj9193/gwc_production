@@ -85,7 +85,7 @@ class _RepeatAnalysisScreenState extends State<RepeatAnalysisScreen>
         }
 
         if (provider.products.isEmpty) {
-          return const Center(child: Text("No Products Found"));
+          return const Center(child: SelectableText("No Products Found"));
         }
 
         /// +1 for "All" tab
@@ -135,7 +135,7 @@ class _RepeatAnalysisScreenState extends State<RepeatAnalysisScreen>
                       size: 18, // 🔥 fixed px works better than h
                     ),
 
-                    title: Text(
+                    title: SelectableText(
                       "Repeat Purchase Analysis",
                       style: TextStyle(
                         fontSize: fontSize13,
@@ -145,7 +145,7 @@ class _RepeatAnalysisScreenState extends State<RepeatAnalysisScreen>
                       ),
                     ),
 
-                    subtitle: Text(
+                    subtitle: SelectableText(
                       "View product-wise repeat buyer distribution",
                       style: TextStyle(
                         fontSize: fontSize10,

@@ -14,7 +14,7 @@ class DialogHelper {
       context: context,
       builder: (context) => AlertDialog(
         backgroundColor: gWhiteColor,
-        title: Text(
+        title: SelectableText(
           title,
           style: TextStyle(
             fontFamily: fontMedium,
@@ -22,7 +22,7 @@ class DialogHelper {
             color: gBlackColor,
           ),
         ),
-        content: Text(
+        content: SelectableText(
           message,
           style: TextStyle(
             fontFamily: fontBook,
@@ -43,7 +43,7 @@ class DialogHelper {
                 Navigator.pop(context);
               }
             },
-            child: Text(
+            child: SelectableText(
               "OK",
               style: TextStyle(
                 fontFamily: fontBook,

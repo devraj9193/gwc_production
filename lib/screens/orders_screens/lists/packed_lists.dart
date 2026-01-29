@@ -178,7 +178,7 @@ class _PackedListsState extends State<PackedLists> {
                   children: [
                     Row(
                       children: [
-                        Text(
+                        SelectableText(
                           user?.name ?? '',
                           style: TextStyle(
                             fontSize: fontSize13,

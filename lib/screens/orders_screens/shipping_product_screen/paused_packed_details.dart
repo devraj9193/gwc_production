@@ -77,7 +77,7 @@ class _PausedPackedDetailsState extends State<PausedPackedDetails> {
                       activeColor: gSecondaryColor,
                       onChanged: (val) => setState(() => selectedValue = val!),
                     ),
-                    Text(
+                    SelectableText(
                       value,
                       style: TextStyle(
                         fontFamily: fontMedium,
@@ -102,7 +102,7 @@ class _PausedPackedDetailsState extends State<PausedPackedDetails> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SizedBox(height: 3.h),
-        Text(
+        SelectableText(
           packedStatus,
           style: TextStyle(
             height: 1.5,
@@ -211,7 +211,7 @@ class _PausedPackedDetailsState extends State<PausedPackedDetails> {
                       children: [
                         Expanded(
                           child: Center(
-                            child: Text(
+                            child: SelectableText(
                               'Paused',
                               style: TextStyle(
                                 fontFamily: fontBold,
@@ -287,7 +287,7 @@ class _PausedPackedDetailsState extends State<PausedPackedDetails> {
                           padding: EdgeInsets.symmetric(
                               horizontal: 5.w, vertical: 1.5.h),
                         ),
-                        child: Text('Submit',
+                        child: SelectableText('Submit',
                             style: LoginScreen().buttonText(gWhiteColor)),
                       ),
                   ],
@@ -315,7 +315,7 @@ class PauseReasonOption extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListTile(
-      title: Text(
+      title: SelectableText(
         reason,
         style: TextStyle(
           fontFamily: selected == reason ? fontMedium : fontBook,

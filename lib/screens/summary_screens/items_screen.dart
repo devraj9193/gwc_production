@@ -87,7 +87,7 @@ class _CombinedProductScreenState extends State<CombinedProductScreen>
         labelPadding: EdgeInsets.only(left: 2.w, right: 2.w, top: 0.5.h),
         indicatorPadding: EdgeInsets.symmetric(horizontal: -2.w),
         tabs: combinedList
-            .map((e) => Tab(child: Text(e.category ?? '')))
+            .map((e) => Tab(child: SelectableText(e.category ?? '')))
             .toList(),
       ),
     );
@@ -142,8 +142,8 @@ class _CombinedProductScreenState extends State<CombinedProductScreen>
                 headingTextStyle: AllListText().headingText(),
                 dividerThickness: 1,
                 columns: const [
-                  DataColumn(label: Text('Meal Name')),
-                  DataColumn(label: Text('Weight')),
+                  DataColumn(label: SelectableText('Meal Name')),
+                  DataColumn(label: SelectableText('Weight')),
                 ],
                 rows: [
                   for (final item in items) ...[
@@ -151,13 +151,13 @@ class _CombinedProductScreenState extends State<CombinedProductScreen>
                       ...combineFlavoursById(item.flavours!).map((f) {
                         return DataRow(
                           cells: [
-                            DataCell(Text(
+                            DataCell(SelectableText(
                               f.flavourDetails?.finalProductName ??
                                   f.flavourName ??
                                   '',
                               style: AllListText().subHeadingText(),
                             )),
-                            DataCell(Text(
+                            DataCell(SelectableText(
                               "${f.weightAllDays ?? ''} g",
                               style: AllListText().subHeadingText(),
                             )),
@@ -167,9 +167,9 @@ class _CombinedProductScreenState extends State<CombinedProductScreen>
                     else
                       DataRow(
                         cells: [
-                          DataCell(Text(item.name ?? '',
+                          DataCell(SelectableText(item.name ?? '',
                               style: AllListText().subHeadingText())),
-                          DataCell(Text(
+                          DataCell(SelectableText(
                               "${item.totalWeight ?? ''} ${item.unit ?? ''}",
                               style: AllListText().subHeadingText())),
                         ],

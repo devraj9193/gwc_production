@@ -36,7 +36,7 @@ class CommonTooltipWidget extends StatelessWidget {
     } else if (isIcon && iconData != null) {
       child = Icon(iconData, size: size, color: iconColor);
     } else if (isText && text != null) {
-      child = Text(text!, style: textStyle ?? TextStyle(fontSize: size));
+      child = SelectableText(text!, style: textStyle ?? TextStyle(fontSize: size));
     } else {
       child = const SizedBox(); // fallback empty
     }

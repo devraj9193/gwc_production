@@ -91,11 +91,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(name, style: AllListText().headingText()),
+                  SelectableText(name, style: AllListText().headingText()),
                   SizedBox(height: 0.5.h),
-                  Text(email, style: AllListText().subHeadingText()),
+                  SelectableText(email, style: AllListText().subHeadingText()),
                   SizedBox(height: 0.5.h),
-                  Text(phone, style: AllListText().otherText()),
+                  SelectableText(phone, style: AllListText().otherText()),
                 ],
               ),
             ),
@@ -168,7 +168,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
               SizedBox(width: 3.w),
               Expanded(
-                child: Text(title, style: ProfileScreenText().subHeadingText()),
+                child: SelectableText(title, style: ProfileScreenText().subHeadingText()),
               ),
               const Icon(Icons.chevron_right, color: Colors.grey),
             ],
@@ -216,13 +216,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text("Log Out ?",
+              SelectableText("Log Out ?",
                   style: TextStyle(
                       color: newBlackColor,
                       fontFamily: fontBold,
                       fontSize: fontSize15)),
               SizedBox(height: 2.h),
-              Text(
+              SelectableText(
                 'Are you sure you want to log out?',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontFamily: fontBook, fontSize: fontSize12),
@@ -255,7 +255,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           borderRadius: BorderRadius.circular(8),
           border: border ? Border.all(color: lightTextColor) : null,
         ),
-        child: Text(
+        child: SelectableText(
           label,
           style: TextStyle(
             color: filled ? whiteTextColor : newBlackColor,
@@ -312,8 +312,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
 //                       child: Column(
 //                         crossAxisAlignment: CrossAxisAlignment.start,
 //                         children: [
-//                           Text(userName, style: AllListText().headingText()),
-//                           Text(phone, style: AllListText().otherText()),
+//                           SelectableText(userName, style: AllListText().headingText()),
+//                           SelectableText(phone, style: AllListText().otherText()),
 //                         ],
 //                       ),
 //                     ),

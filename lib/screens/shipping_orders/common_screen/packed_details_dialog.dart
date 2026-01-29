@@ -66,7 +66,7 @@ class _PackedDetailsDialogState extends State<PackedDetailsDialog> {
                       children: [
                         Expanded(
                           child: Center(
-                            child: Text(
+                            child: SelectableText(
                               'Packed',
                               style: TextStyle(
                                 fontFamily: fontBold,
@@ -96,7 +96,7 @@ class _PackedDetailsDialogState extends State<PackedDetailsDialog> {
                     ),
                     const CommonDivider(horizontalMargin: 25),
                     SizedBox(height: 4.h),
-                    Text(
+                    SelectableText(
                       "Enter the Total weight of Package",
                       style: BottomSheetTextStyle().subHeadingText(),
                     ),
@@ -222,7 +222,7 @@ class _PackedDetailsDialogState extends State<PackedDetailsDialog> {
                                   color: gSecondaryColor,
                                   borderRadius: BorderRadius.circular(10),
                                 ),
-                                child: Text(
+                                child: SelectableText(
                                   'Submit',
                                   style: LoginScreen().buttonText(gWhiteColor),
                                 ),
@@ -291,7 +291,7 @@ class _PackedDetailsDialogState extends State<PackedDetailsDialog> {
 //                       children: [
 //                         Expanded(
 //                           child: Center(
-//                             child: Text(
+//                             child: SelectableText(
 //                               'Packed',
 //                               style: TextStyle(
 //                                 fontFamily: fontBold,
@@ -321,7 +321,7 @@ class _PackedDetailsDialogState extends State<PackedDetailsDialog> {
 //                     ),
 //                     const CommonDivider(horizontalMargin: 25),
 //                     SizedBox(height: 4.h),
-//                     Text(
+//                     SelectableText(
 //                       "Enter the Total weight of Package",
 //                       style: BottomSheetTextStyle().subHeadingText(),
 //                     ),
@@ -448,7 +448,7 @@ class _PackedDetailsDialogState extends State<PackedDetailsDialog> {
 //                             color: gSecondaryColor,
 //                             borderRadius: BorderRadius.circular(10),
 //                           ),
-//                           child: Text(
+//                           child: SelectableText(
 //                             'Submit',
 //                             style: LoginScreen().buttonText(gWhiteColor),
 //                           ),

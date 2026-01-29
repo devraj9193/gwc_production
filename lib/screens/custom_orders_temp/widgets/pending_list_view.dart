@@ -225,7 +225,7 @@ class _PendingListViewState extends State<PendingListView> {
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
+                            SelectableText(
                               data.name ?? "",
                               style: AllListText().headingText(),
                             ),
@@ -250,18 +250,18 @@ class _PendingListViewState extends State<PendingListView> {
                               ),
                           ],
                         ),
-                        Text(
+                        SelectableText(
                           ItemNameFormatter.format(data.itemName),
                           style: AllListText()
                               .subHeadingText(clr: gSecondaryColor),
                         ),
-                        Text(
+                        SelectableText(
                           "${data.city ?? "-"}, ${data.state ?? "-"} - ${data.pincode}.",
                           style: AllListText().subHeadingText(),
                         ),
                         if (widget.userDetails?.email ==
                             ShippingMemberStorage.adminEmail)
-                          Text(
+                          SelectableText(
                             data.phone ?? "-",
                             style: AllListText().subHeadingText(),
                           ),
@@ -324,7 +324,7 @@ class _PendingListViewState extends State<PendingListView> {
             Center(
               child: Padding(
                 padding: EdgeInsets.only(bottom: 1.5.h),
-                child: Text(
+                child: SelectableText(
                   "Total Orders : $count",
                   textAlign: TextAlign.center,
                   style: TextStyle(
@@ -363,14 +363,14 @@ class _PendingListViewState extends State<PendingListView> {
                         color: gBlackColor,
                       ),
                       columns: const [
-                        DataColumn(label: Text("Item Name")),
-                        DataColumn(label: Text("Nos")),
+                        DataColumn(label: SelectableText("Item Name")),
+                        DataColumn(label: SelectableText("Nos")),
                       ],
                       rows: itemCounts.entries.map((e) {
                         return DataRow(
                           cells: [
-                            DataCell(Text(e.key)),
-                            DataCell(Text(e.value.toString())),
+                            DataCell(SelectableText(e.key)),
+                            DataCell(SelectableText(e.value.toString())),
                           ],
                         );
                       }).toList(),

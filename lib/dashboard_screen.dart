@@ -211,7 +211,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ),
           child: Row(
             children: [
-              Text(
+              SelectableText(
                 "Balance : ",
                 style: TextStyle(
                   fontFamily: fontBook,
@@ -219,7 +219,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   fontSize: fontSize11,
                 ),
               ),
-              Text(
+              SelectableText(
                 wallet.isNotEmpty ? wallet : "Loading...",
                 style: TextStyle(
                   fontFamily: fontMedium,

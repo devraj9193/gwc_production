@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_sizer/flutter_sizer.dart';
 
 import '../../utils/constants.dart';
-import '../../utils/opacity_to_alpha.dart';
-import '../../widgets/common_tooltip_widget.dart';
 
 class DateCountSummaryRow extends StatelessWidget {
   final String date;
@@ -24,7 +22,7 @@ class DateCountSummaryRow extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Text(
+          SelectableText(
             date,
             style: TextStyle(
               fontSize: fontSize12,
@@ -40,7 +38,7 @@ class DateCountSummaryRow extends StatelessWidget {
                 color: kNumberCircleRed,
                 shape: BoxShape.circle,
               ),
-              child: Text(
+              child: SelectableText(
                 count.toString(),
                 style: TextStyle(
                   fontSize: fontSize09,

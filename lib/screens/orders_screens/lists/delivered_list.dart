@@ -251,7 +251,7 @@ class _DeliveredListPageState extends State<DeliveredListPage> {
                     children: [
                       Row(
                         children: [
-                          Text(data.user?.name ?? '',
+                          SelectableText(data.user?.name ?? '',
                               style: AllListText().headingText()),
                           SizedBox(width: 0.5.w),
                           if (patient['isJain'] == "1")
@@ -459,7 +459,7 @@ class _DeliveredListPageState extends State<DeliveredListPage> {
 //                             SizedBox(height: 1.h),
 //                             Row(
 //                               children: [
-//                                 Text(
+//                                 SelectableText(
 //                                   entry.key.toUpperCase(),
 //                                   style: TextStyle(
 //                                       fontSize: fontSize13,

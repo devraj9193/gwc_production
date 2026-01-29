@@ -18,7 +18,7 @@ class SelectedFilesList extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
+          SelectableText(
             "Files:",
             style: ProfileScreenText().headingText(),
           ),
@@ -40,11 +40,10 @@ class SelectedFilesList extends StatelessWidget {
   buildRecordList(PlatformFile filename, {int? index}) {
     return ListTile(
       leading: Icon(Icons.description, size: 3.h, color: gBlackColor),
-      title: Text(
+      title: SelectableText(
         filename.name,
         textAlign: TextAlign.start,
         maxLines: 2,
-        overflow: TextOverflow.ellipsis,
         style: TextStyle(
           fontFamily: fontBold,
           fontSize: 11.dp,

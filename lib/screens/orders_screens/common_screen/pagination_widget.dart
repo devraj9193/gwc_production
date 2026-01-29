@@ -72,7 +72,7 @@ class PaginationWidget extends StatelessWidget {
               if (page == -1) {
                 return const Padding(
                   padding: EdgeInsets.symmetric(horizontal: 6),
-                  child: Text("..."),
+                  child: SelectableText("..."),
                 );
               }
 
@@ -81,7 +81,7 @@ class PaginationWidget extends StatelessWidget {
                 child: Container(
                   decoration: const BoxDecoration(color: gWhiteColor),
                   padding: const EdgeInsets.all(8),
-                  child: Text(
+                  child: SelectableText(
                     "$page",
                     style: TextStyle(
                       color: page == currentPage ? gSecondaryColor : gBlackColor,

@@ -41,7 +41,7 @@ class _PieChartWidgetState extends State<PieChartWidget> {
         .toList();
 
     if (validProducts.isEmpty) {
-      return const Center(child: Text("No repeat data"));
+      return const Center(child: SelectableText("No repeat data"));
     }
 
     final chartColors = generateColors(validProducts.length);
@@ -54,7 +54,7 @@ class _PieChartWidgetState extends State<PieChartWidget> {
           child: Column(
             children: [
               SizedBox(height: 1.h),
-              Text(
+              SelectableText(
                 "Repeat Purchase %",
                 style: TextStyle(
                   fontSize: fontSize12,
@@ -77,7 +77,7 @@ class _PieChartWidgetState extends State<PieChartWidget> {
           child: Column(
             children: [
               SizedBox(height: 1.h),
-              Text(
+              SelectableText(
                 "Repeat Purchase Count",
                 style: TextStyle(
                   fontSize: fontSize12,
@@ -144,7 +144,7 @@ class _PieChartWidgetState extends State<PieChartWidget> {
             ),
           ),
           if (touchedIndex != -1)
-            Text(
+            SelectableText(
               isPercent
                   ? "${_parsePercent(products[touchedIndex].repeatPurchaseRate).toStringAsFixed(1)}%"
                   : "${products[touchedIndex].repeatOrders}",
@@ -221,10 +221,9 @@ class _PieChartWidgetState extends State<PieChartWidget> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    SelectableText(
                       "${product.baseProductName} (${percent.toStringAsFixed(1)}%)",
                       maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: fontSize12,
                         fontFamily: fontMedium,

@@ -43,7 +43,7 @@ class _SummaryScreenState extends State<SummaryScreen> {
       builder: (_) {
         return AlertDialog(
           backgroundColor: gWhiteColor,
-          title: const Text("Select Date Range"),
+          title: const SelectableText("Select Date Range"),
           titleTextStyle: TextStyle(
             color: gHintTextColor,
             fontSize: fontSize16,
@@ -141,7 +141,7 @@ class _SummaryScreenState extends State<SummaryScreen> {
                             size: 3.h,
                           ),
                           SizedBox(width: 0.5.w),
-                          Text(
+                          SelectableText(
                             (fromDate == null || toDate == null)
                                 ? "Select Date Range"
                                 : "${DateFormat('dd MMM').format(fromDate!)} → ${DateFormat('dd MMM').format(toDate!)}",
@@ -181,7 +181,7 @@ class _SummaryScreenState extends State<SummaryScreen> {
                   /// No date selected
                   : (fromDate == null || toDate == null)
                       ? Center(
-                          child: Text(
+                          child: SelectableText(
                             "Please select a date range",
                             style: TextStyle(
                               color: gHintTextColor,
@@ -194,7 +194,7 @@ class _SummaryScreenState extends State<SummaryScreen> {
                       /// No data found
                       : filteredList.isEmpty
                           ? Center(
-                              child: Text(
+                              child: SelectableText(
                                 "No shipments found in selected date range",
                                 style: TextStyle(
                                   color: gHintTextColor,
@@ -238,7 +238,7 @@ class _SummaryScreenState extends State<SummaryScreen> {
                                               size: 3.5.h,
                                             ),
                                             SizedBox(width: 0.5.w),
-                                            Text(
+                                            SelectableText(
                                               provider.selectedUserIds.length ==
                                                       filteredList.length
                                                   ? "Unselect All"
@@ -302,7 +302,7 @@ class _SummaryScreenState extends State<SummaryScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(user?.name ?? '', style: AllListText().headingText()),
+                    SelectableText(user?.name ?? '', style: AllListText().headingText()),
                     if ((patient?.updatedAt ?? '').isNotEmpty)
                       buildInfoRow(
                         "Approved Date : ",

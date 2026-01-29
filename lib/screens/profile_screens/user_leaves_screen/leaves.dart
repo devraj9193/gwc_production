@@ -59,7 +59,7 @@ class _LeavesState extends State<Leaves> {
                     },
                     showChild: true,
                     showLogo: false,
-                    child: Text(
+                    child: SelectableText(
                       "Leaves",
                       style: TextStyle(
                         color: gBlackColor,
@@ -82,7 +82,7 @@ class _LeavesState extends State<Leaves> {
                         color: gSecondaryColor,
                         size: 3.h,
                       ),
-                      label: Text(
+                      label: SelectableText(
                         'Request Leave',
                         style: TextStyle(
                           color: gSecondaryColor,
@@ -146,23 +146,23 @@ class _LeavesState extends State<Leaves> {
               color: gBlackColor,
             ),
             columns: const [
-              DataColumn(label: Text('Leave Reason')),
-              DataColumn(label: Text('Leave Start')),
-              DataColumn(label: Text('Leave End')),
-              DataColumn(label: Text('Start Time')),
-              DataColumn(label: Text('End Time')),
-              DataColumn(label: Text('Action')),
+              DataColumn(label: SelectableText('Leave Reason')),
+              DataColumn(label: SelectableText('Leave Start')),
+              DataColumn(label: SelectableText('Leave End')),
+              DataColumn(label: SelectableText('Start Time')),
+              DataColumn(label: SelectableText('End Time')),
+              DataColumn(label: SelectableText('Action')),
             ],
             rows: provider.userLeaves.map((leave) {
               String checkValue(String? val) =>
                   (val == null || val.trim().isEmpty || val.trim().toLowerCase() == 'null') ? '-' : val;
 
               return DataRow(cells: [
-                DataCell(Text(checkValue(leave.reason))),
-                DataCell(Text(checkValue(leave.leaveStartDate))),
-                DataCell(Text(checkValue(leave.leaveEndDate))),
-                DataCell(Text(checkValue(leave.leaveStartTime))),
-                DataCell(Text(checkValue(leave.leaveEndTime))),
+                DataCell(SelectableText(checkValue(leave.reason))),
+                DataCell(SelectableText(checkValue(leave.leaveStartDate))),
+                DataCell(SelectableText(checkValue(leave.leaveEndDate))),
+                DataCell(SelectableText(checkValue(leave.leaveStartTime))),
+                DataCell(SelectableText(checkValue(leave.leaveEndTime))),
                 DataCell(Row(
                   children: [
                     IconButton(icon: const Icon(Icons.edit), onPressed: () {}),
@@ -191,13 +191,13 @@ class _LeavesState extends State<Leaves> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text("📅 ${leave.leaveStartDate} - ${leave.leaveEndDate}",
+                SelectableText("📅 ${leave.leaveStartDate} - ${leave.leaveEndDate}",
                     style: const TextStyle(fontWeight: FontWeight.bold)),
                 const SizedBox(height: 6),
-                Text("📝 Reason: ${leave.reason}"),
+                SelectableText("📝 Reason: ${leave.reason}"),
                 const SizedBox(height: 6),
-                Text("⏰ Start Time: ${leave.leaveStartTime ?? "-"}"),
-                Text("⏰ End Time: ${leave.leaveEndTime ?? "-"}"),
+                SelectableText("⏰ Start Time: ${leave.leaveStartTime ?? "-"}"),
+                SelectableText("⏰ End Time: ${leave.leaveEndTime ?? "-"}"),
                 const SizedBox(height: 10),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.end,

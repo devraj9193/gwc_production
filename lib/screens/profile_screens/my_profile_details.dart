@@ -75,7 +75,7 @@ class _MyProfileDetailsState extends State<MyProfileDetails> {
             ],
           ),
           SizedBox(height: 1.h),
-          Text("My Profile", style: ProfileScreenText().headingText()),
+          SelectableText("My Profile", style: ProfileScreenText().headingText()),
           SizedBox(height: 2.h),
         ],
       ),
@@ -143,9 +143,9 @@ class _MyProfileDetailsState extends State<MyProfileDetails> {
   Widget profileTile(String title, String? subTitle) {
     return Row(
       children: [
-        Text(title, style: ProfileScreenText().nameText()),
+        SelectableText(title, style: ProfileScreenText().nameText()),
         Expanded(
-          child: Text(subTitle ?? '', style: ProfileScreenText().otherText()),
+          child: SelectableText(subTitle ?? '', style: ProfileScreenText().otherText()),
         ),
       ],
     );

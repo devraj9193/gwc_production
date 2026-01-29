@@ -146,7 +146,7 @@ class _AvailableCouriersState extends State<AvailableCouriers> {
       return buildCircularIndicator();
     } else if (provider.couriers.isEmpty) {
       return Center(
-        child: Text(
+        child: SelectableText(
           "No Data",
           style: TextStyle(
               fontFamily: fontMedium, fontSize: 16.dp, color: gBlackColor),
@@ -171,7 +171,7 @@ class _AvailableCouriersState extends State<AvailableCouriers> {
               title: Row(
                 children: [
                   Expanded(
-                    child: Text(
+                    child: SelectableText(
                       courier.courierName ?? 'Unknown',
                       style: TextStyle(
                         fontFamily: fontMedium,
@@ -191,7 +191,7 @@ class _AvailableCouriersState extends State<AvailableCouriers> {
                                 .withAlpha(AlphaHelper.fromOpacity(0.2)),
                             borderRadius: BorderRadius.circular(8),
                           ),
-                          child: Text(
+                          child: SelectableText(
                             'Recommended',
                             style: TextStyle(
                               color: gPrimaryColor,
@@ -203,7 +203,7 @@ class _AvailableCouriersState extends State<AvailableCouriers> {
                       : const SizedBox(),
                 ],
               ),
-              subtitle: Text(
+              subtitle: SelectableText(
                 'Delivery: ${courier.estimatedDeliveryDays ?? '-'} days',
                 style: TextStyle(
                   fontFamily: fontBook,
@@ -223,7 +223,7 @@ class _AvailableCouriersState extends State<AvailableCouriers> {
 
     return Row(
       children: [
-        Text(
+        SelectableText(
           "$label : ",
           style: TextStyle(
             height: 1.3,
@@ -232,7 +232,7 @@ class _AvailableCouriersState extends State<AvailableCouriers> {
             fontSize: resolvedSize,
           ),
         ),
-        Text(
+        SelectableText(
           value,
           style: TextStyle(
             height: 1.3,

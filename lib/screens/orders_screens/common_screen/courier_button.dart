@@ -59,7 +59,7 @@ class CourierButton extends StatelessWidget {
                     builder: (context, provider, _) {
                       return AlertDialog(
                         backgroundColor: gWhiteColor,
-                        title: Text(
+                        title: SelectableText(
                           'Available Courier Partners',
                           style: TextStyle(
                             fontFamily: fontMedium,
@@ -70,7 +70,7 @@ class CourierButton extends StatelessWidget {
                         content: provider.isCourierPacking
                             ? buildCircularIndicator()
                             : provider.couriers.isEmpty
-                            ? Text(
+                            ? SelectableText(
                           'No couriers available.',
                           style: TextStyle(
                             fontFamily: fontBook,
@@ -98,7 +98,7 @@ class CourierButton extends StatelessWidget {
                                 title: Row(
                                   children: [
                                     Expanded(
-                                      child: Text(
+                                      child: SelectableText(
                                         courier.courierName ??
                                             'Unknown',
                                         style: TextStyle(
@@ -123,7 +123,7 @@ class CourierButton extends StatelessWidget {
                                         BorderRadius
                                             .circular(8),
                                       ),
-                                      child: Text(
+                                      child: SelectableText(
                                         'Recommended',
                                         style: TextStyle(
                                           color: gPrimaryColor,
@@ -136,7 +136,7 @@ class CourierButton extends StatelessWidget {
                                     ),
                                   ],
                                 ),
-                                subtitle: Text(
+                                subtitle: SelectableText(
                                   'Delivery: ${courier.estimatedDeliveryDays ?? '-'} days',
                                   style: TextStyle(
                                     fontFamily: fontBook,

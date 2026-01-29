@@ -58,7 +58,7 @@ class DashboardAppBar extends StatelessWidget {
                       ),
                     if (title != null) ...[
                       SizedBox(width: 1.w),
-                      Text(
+                      SelectableText(
                         title!,
                         style: TextStyle(
                           fontSize: fontSize15,

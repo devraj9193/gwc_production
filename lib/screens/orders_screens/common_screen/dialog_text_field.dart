@@ -68,7 +68,7 @@ class DialogTextField extends StatelessWidget {
               color: Colors.blueAccent,
             ),
             child: Center(
-              child: Text(
+              child: SelectableText(
                 unitText,
                 style: TextStyle(
                   fontFamily: "GothamBook",

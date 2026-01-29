@@ -39,7 +39,7 @@ class UploadStatusSelector extends StatelessWidget {
             ),
             child: Row(
               children: [
-                Text(
+                SelectableText(
                   status,
                   style: TextStyle(
                       fontFamily: fontBook,

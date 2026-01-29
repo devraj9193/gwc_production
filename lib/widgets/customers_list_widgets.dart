@@ -12,7 +12,7 @@ buildTapCount(String title, int count) {
     // crossAxisAlignment: CrossAxisAlignment.center,
     // mainAxisAlignment: MainAxisAlignment.center,
     children: [
-      Text(title),
+      SelectableText(title),
       SizedBox(width: 0.5.w),
       count == 0
           ? const SizedBox()
@@ -22,7 +22,7 @@ buildTapCount(String title, int count) {
                 color: kNumberCircleRed,
                 borderRadius: BorderRadius.circular(16),
               ),
-              child: Text(
+              child: SelectableText(
                 count.toString(),
                 style: TextStyle(
                   fontSize: 09.dp,
@@ -65,8 +65,8 @@ String buildStatusText(String status) {
 Widget buildInfoRow(String label, String value, {bool isDate = false}) {
   return Row(
     children: [
-      Text(label, style: AllListText().otherText()),
-      Text(value,
+      SelectableText(label, style: AllListText().otherText()),
+      SelectableText(value,
           style: isDate
               ? AllListText().pickupScheduledDateText(value)
               : AllListText().subHeadingText()),

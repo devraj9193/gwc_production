@@ -277,10 +277,9 @@ class _CookKitTrackingState extends State<CookKitTracking> {
                       Row(
                         children: [
                           Expanded(
-                            child: Text(
+                            child: SelectableText(
                               data.srStatusLabel ?? '',
                               maxLines: 2,
-                              overflow: TextOverflow.visible,
                               style: AllListText().headingText(),
                             ),
                           ),
@@ -325,12 +324,12 @@ class _CookKitTrackingState extends State<CookKitTracking> {
                                     ),
                         ],
                       ),
-                      Text(
+                      SelectableText(
                         data.location ?? '',
                         textAlign: TextAlign.start,
                         style: AllListText().subHeadingText(),
                       ),
-                      Text(
+                      SelectableText(
                         buildTimeDate(DateTime.parse("${data.date}")),
                         textAlign: TextAlign.start,
                         style: AllListText().otherText(),
@@ -415,7 +414,7 @@ class _CookKitTrackingState extends State<CookKitTracking> {
           //   ),
           // ),
           SizedBox(height: 3.h),
-          Text(
+          SelectableText(
             "Delivery Address",
             style: TextStyle(
               fontFamily: "GothamBook",
@@ -439,7 +438,7 @@ class _CookKitTrackingState extends State<CookKitTracking> {
                 ),
               ),
               SizedBox(width: 2.w),
-              Text(
+              SelectableText(
                 shipAddress,
                 style: TextStyle(
                     fontFamily: "GothamMedium",
@@ -463,7 +462,7 @@ class _CookKitTrackingState extends State<CookKitTracking> {
           borderRadius: BorderRadius.circular(30),
           color: color,
         ),
-        child: Text(
+        child: SelectableText(
           status,
           style: TextStyle(
             fontSize: 8.dp,
@@ -481,12 +480,12 @@ class _CookKitTrackingState extends State<CookKitTracking> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
+          SelectableText(
             title,
             style: AllListText().otherText(),
           ),
           Expanded(
-            child: Text(
+            child: SelectableText(
               subTitle,
               style: AllListText().subHeadingText(),
             ),
@@ -536,7 +535,7 @@ class _CookKitTrackingState extends State<CookKitTracking> {
                   mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
                     SizedBox(height: 1.h),
-                    Text(
+                    SelectableText(
                       'Tracking',
                       textAlign: TextAlign.center,
                       style: TextStyle(
@@ -551,25 +550,25 @@ class _CookKitTrackingState extends State<CookKitTracking> {
                       margin: EdgeInsets.symmetric(vertical: 0.5.h),
                       color: newLightGreyColor,
                     ),
-                    Text(
+                    SelectableText(
                       status,
                       textAlign: TextAlign.center,
                       style: AllListText().headingText(),
                     ),
                     SizedBox(height: 0.5.h),
-                    Text(
+                    SelectableText(
                       activity,
                       textAlign: TextAlign.center,
                       style: AllListText().subHeadingText(),
                     ),
                     SizedBox(height: 0.5.h),
-                    Text(
+                    SelectableText(
                       location,
                       textAlign: TextAlign.center,
                       style: AllListText().otherText(),
                     ),
                     SizedBox(height: 0.5.h),
-                    Text(
+                    SelectableText(
                       buildTimeDate(date),
                       textAlign: TextAlign.center,
                       style: AllListText().otherText(),
@@ -586,7 +585,7 @@ class _CookKitTrackingState extends State<CookKitTracking> {
                           color: gSecondaryColor,
                           borderRadius: BorderRadius.circular(10),
                         ),
-                        child: Text(
+                        child: SelectableText(
                           'close',
                           style: LoginScreen().buttonText(whiteTextColor),
                         ),

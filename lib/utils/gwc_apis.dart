@@ -187,7 +187,7 @@ class GwcApi {
         backgroundColor: (isError == null || isError == false)
             ? gPrimaryColor
             : gSecondaryColor.withAlpha(AlphaHelper.fromOpacity(0.55)),
-        content: Text(message),
+        content: SelectableText(message),
         margin: (bottomPadding != null)
             ? EdgeInsets.only(bottom: bottomPadding)
             : null,
@@ -216,7 +216,7 @@ class GwcApi {
               color: isError ? gSecondaryColor : gPrimaryColor,
               borderRadius: BorderRadius.circular(10),
             ),
-            child: Text(
+            child: SelectableText(
               message,
               style: const TextStyle(color: gWhiteColor, fontSize: 16),
             ),

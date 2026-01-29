@@ -93,7 +93,7 @@ class _ShippingProductScreenState extends State<ShippingProductScreen>
         labelPadding: EdgeInsets.only(left: 3.w, right: 3.w, top: 0.5.h),
         indicatorPadding: EdgeInsets.symmetric(horizontal: -2.w),
         tabs: provider.shippingProductList
-            .map((e) => Tab(child: Text(e.category ?? '')))
+            .map((e) => Tab(child: SelectableText(e.category ?? '')))
             .toList(),
       ),
     );
@@ -150,8 +150,8 @@ class _ShippingProductScreenState extends State<ShippingProductScreen>
                 headingTextStyle: AllListText().headingText(),
                 dividerThickness: 1,
                 columns: const [
-                  DataColumn(label: Text('Meal Name')),
-                  DataColumn(label: Text('Weight')),
+                  DataColumn(label: SelectableText('Meal Name')),
+                  DataColumn(label: SelectableText('Weight')),
                 ],
                 rows: [
                   for (final item in items) ...[
@@ -177,7 +177,7 @@ class _ShippingProductScreenState extends State<ShippingProductScreen>
                           ),
                           cells: [
                             DataCell(
-                              Text(
+                              SelectableText(
                                 f.flavourDetails?.finalProductName ??
                                     f.flavourName ??
                                     '',
@@ -185,7 +185,7 @@ class _ShippingProductScreenState extends State<ShippingProductScreen>
                               ),
                             ),
                             DataCell(
-                              Text(
+                              SelectableText(
                                 "${f.weightAllDays ?? ''} g",
                                 style: AllListText().subHeadingText(),
                               ),
@@ -213,9 +213,9 @@ class _ShippingProductScreenState extends State<ShippingProductScreen>
                               : Colors.transparent,
                         ),
                         cells: [
-                          DataCell(Text(item.name ?? '',
+                          DataCell(SelectableText(item.name ?? '',
                               style: AllListText().subHeadingText())),
-                          DataCell(Text(
+                          DataCell(SelectableText(
                               "${item.totalWeight ?? ''} ${item.unit ?? ''}",
                               style: AllListText().subHeadingText())),
                         ],

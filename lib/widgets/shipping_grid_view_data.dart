@@ -32,7 +32,7 @@ profileTile(String title, String subTitle) {
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
+        SelectableText(
           title,
           style: AllListText().otherText(),
         ),
@@ -53,18 +53,18 @@ Widget statusWidget(String status) {
     padding: EdgeInsets.symmetric(vertical: 0.5.h, horizontal: 3.w),
     child: Row(
       children: [
-        Text("Status : ", style: AllListText().otherText()),
-        Text(buildStatusText(statusText),
+        SelectableText("Status : ", style: AllListText().otherText()),
+        SelectableText(buildStatusText(statusText),
             style: AllListText().deliveryDateText(statusText)),
       ],
     ),
   );
 }
 
-Text isJainTest({Color? textColor}) {
+SelectableText isJainTest({Color? textColor}) {
   Color buttonTextColor = textColor ?? gSecondaryColor;
 
-  return Text(
+  return SelectableText(
     'JAIN CUSTOMER',
     style: TextStyle(
       fontFamily: fontMedium,
@@ -106,7 +106,7 @@ Container dispatch() {
           size: 2.h,
         ),
         SizedBox(width: 1.w),
-        Text(
+        SelectableText(
           "Approved",
           style: TextStyle(
             fontFamily: fontBook,
@@ -119,10 +119,10 @@ Container dispatch() {
   );
 }
 
-Text isPriorityText({Color? textColor}) {
+SelectableText isPriorityText({Color? textColor}) {
   Color buttonTextColor = textColor ?? gSecondaryColor;
 
-  return Text(
+  return SelectableText(
     'PRIORITY',
     style: TextStyle(
       fontFamily: fontMedium,

@@ -43,7 +43,7 @@ class _RequestLeaveDialogState extends State<RequestLeaveDialog> {
                       children: [
                         Expanded(
                           child: Center(
-                            child: Text(
+                            child: SelectableText(
                               'Request Leave',
                               style: TextStyle(
                                 fontFamily: fontBold,
@@ -131,7 +131,7 @@ class _RequestLeaveDialogState extends State<RequestLeaveDialog> {
                           onChanged: (val) =>
                               setState(() => widget.provider.leaveType = val!),
                         ),
-                        Text(
+                        SelectableText(
                           'Full Day',
                           style: TextStyle(
                             color: gBlackColor,
@@ -148,7 +148,7 @@ class _RequestLeaveDialogState extends State<RequestLeaveDialog> {
                           onChanged: (val) =>
                               setState(() => widget.provider.leaveType = val!),
                         ),
-                        Text(
+                        SelectableText(
                           'Half Day',
                           style: TextStyle(
                             color: gBlackColor,

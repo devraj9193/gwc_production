@@ -41,7 +41,7 @@ class _CustomOrderSummaryScreenState extends State<CustomOrderSummaryScreen> {
       builder: (_) {
         return AlertDialog(
           backgroundColor: gWhiteColor,
-          title: const Text("Select Date Range"),
+          title: const SelectableText("Select Date Range"),
           titleTextStyle: TextStyle(
             color: gHintTextColor,
             fontSize: fontSize16,
@@ -116,7 +116,7 @@ class _CustomOrderSummaryScreenState extends State<CustomOrderSummaryScreen> {
               : MainAxisAlignment.end,
           children: [
             filteredList.isNotEmpty
-                ? Text(
+                ? SelectableText(
                     "Total Orders : ${filteredList.length}",
                     style: TextStyle(
                       fontFamily: fontMedium,
@@ -143,7 +143,7 @@ class _CustomOrderSummaryScreenState extends State<CustomOrderSummaryScreen> {
                       size: 3.h,
                     ),
                     SizedBox(width: 0.5.w),
-                    Text(
+                    SelectableText(
                       (fromDate == null || toDate == null)
                           ? "Select Date Range"
                           : "${DateFormat('dd MMM').format(fromDate!)} → ${DateFormat('dd MMM').format(toDate!)}",
@@ -182,7 +182,7 @@ class _CustomOrderSummaryScreenState extends State<CustomOrderSummaryScreen> {
               /// No date selected
               : (fromDate == null || toDate == null)
                   ? Center(
-                      child: Text(
+                      child: SelectableText(
                         "Please select a date range",
                         style: TextStyle(
                           color: gHintTextColor,
@@ -195,7 +195,7 @@ class _CustomOrderSummaryScreenState extends State<CustomOrderSummaryScreen> {
                   /// No data found
                   : filteredList.isEmpty
                       ? Center(
-                          child: Text(
+                          child: SelectableText(
                             "No Orders found in selected date range",
                             style: TextStyle(
                               color: gHintTextColor,
@@ -220,7 +220,7 @@ class _CustomOrderSummaryScreenState extends State<CustomOrderSummaryScreen> {
                                 // Padding(
                                 //   padding: EdgeInsets.symmetric(
                                 //       horizontal: 2.w, vertical: 1.h),
-                                //   child: Text(
+                                //   child: SelectableText(
                                 //     "Total Orders : ${filteredList.length}",
                                 //     style: TextStyle(
                                 //       fontFamily: fontMedium,

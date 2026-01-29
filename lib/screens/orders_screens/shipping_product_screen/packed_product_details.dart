@@ -151,9 +151,9 @@ class _PackedProductDetailsState extends State<PackedProductDetails>
               },
               tabs: [
                 ...provider.shippingProductList.map((e) {
-                  return Tab(child: Text(e.category ?? ''));
+                  return Tab(child: SelectableText(e.category ?? ''));
                 }).toList(),
-                const Tab(child: Text('Miscellaneous')),
+                const Tab(child: SelectableText('Miscellaneous')),
               ],
             ),
           ),
@@ -223,8 +223,8 @@ class _PackedProductDetailsState extends State<PackedProductDetails>
                 headingTextStyle: AllListText().headingText(),
                 dividerThickness: 1,
                 columns: const [
-                  DataColumn(label: Text('Meal Name')),
-                  DataColumn(label: Text('Weight')),
+                  DataColumn(label: SelectableText('Meal Name')),
+                  DataColumn(label: SelectableText('Weight')),
                 ],
                 rows: [
                   for (final item in items) ...[
@@ -250,7 +250,7 @@ class _PackedProductDetailsState extends State<PackedProductDetails>
                           ),
                           cells: [
                             DataCell(
-                              Text(
+                              SelectableText(
                                 f.flavourDetails?.finalProductName ??
                                     f.flavourName ??
                                     '',
@@ -258,7 +258,7 @@ class _PackedProductDetailsState extends State<PackedProductDetails>
                               ),
                             ),
                             DataCell(
-                              Text(
+                              SelectableText(
                                 "${f.weightAllDays ?? ''} g",
                                 style: AllListText().subHeadingText(),
                               ),
@@ -286,9 +286,9 @@ class _PackedProductDetailsState extends State<PackedProductDetails>
                               : Colors.transparent,
                         ),
                         cells: [
-                          DataCell(Text(item.name ?? '',
+                          DataCell(SelectableText(item.name ?? '',
                               style: AllListText().subHeadingText())),
-                          DataCell(Text(
+                          DataCell(SelectableText(
                               "${item.totalWeight ?? ''} ${item.unit ?? ''}",
                               style: AllListText().subHeadingText())),
                         ],
@@ -511,19 +511,19 @@ class _PackedProductDetailsState extends State<PackedProductDetails>
                 columns: const <DataColumn>[
                   DataColumn(
                     label: Expanded(
-                      child: Center(child: Text('Miscellaneous', textAlign: TextAlign.center)),
+                      child: Center(child: SelectableText('Miscellaneous', textAlign: TextAlign.center)),
                     ),
                   ),
                   DataColumn(
                     label: Expanded(
-                      child: Center(child: Text('QA Check', textAlign: TextAlign.center)),
+                      child: Center(child: SelectableText('QA Check', textAlign: TextAlign.center)),
                     ),
                   ),
                 ],
                 rows: miscellaneousItems.map((item) {
                   return DataRow(
                     cells: [
-                      DataCell(Text(item['name'] as String? ?? '')),
+                      DataCell(SelectableText(item['name'] as String? ?? '')),
                       DataCell(
                         Row(
                           children: [

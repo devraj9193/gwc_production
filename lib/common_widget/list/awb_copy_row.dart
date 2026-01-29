@@ -20,7 +20,7 @@ class AwbCopyRow extends StatelessWidget {
 
     return Row(
       children: [
-        Text(
+        SelectableText(
           awb!,
           style: AllListText().subHeadingText(),
         ),

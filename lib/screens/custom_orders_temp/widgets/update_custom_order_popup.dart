@@ -75,7 +75,7 @@ class _UpdateCustomOrderPopupState extends State<UpdateCustomOrderPopup> {
                       children: [
                         Expanded(
                           child: Center(
-                            child: Text(
+                            child: SelectableText(
                               widget.data.name ?? '',
                               style: TextStyle(
                                 fontFamily: fontBold,
@@ -185,7 +185,7 @@ class _UpdateCustomOrderPopupState extends State<UpdateCustomOrderPopup> {
                                   color: gSecondaryColor,
                                   borderRadius: BorderRadius.circular(10),
                                 ),
-                                child: Text(
+                                child: SelectableText(
                                   'Submit',
                                   style: LoginScreen().buttonText(gWhiteColor),
                                 ),

@@ -30,7 +30,7 @@ class _FixedColumnWidgetState extends State<FixedColumnWidget> {
       dataRowMaxHeight: 12.h,
       columns: [
         DataColumn(
-          label: Text(widget.title,
+          label: SelectableText(widget.title,
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontFamily: fontMedium,

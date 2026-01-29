@@ -84,7 +84,7 @@ SnackbarController buildSnackBar(String title, String subTitle) {
   return Get.snackbar(
     title,
     subTitle,
-    titleText: Text(
+    titleText: SelectableText(
       title,
       style: TextStyle(
         fontFamily: "PoppinsSemiBold",
@@ -329,7 +329,7 @@ showSnackBar(BuildContext context, String message, Color color,
       backgroundColor: color,
       margin: EdgeInsets.symmetric(horizontal: 2.w, vertical: 1.h),
       padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 2.h),
-      content: Text(
+      content: SelectableText(
         message,
         style: TextStyle(
           fontFamily: fontMedium,
@@ -350,7 +350,7 @@ fixedSnackBar(
       backgroundColor: (isError == null || isError == false)
           ? gPrimaryColor
           : Colors.redAccent,
-      content: Text(
+      content: SelectableText(
         message,
         style: TextStyle(
           fontFamily: "GothamMedium",

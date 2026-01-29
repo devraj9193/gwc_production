@@ -163,7 +163,7 @@ class _OrderStatusScreenState extends State<OrderStatusScreen> {
       return buildCircularIndicator();
     } else if (provider.order == null) {
       return Center(
-        child: Text(
+        child: SelectableText(
           "No Data",
           style: TextStyle(fontFamily: fontMedium, fontSize: 16.dp, color: gBlackColor),
         ),
@@ -174,10 +174,10 @@ class _OrderStatusScreenState extends State<OrderStatusScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text("Order Status: ${provider.order?.orderStatus ?? '-'}",
+            SelectableText("Order Status: ${provider.order?.orderStatus ?? '-'}",
                 style: TextStyle(fontSize: 18.dp, fontFamily: fontBold, color: gBlackColor)),
             SizedBox(height: 1.h),
-            Text("Order ID: ${provider.order?.orderId ?? '-'}",
+            SelectableText("Order ID: ${provider.order?.orderId ?? '-'}",
                 style: TextStyle(fontSize: 14.dp, color: gTextColor)),
             // Add more fields from provider.order as needed
           ],

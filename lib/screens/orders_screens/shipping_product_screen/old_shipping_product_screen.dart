@@ -112,7 +112,7 @@ class _OldShippingProductScreenState extends State<OldShippingProductScreen>
         labelPadding: EdgeInsets.only(left: 3.w, right: 3.w, top: 0.5.h),
         indicatorPadding: EdgeInsets.symmetric(horizontal: -2.w),
         tabs: provider.shippingProductList
-            .map((e) => Tab(child: Text(e.category ?? '')))
+            .map((e) => Tab(child: SelectableText(e.category ?? '')))
             .toList(),
       ),
     );
@@ -137,8 +137,8 @@ class _OldShippingProductScreenState extends State<OldShippingProductScreen>
             showCheckboxColumn: false,
             headingTextStyle: AllListText().headingText(),
             columns: const [
-              DataColumn(label: Text('Meal Name')),
-              DataColumn(label: Text('Weight')),
+              DataColumn(label: SelectableText('Meal Name')),
+              DataColumn(label: SelectableText('Weight')),
             ],
             rows: items.map((item) {
               final isSelected = selectedItems.contains(item);
@@ -156,8 +156,8 @@ class _OldShippingProductScreenState extends State<OldShippingProductScreen>
                 ),
                 cells: [
                   DataCell(
-                      Text(item.name ?? '', style: AllListText().otherText())),
-                  DataCell(Text("${item.totalWeight} ${item.unit}",
+                      SelectableText(item.name ?? '', style: AllListText().otherText())),
+                  DataCell(SelectableText("${item.totalWeight} ${item.unit}",
                       style: AllListText().otherText())),
                 ],
               );

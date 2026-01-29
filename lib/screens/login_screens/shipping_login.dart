@@ -80,8 +80,8 @@ class _ShippingLoginState extends State<ShippingLogin> {
           children: [
             Image.asset("assets/images/Gut wellness logo.png", height: 10.h),
             SizedBox(height: 2.h),
-            Text("WELCOME TO", style: LoginScreen().welcomeText()),
-            Text("Shipping App", style: LoginScreen().doctorAppText()),
+            SelectableText("WELCOME TO", style: LoginScreen().welcomeText()),
+            SelectableText("Shipping App", style: LoginScreen().doctorAppText()),
             SizedBox(height: 4.h),
             buildTextFieldHeading("Email"),
             CustomTextField(
@@ -172,7 +172,7 @@ class _ShippingLoginState extends State<ShippingLogin> {
   Widget buildTextFieldHeading(String title) {
     return Padding(
       padding: EdgeInsets.only(left: 0.w, bottom: 1.5.h),
-      child: Text(
+      child: SelectableText(
         title,
         style: TextStyle(
           fontFamily: fontMedium,

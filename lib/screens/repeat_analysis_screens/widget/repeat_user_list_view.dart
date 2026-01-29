@@ -234,7 +234,7 @@ class _RepeatUserListViewState extends State<RepeatUserListView> {
               : BorderSide.none,
         ),
       ),
-      child: Text(
+      child: SelectableText(
         text,
         style: TextStyle(
           fontFamily: fontMedium,
@@ -274,10 +274,9 @@ class _RepeatUserListViewState extends State<RepeatUserListView> {
       ),
       child: Align(
         alignment: Alignment.centerLeft,
-        child: Text(
+        child: SelectableText(
           data.name ?? '-',
           maxLines: 1,
-          overflow: TextOverflow.ellipsis,
           style: TextStyle(
             fontSize: fontSize12,
             fontFamily: fontMedium,
@@ -301,7 +300,7 @@ class _RepeatUserListViewState extends State<RepeatUserListView> {
       children: [
         _cell(
           place,
-          Text(
+          SelectableText(
             "${data.city ?? '-'}, ${data.state ?? '-'}",
             style: TextStyle(
               fontSize: fontSize10,
@@ -363,7 +362,7 @@ class _RepeatUserListViewState extends State<RepeatUserListView> {
               color: kNumberCircleRed,
               borderRadius: BorderRadius.circular(20),
             ),
-            child: Text(
+            child: SelectableText(
               repeatCount.toString(),
               style: TextStyle(
                 fontSize: fontSize10,
@@ -616,7 +615,7 @@ class _RepeatUserListViewState extends State<RepeatUserListView> {
   //                     children: [
   //                       Row(
   //                         children: [
-  //                           Text(
+  //                           SelectableText(
   //                             "${data.name}",
   //                             style: AllListText().headingText(),
   //                           ),

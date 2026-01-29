@@ -180,17 +180,16 @@ class _PreviousOrdersList extends StatelessWidget {
                 padding: EdgeInsets.symmetric(vertical: 1.h, horizontal: 1.w),
                 child: Column(
                   children: [
-                    Text(
+                    SelectableText(
                       e.value.toString(),
                       style: TextStyle(
                         fontFamily: fontMedium,
                         fontSize: fontSize12,
                       ),
                     ),
-                    Text(
+                    SelectableText(
                       e.key,
                       maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontFamily: fontBook,
@@ -209,7 +208,7 @@ class _PreviousOrdersList extends StatelessWidget {
 
   Widget _emptyView() {
     return Center(
-      child: Text(
+      child: SelectableText(
         'No orders found',
         style: TextStyle(
           fontFamily: fontBook,
@@ -293,7 +292,7 @@ Widget _baseCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
+          SelectableText(
             itemName ?? '-',
             style: AllListText().subHeadingText(
               clr: gSecondaryColor,
@@ -321,7 +320,7 @@ Widget _baseCard(
 Widget _keyValueRow(String label, String value) {
   return Row(
     children: [
-      Text("$label: ", style: AllListText().otherText()),
+      SelectableText("$label: ", style: AllListText().otherText()),
       Text(value, style: AllListText().subHeadingText()),
     ],
   );
@@ -330,8 +329,8 @@ Widget _keyValueRow(String label, String value) {
 Widget _awbRow(BuildContext context, String awb) {
   return Row(
     children: [
-      Text("Awb Number: ", style: AllListText().otherText()),
-      Text(awb, style: AllListText().subHeadingText()),
+      SelectableText("Awb Number: ", style: AllListText().otherText()),
+      SelectableText(awb, style: AllListText().subHeadingText()),
       SizedBox(width: 0.5.w),
       GestureDetector(
         onTap: () {

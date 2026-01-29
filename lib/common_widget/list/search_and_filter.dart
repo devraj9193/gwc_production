@@ -77,12 +77,12 @@ class SearchFilterBar<T> extends StatelessWidget {
     );
   }
 
-  Widget _courierText() => Text(
+  Widget _courierText() => SelectableText(
         provider.selectedCourier,
         style: _textStyle(),
       );
 
-  Widget _dateText() => Text(
+  Widget _dateText() => SelectableText(
         provider.selectedDate == null
             ? ''
             : DateFormat('dd MMM yyyy').format(provider.selectedDate!),

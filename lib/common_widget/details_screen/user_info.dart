@@ -83,16 +83,16 @@ class CommonProfileTileWidget extends StatelessWidget {
             if (orders?.courierName != null && orders?.courierName != "null")
               Row(
                 children: [
-                  Text("Courier Name : ", style: AllListText().otherText()),
-                  Text(orders?.courierName ?? '', style: AllListText().subHeadingText()),
+                  SelectableText("Courier Name : ", style: AllListText().otherText()),
+                  SelectableText(orders?.courierName ?? '', style: AllListText().subHeadingText()),
                 ],
               ),
             SizedBox(height: 1.h),
             Row(
               children: [
-                Text("Pickup Scheduled On : ",
+                SelectableText("Pickup Scheduled On : ",
                     style: AllListText().otherText()),
-                Text(
+                SelectableText(
                   (orders?.pickupScheduledDate == null ||
                       orders?.pickupScheduledDate == "null")
                       ? "Courier not assigned"
@@ -114,7 +114,7 @@ class CommonProfileTileWidget extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(title ?? '', style: AllListText().otherText()),
+        SelectableText(title ?? '', style: AllListText().otherText()),
         Expanded(
           child: HtmlWidget(
             subTitle ?? '',
@@ -129,8 +129,8 @@ class CommonProfileTileWidget extends StatelessWidget {
     final value = _statusText(status ?? '');
     return Row(
       children: [
-        Text("Status : ", style: AllListText().otherText()),
-        Text(value, style: AllListText().deliveryDateText(value)),
+        SelectableText("Status : ", style: AllListText().otherText()),
+        SelectableText(value, style: AllListText().deliveryDateText(value)),
       ],
     );
   }
@@ -167,7 +167,7 @@ class CommonProfileTileWidget extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text("Address : ", style: AllListText().otherText()),
+        SelectableText("Address : ", style: AllListText().otherText()),
         Expanded(
           child: HtmlWidget(
             fullAddress,
@@ -207,7 +207,7 @@ class CommonProfileTileWidget extends StatelessWidget {
     }
   }
 
-  Widget _badgeText(String text) => Text(
+  Widget _badgeText(String text) => SelectableText(
         text,
         style: TextStyle(
           fontFamily: fontMedium,
@@ -238,7 +238,7 @@ class CommonProfileTileWidget extends StatelessWidget {
           children: [
             Icon(Icons.check_circle, color: gPrimaryColor, size: 2.h),
             SizedBox(width: 1.w),
-            Text(
+            SelectableText(
               "Approved",
               style: TextStyle(
                 fontFamily: fontBook,

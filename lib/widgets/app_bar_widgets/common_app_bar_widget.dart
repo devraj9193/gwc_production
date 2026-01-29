@@ -88,10 +88,9 @@ class CommonAppBarWidget extends StatelessWidget
                 // if (showBack) SizedBox(width: 1.w),
                 if (showTitleText && title != null)
                   Expanded(
-                    child: Text(
+                    child: SelectableText(
                       title!,
                       maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: gBlackColor,
                         fontSize: titleFontSize ?? fontSize18,

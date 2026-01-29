@@ -41,7 +41,7 @@ class InitialCircleAvatar extends StatelessWidget {
           color: borderColor.withAlpha(128), // 0.5 opacity
         ),
       ),
-      child: Text(
+      child: SelectableText(
         initials,
         style: TextStyle(
           fontSize: (size / 3).h,

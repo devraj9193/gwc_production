@@ -118,8 +118,8 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                           vertical: 0.5.h, horizontal: 3.w),
                       child: Row(
                         children: [
-                          Text("Status : ", style: AllListText().otherText()),
-                          Text(
+                          SelectableText("Status : ", style: AllListText().otherText()),
+                          SelectableText(
                             item.additionalOrderDetails == null
                                 ? "Pending"
                                 : item.additionalOrderDetails?.status ?? '',
@@ -232,7 +232,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                     ),
                     SizedBox(width: 2.w),
                     Expanded(
-                      child: Text(
+                      child: SelectableText(
                         itemGrid["title"],
                         style: TextStyle(
                           fontFamily: "GothamMedium",

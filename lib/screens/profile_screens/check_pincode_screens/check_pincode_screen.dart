@@ -162,7 +162,7 @@ class _CheckPinCodeScreenState extends State<CheckPinCodeScreen> {
       return buildCircularIndicator();
     } else if (provider.response == null) {
       return Center(
-        child: Text(
+        child: SelectableText(
           "No Data",
           style: TextStyle(
               fontFamily: fontMedium, fontSize: 16.dp, color: gBlackColor),
@@ -192,7 +192,7 @@ class _CheckPinCodeScreenState extends State<CheckPinCodeScreen> {
 
     return Row(
       children: [
-        Text(
+        SelectableText(
           "$label : ",
           style: TextStyle(
             height: 1.3,
@@ -201,7 +201,7 @@ class _CheckPinCodeScreenState extends State<CheckPinCodeScreen> {
             fontSize: resolvedSize,
           ),
         ),
-        Text(
+        SelectableText(
           value,
           style: TextStyle(
             height: 1.3,

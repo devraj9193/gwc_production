@@ -69,7 +69,7 @@ class _WelcomeLetterScreenState extends State<WelcomeLetterScreen> {
                     },
                 showChild: true,
                 showLogo: false,
-                child: Text(
+                child: SelectableText(
                   "Welcome Letter",
                   style: TextStyle(
                     color: gBlackColor,
@@ -296,7 +296,7 @@ class _WelcomeLetterScreenState extends State<WelcomeLetterScreen> {
                         color: gMainColor,
                       ),
                       SizedBox(width: 2.w),
-                      Text(
+                      SelectableText(
                         'Print Label',
                         style: TextStyle(
                           fontFamily: "GothamMedium",

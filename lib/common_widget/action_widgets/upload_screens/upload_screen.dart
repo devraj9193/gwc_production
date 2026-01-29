@@ -64,7 +64,7 @@ class _UploadScreenState extends State<UploadScreen> {
     },
         showChild: true,
         showLogo: false,
-        child: Text(
+        child: SelectableText(
           "Upload File",
           style: TextStyle(
             fontFamily: fontMedium,
@@ -100,7 +100,7 @@ class _UploadScreenState extends State<UploadScreen> {
                                   Padding(
                                     padding: EdgeInsets.only(top: 1.h,bottom: 4.h),
                                     child: Align(alignment: Alignment.topLeft,
-                                      child: Text("Previously Uploaded:",
+                                      child: SelectableText("Previously Uploaded:",
                                           style: ProfileScreenText().headingText()),
                                     ),
                                   ),
@@ -218,7 +218,7 @@ class _UploadScreenState extends State<UploadScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text("Previously Uploaded:",
+          SelectableText("Previously Uploaded:",
               style: ProfileScreenText().headingText()),
           Expanded(
             child: uploadSectionWidget(provider,isMobile)
@@ -277,7 +277,7 @@ class _UploadScreenState extends State<UploadScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
+        SelectableText(
           title,
           style: ProfileScreenText().subHeadingText(),
         ),
@@ -332,7 +332,7 @@ class _UploadScreenState extends State<UploadScreen> {
                           width: 3.0,
                         ),
                       )),
-                      child: Text(
+                      child: SelectableText(
                         'Choose Profile Pic',
                         style: TextStyle(
                           color: gTextColor,
@@ -359,7 +359,7 @@ class _UploadScreenState extends State<UploadScreen> {
                                   Icons.camera_enhance_outlined,
                                   color: gMainColor,
                                 ),
-                                Text(
+                                SelectableText(
                                   'Camera',
                                   style: TextStyle(
                                     color: gTextColor,
@@ -394,7 +394,7 @@ class _UploadScreenState extends State<UploadScreen> {
                                   Icons.photo_library,
                                   color: gMainColor,
                                 ),
-                                Text(
+                                SelectableText(
                                   'Gallery',
                                   style: TextStyle(
                                     color: gTextColor,

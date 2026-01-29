@@ -221,7 +221,7 @@ class _RtoListState extends State<RtoList> {
       children: [
         Row(
           children: [
-            Text(
+            SelectableText(
               data.patient?.user?.name ?? '',
               style: TextStyle(
                 fontSize: fontSize13,
