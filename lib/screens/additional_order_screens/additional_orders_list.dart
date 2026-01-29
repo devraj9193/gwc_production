@@ -126,7 +126,6 @@ class _AdditionalOrdersListState extends State<AdditionalOrdersList>
                           builder: (context, _) => PackedListItemsView(
                             item: provider.packed,
                             isPacked: true,
-                            isNotPending: true,
                             tapIndex: "1",
                           ),
                         ),
@@ -136,8 +135,7 @@ class _AdditionalOrdersListState extends State<AdditionalOrdersList>
                               SearchFilterProvider<AdditionalOrders>(),
                           builder: (context, _) => PackedListItemsView(
                             item: provider.dispatched,
-                            isPacked: true,
-                            isNotPending: true,
+                            isDispatched: true,
                             tapIndex: "2",
                           ),
                         ),
@@ -147,8 +145,7 @@ class _AdditionalOrdersListState extends State<AdditionalOrdersList>
                               SearchFilterProvider<AdditionalOrders>(),
                           builder: (context, _) => PackedListItemsView(
                             item: provider.delivered,
-                            isPacked: true,
-                            isNotPending: true,
+                            isDeliveredAndCancelled: true,
                             tapIndex: "3",
                           ),
                         ),
@@ -158,8 +155,7 @@ class _AdditionalOrdersListState extends State<AdditionalOrdersList>
                               SearchFilterProvider<AdditionalOrders>(),
                           builder: (context, _) => PackedListItemsView(
                             item: provider.canceled,
-                            isPacked: true,
-                            isNotPending: true,
+                            isDeliveredAndCancelled: true,
                             tapIndex: "4",
                           ),
                         ),

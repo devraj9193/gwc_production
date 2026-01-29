@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_sizer/flutter_sizer.dart';
 import 'package:gwc_shipping_web/routes/app_router.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../common_widget/action_widgets/action_widget.dart';
@@ -14,6 +13,7 @@ import '../../utils/common_screen_widget.dart';
 import '../../utils/common_utils.dart';
 import '../../utils/constants.dart';
 import '../../utils/navigation_helper.dart';
+import '../../widgets/customers_list_widgets.dart';
 import '../../widgets/shipping_grid_view_data.dart';
 import '../../widgets/widgets.dart';
 import 'widgets/order_status.dart';
@@ -159,7 +159,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
               item.additionalOrderDetails?.status ?? ''),
           profileTile(
             "Pickup Schedule : ",
-            _formatPickup(item.additionalOrderDetails?.pickupScheduledDate),
+            formatPickup(item.additionalOrderDetails?.pickupScheduledDate),
           ),
         ],
 
@@ -254,11 +254,5 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
         ProductDetails(item: item),
       ],
     );
-  }
-
-  String _formatPickup(String? value) {
-    if (value == null || value == "null") return "-";
-    final date = DateTime.parse(value);
-    return DateFormat('dd MMM yyyy').format(date);
   }
 }

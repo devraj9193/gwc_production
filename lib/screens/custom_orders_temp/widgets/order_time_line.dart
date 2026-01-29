@@ -1,21 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_sizer/flutter_sizer.dart';
-import 'package:gwc_shipping_web/utils/constants.dart';
 import 'package:intl/intl.dart';
+
+import '../../../utils/constants.dart';
 
 class OrderTimeline extends StatelessWidget {
   final String? createdAt;
+  final String? shippingDeliveryDate;
   final String? approvedDate;
   final String? packedDate;
   final String? dispatchedDate;
 
-  /// true  → Pending list (Created + Approved only)
+  /// true  → Pending list (Created + Shipping + Approved)
   /// false → Full timeline
-  final bool? isPendingList;
+  final bool isPendingList;
 
   const OrderTimeline({
     super.key,
     required this.createdAt,
+    this.shippingDeliveryDate,
     required this.approvedDate,
     required this.packedDate,
     required this.dispatchedDate,
@@ -23,30 +26,58 @@ class OrderTimeline extends StatelessWidget {
   });
 
   // ──────────────────────────────────────────────
+  /// Parse API date WITHOUT timezone conversion
+  /// Supported formats:
+  /// 1) 2026-01-04T19:44:17.000000Z
+  /// 2) 22-Oct-2025 10:26 AM
+  /// 3) 31/01/2026
+  /// 4) 31/01/2026 18:30
   DateTime? _parseApiDate(String? value) {
-    if (value == null || value.trim().isEmpty) return null;
-
-    try {
-      if (value.contains('T')) {
-        return DateTime.parse(value).toLocal();
-      }
-      return DateFormat('yyyy-MM-dd HH:mm:ss').parse(value);
-    } catch (_) {
+    if (value == null || value.trim().isEmpty || value == "null") {
       return null;
     }
+
+    final v = value.trim();
+
+    // 🔹 ISO FORMAT
+    try {
+      return DateTime.parse(v);
+    } catch (_) {}
+
+    // 🔹 dd-MMM-yyyy hh:mm a
+    try {
+      return DateFormat('dd-MMM-yyyy hh:mm a').parse(v);
+    } catch (_) {}
+
+    // 🔹 dd/MM/yyyy
+    try {
+      return DateFormat('dd/MM/yyyy').parse(v);
+    } catch (_) {}
+
+    // 🔹 dd/MM/yyyy HH:mm
+    try {
+      return DateFormat('dd/MM/yyyy HH:mm').parse(v);
+    } catch (_) {}
+
+    return null;
   }
 
+  // ──────────────────────────────────────────────
   String _formatDate(String? value) {
     final date = _parseApiDate(value);
-    if (date == null) return 'Pending';
+    if (date == null) return 'PENDING';
 
-    return DateFormat('dd MMM yyyy, hh:mm a')
-        .format(date)
-        .toUpperCase();
+    // If only date is sent → show date only
+    if (value!.contains('/') && !value.contains(':')) {
+      return DateFormat('dd MMM yyyy').format(date);
+    }
+
+    return DateFormat('dd MMM yyyy, hh:mm a').format(date);
   }
 
-  bool _isActive(String? value) =>
-      value != null && value != "null" && value.trim().isNotEmpty;
+  bool _isActive(String? value) {
+    return value != null && value.trim().isNotEmpty && value != "null";
+  }
 
   // ──────────────────────────────────────────────
   @override
@@ -59,9 +90,7 @@ class OrderTimeline extends StatelessWidget {
     }) {
       if (_isActive(date)) {
         if (timelineWidgets.isNotEmpty) {
-          timelineWidgets.add(
-            _line(active: true),
-          );
+          timelineWidgets.add(_line(active: true));
         }
         timelineWidgets.add(
           _timelineItem(icon: icon, date: date),
@@ -69,10 +98,15 @@ class OrderTimeline extends StatelessWidget {
       }
     }
 
-    // Always check in order
+    // 🔥 ORDER MATTERS
     addStep(
       icon: Icons.fiber_manual_record,
       date: createdAt,
+    );
+
+    addStep(
+      icon: Icons.local_shipping,
+      date: shippingDeliveryDate,
     );
 
     addStep(
@@ -80,7 +114,7 @@ class OrderTimeline extends StatelessWidget {
       date: approvedDate,
     );
 
-    if (!isPendingList!) {
+    if (!isPendingList) {
       addStep(
         icon: Icons.inventory_2_outlined,
         date: packedDate,
@@ -108,14 +142,15 @@ class OrderTimeline extends StatelessWidget {
     final Color iconColor =
     active ? gPrimaryColor : newLightGreyColor;
 
-    return Row(crossAxisAlignment: CrossAxisAlignment.start,
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Icon(
           icon,
           size: 2.h,
           color: iconColor,
         ),
-        SizedBox(width: 0.2.w),
+        SizedBox(width: 0.3.w),
         Text(
           _formatDate(date),
           style: TextStyle(

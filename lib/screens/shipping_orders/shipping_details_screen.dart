@@ -100,7 +100,7 @@ class _ShippingDetailsScreenState extends State<ShippingDetailsScreen> {
                           userName: widget.userName,
                           address: widget.address,
                           addressNo: widget.addressNo,
-                          label: widget.label,
+                          orderId: widget.label?.first.orderId,
                           userId: widget.userId,
                         ),
                       ));

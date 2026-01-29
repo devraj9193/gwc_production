@@ -1,14 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_sizer/flutter_sizer.dart';
 import 'package:provider/provider.dart';
+import '../../../common_widget/list/awb_copy_row.dart';
 import '../../../common_widget/list/group_divider.dart';
 import '../../../common_widget/list/group_title_row.dart';
 import '../../../common_widget/list/search_and_filter.dart';
 import '../../../controller/providers/additional_orders_provider.dart';
 import '../../../controller/providers/search_filter_provider.dart';
 import '../../../controller/model/additional_order_models/get_additional_order_model.dart';
-import '../../../utils/app_config.dart';
 import '../../../utils/common_screen_widget.dart';
 import '../../../utils/constants.dart';
 import '../../../utils/navigation_helper.dart';
@@ -16,18 +15,18 @@ import '../../../utils/opacity_to_alpha.dart';
 import '../../../widgets/customers_list_widgets.dart';
 import '../../../widgets/location_labels_buttons.dart';
 import '../../../widgets/no_data.dart';
+import '../../custom_orders_temp/widgets/order_time_line.dart';
 
 class PackedListItemsView extends StatefulWidget {
   final String? tapIndex;
   final List<AdditionalOrders> item;
-  final bool isPacked, isNotPending, isDispatched, isDeliveredAndCancelled;
+  final bool isPacked,  isDispatched, isDeliveredAndCancelled;
 
   const PackedListItemsView({
     Key? key,
     required this.item,
     this.isPacked = false,
     this.isDispatched = false,
-    this.isNotPending = false,
     this.isDeliveredAndCancelled = false, this.tapIndex,
   }) : super(key: key);
 
@@ -187,37 +186,29 @@ class _PackedListItemsViewState extends State<PackedListItemsView> {
                     Text(data.name ?? "", style: AllListText().headingText()),
                     Text("${data.city ?? ''}, ${data.state ?? ''}.",
                         style: AllListText().subHeadingText()),
+                    AwbCopyRow(awb: order?.awbCode),
+                    SizedBox(height: 0.5.h),
                     if (widget.isDeliveredAndCancelled)
-                      buildInfoRow("Date : ", formatDateTime(data.updatedAt)),
-                    Row(
-                      children: [
-                        Text("Awb Number: ",
-                            style: AllListText().otherText()),
-                        Text(
-                          order?.awbCode ?? '',
-                          style: AllListText().subHeadingText(),
-                        ),
-                        SizedBox(width: 0.5.w),
-                        GestureDetector(
-                          onTap: () {
-                            Clipboard.setData(
-                                ClipboardData(text: order?.awbCode ?? ''));
-                            AppConfig()
-                                .showSnackbar(context, "AWB Number Copied");
-                          },
-                          child: Icon(
-                            Icons.copy_sharp,
-                            size: 2.h,
-                            color: gHintTextColor,
-                          ),
-                        ),
-                      ],
-                    ),
+                      OrderTimeline(
+                        createdAt: data.updatedAt,
+                        approvedDate: "",
+                        packedDate: "",
+                        dispatchedDate: "",
+                      ),
                     if (widget.isPacked)
-                      buildInfoRow("PickUp Scheduled : ",
-                          formatPickup(order?.pickupScheduledDate)),
+                      OrderTimeline(
+                      createdAt: "",
+                      approvedDate: "",
+                      packedDate: order?.pickupScheduledDate,
+                      dispatchedDate: "",
+                    ),
                     if (widget.isDispatched)
-                      buildInfoRow("Estimated Delivery : ", order?.etd ?? ''),
+                      OrderTimeline(
+                        createdAt: "",
+                        approvedDate: "",
+                        packedDate: "",
+                        dispatchedDate: order?.etd,
+                      ),
                     if (isSearch)
                       buildInfoRow(
                           "Courier Name : ", order?.courierName ?? ''),

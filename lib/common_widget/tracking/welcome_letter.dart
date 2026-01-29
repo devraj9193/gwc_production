@@ -87,18 +87,20 @@ class _WelcomeLetterScreenState extends State<WelcomeLetterScreen> {
               ),
               SizedBox(height: 1.h),
               Center(
-                child: ButtonWidget(
-                  text: "Print",
-                  onPressed: () async {
-                    await Printing.layoutPdf(
-                        onLayout: (format) => _generatePdf(titleText1,
-                            titleText2, titleText3, sign, point, name));
-                  },
-                  isLoading: false,
-                  // buttonWidth: MediaQuery.of(context).size.shortestSide < 600
-                  //     ? 15.w
-                  //     : 7.w,
-                  radius: 8,
+                child: IntrinsicWidth(
+                  child: ButtonWidget(
+                    text: "Print",
+                    onPressed: () async {
+                      await Printing.layoutPdf(
+                          onLayout: (format) => _generatePdf(titleText1,
+                              titleText2, titleText3, sign, point, name));
+                    },
+                    isLoading: false,
+                    // buttonWidth: MediaQuery.of(context).size.shortestSide < 600
+                    //     ? 15.w
+                    //     : 7.w,
+                    radius: 8,
+                  ),
                 ),
                 // GestureDetector(
                 //   onTap: () async {

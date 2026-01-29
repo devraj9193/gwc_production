@@ -32,7 +32,7 @@ class CommonCircleIconButton extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: padding ?? const EdgeInsets.all(4),
+        padding: padding ?? const EdgeInsets.all(5),
         decoration: BoxDecoration(
           color: backgroundColor ?? gWhiteColor,
           borderRadius: BorderRadius.circular(6),
@@ -46,7 +46,7 @@ class CommonCircleIconButton extends StatelessWidget {
         child: CommonTooltipWidget(
           message: tooltip,
           iconColor: iconColor ?? gSecondaryColor,
-          size: size ?? 2.5.h,
+          size: size ?? 2.8.h,
           isIcon: true,
           iconData: icon,
         ),

@@ -116,7 +116,7 @@ class GwcApi {
   static String getCustomOrdersTempApiUrl =
       "$baseUrl/api/getshippingData/getCustomOrderTemp";
 
-  static String getCustomOrdersTempDeliveredApiUrl =
+  static String getCustomOrdersRepeatUserApiUrl =
       "$baseUrl/api/getshippingData/getCustomOrderTempExcluded";
 
   static String getCustomPreviousOrderApiUrl =
@@ -124,6 +124,12 @@ class GwcApi {
 
   static String submitCustomOrdersTemp =
       "$baseUrl/api/shippingUpdateData/postCourierOrderTemp";
+
+  static String updateCustomOrdersTemp =
+      "$baseUrl/api/shippingUpdateData/updateCustomOrderTemp";
+
+  static String getRepeatAnalysisProductsApiUrl =
+      "$baseUrl/api/getshippingData/getCustomSpecificProductsRepeatData";
 
   static String getPOListApiUrl = "$baseUrl/api/getshippingData/getPOList";
 
@@ -190,4 +196,41 @@ class GwcApi {
       ),
     );
   }
+
+  OverlayEntry? _overlayEntry;
+
+  void showTopToast(BuildContext context, String message, {bool isError = false}) {
+    _overlayEntry?.remove();
+    _overlayEntry = null;
+
+    _overlayEntry = OverlayEntry(
+      builder: (context) => Positioned(
+        bottom: 40,
+        left: 20,
+        right: 20,
+        child: Material(
+          color: Colors.transparent,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            decoration: BoxDecoration(
+              color: isError ? gSecondaryColor : gPrimaryColor,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Text(
+              message,
+              style: const TextStyle(color: gWhiteColor, fontSize: 16),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    Overlay.of(context, rootOverlay: true).insert(_overlayEntry!);
+
+    Future.delayed(const Duration(seconds: 3)).then((_) {
+      _overlayEntry?.remove();
+      _overlayEntry = null;
+    });
+  }
+
 }

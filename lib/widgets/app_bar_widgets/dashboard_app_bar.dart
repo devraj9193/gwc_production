@@ -87,15 +87,11 @@ class DashboardAppBar extends StatelessWidget {
               ],
             ),
           ),
-          Container(
-            height: 2,
-            decoration: BoxDecoration(
-              color: gWhiteColor,
-              border: Border.all(
-                color: kLineColor.withAlpha(AlphaHelper.fromOpacity(0.2)),
-                width: 2,
-              ),
-            ),
+          const CommonDivider(
+            thickness: 1.8,
+            color: kLineColor,
+            opacity: 0.2,
+            verticalMargin: 0,
           ),
         ],
       ),

@@ -1,9 +1,11 @@
 import 'dart:developer';
 
 import 'package:flutter/material.dart';
+import 'package:gwc_shipping_web/routes/app_router.dart';
 import '../../common_widget/button/pack_response_dialog.dart';
 import '../../dashboard_screen.dart';
 import '../../screens/ship_rocket_order_list_screens/widget/weight_calculation_data.dart';
+import '../../utils/common_utils.dart';
 import '../../utils/gwc_apis.dart';
 import '../../utils/navigation_helper.dart';
 import '../../utils/network_service.dart';
@@ -12,13 +14,18 @@ import '../model/custom_orders_temp_models/previous_order_model.dart';
 import '../model/custom_orders_temp_models/submit_custom_order_temp_model.dart';
 import '../model/shiprocket_auth_model/service_ability_model.dart';
 
-enum LoadingType { getShippingOrder, getDeliveredList, getCourier }
+enum LoadingType {
+  getShippingOrder,
+  getPreviousOrder,
+  getCourier,
+  updateOrder,
+}
 
 class CustomOrderTempProviders extends ChangeNotifier {
   bool isShippingLoading = false;
-  bool isShippingDeliveredLoading = false;
   bool isCourierPacking = false;
-
+  bool isUpdateOrderPacking = false;
+  bool isPreviousOrderLoading = false;
   final weightController = TextEditingController();
   final lengthController = TextEditingController();
   final breadthController = TextEditingController();
@@ -69,47 +76,13 @@ class CustomOrderTempProviders extends ChangeNotifier {
     }
   }
 
-  // Future<void> fetchOrdersDeliveredList() async {
-  //   _setLoading(true, LoadingType.getDeliveredList);
-  //   try {
-  //     final data = await NetworkService.get(
-  //       GwcApi.getCustomOrdersTempDeliveredApiUrl,
-  //     );
-  //
-  //     final model = GetCustomOrdersTempModel.fromJson(data);
-  //
-  //     if (model.success == true) {
-  //       // ✅ Clear ONLY delivered related tabs
-  //       orderMap['delivered']!.clear();
-  //       orderMap['canceled']!.clear();
-  //
-  //       for (final order in model.data ?? []) {
-  //         final status = order.status?.toUpperCase() ?? '';
-  //
-  //         if (status == "DELIVERED") {
-  //           orderMap['delivered']!.add(order);
-  //         } else if (status == "CANCELLED") {
-  //           orderMap['canceled']!.add(order);
-  //         } else {
-  //           /// Dispatched tab
-  //           orderMap['dispatched']!.add(order);
-  //         }
-  //       }
-  //     }
-  //   } catch (e) {
-  //     debugPrint("fetchOrdersDeliveredList error: $e");
-  //   } finally {
-  //     _setLoading(false, LoadingType.getDeliveredList);
-  //   }
-  // }
-
   List<PreviousOrders> previousOrders = [];
 
   Future<void> fetchPreviousOrder({
     required BuildContext context,
     required String phone,
   }) async {
-    _setLoading(true, LoadingType.getDeliveredList);
+    _setLoading(true, LoadingType.getPreviousOrder);
 
     try {
       final body = {"phone": phone};
@@ -125,7 +98,7 @@ class CustomOrderTempProviders extends ChangeNotifier {
     } catch (e) {
       debugPrint("Error packing order: $e");
     } finally {
-      _setLoading(false, LoadingType.getDeliveredList);
+      _setLoading(false, LoadingType.getPreviousOrder);
     }
   }
 
@@ -335,13 +308,70 @@ class CustomOrderTempProviders extends ChangeNotifier {
     );
   }
 
+  Future<void> updateOrder(
+      BuildContext context,
+      String phone,
+      String awbNumber,
+      String courierId,
+      String tabIndex,
+      ) async {
+    _setLoading(true, LoadingType.updateOrder);
+
+    final body = {
+      "phone": phone,
+      "awb_number": awbNumber,
+      "courier_partner": courierId,
+    };
+
+    try {
+      final response =
+      await NetworkService.post(GwcApi.updateCustomOrdersTemp, body);
+      final model = SubmitCustomOrdersTempModel.fromJson(response);
+
+      if (model.success == true) {
+        final tabName = tabNameFromIndex(
+          index: tabIndex,
+          tabMap: customTabs,
+          defaultTab: 'orders',
+        );
+
+        // ✅ CLOSE POPUP FIRST
+        Navigator.of(context, rootNavigator: true).pop();
+
+        // ✅ THEN NAVIGATE
+        Future.microtask(() {
+          NavigationHelper.goReplace(context, "custom/$tabName");
+        });
+
+        GwcApi().showSnackBar(
+          context,
+          model.message ?? 'Success',
+          isError: false,
+        );
+      } else {
+        GwcApi().showSnackBar(
+          context,
+          model.message ?? 'Failed',
+          isError: true,
+        );
+      }
+    } catch (e, st) {
+      log('sendStatus error', error: e, stackTrace: st);
+      DialogHelper.showErrorDialog(context, "Error", e.toString());
+    } finally {
+      _setLoading(false, LoadingType.updateOrder);
+    }
+  }
+
   void _setLoading(bool value, LoadingType type) {
     if (type == LoadingType.getShippingOrder) {
       isShippingLoading = value;
-    } else if (type == LoadingType.getDeliveredList) {
-      isShippingDeliveredLoading = value;
+    } else if (type == LoadingType.getPreviousOrder) {
+      isPreviousOrderLoading = value;
     } else if (type == LoadingType.getCourier) {
       isCourierPacking = value;
+    } else if (type == LoadingType.updateOrder) {
+      isUpdateOrderPacking = value;
     }
     notifyListeners();
   }

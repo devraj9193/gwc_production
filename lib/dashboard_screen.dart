@@ -11,6 +11,7 @@ import 'package:provider/provider.dart';
 import 'package:sidebarx/sidebarx.dart';
 import 'controller/model/login_model/login_model.dart';
 import 'screens/custom_orders_temp/custom_orders_lists.dart';
+import 'screens/repeat_analysis_screens/repeat_analysis_screen.dart';
 import 'utils/constants.dart';
 import 'utils/gwc_apis.dart';
 import 'utils/shipping_member_storage.dart';
@@ -23,10 +24,11 @@ import 'notification_screen.dart';
 class DashboardScreen extends StatefulWidget {
   final int index;
   final int tapIndex;
+  final String? repeatProduct;
   const DashboardScreen({
     Key? key,
     required this.index,
-    required this.tapIndex,
+    required this.tapIndex, this.repeatProduct,
   }) : super(key: key);
 
   @override
@@ -70,9 +72,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
   final List<String> dashboardTitles = [
     'Shipping Orders',
     'Additional Orders',
-    // 'Custom Additional Orders',
-    // 'Ship Rocket Orders',
     'Custom Orders',
+    // 'Repeat Analysis',
     'Profile',
   ];
 
@@ -83,6 +84,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
       // CustomAdditionalOrdersList(tapIndex: widget.tapIndex),
       // ShipRocketOrderListScreen(tapIndex: widget.tapIndex),
       CustomOrdersLists(tapIndex: widget.tapIndex, userDetails: userDetails),
+      // RepeatAnalysisScreen(
+      //   userDetails: userDetails,
+      //   selectedProduct: widget.repeatProduct,
+      // ),
       ProfileScreen(userDetails: userDetails),
     ];
     return screens[index];
@@ -249,7 +254,7 @@ class ExampleSidebarX extends StatelessWidget {
       Icons.local_shipping_outlined,
       Icons.add_box_outlined,
       Icons.design_services_outlined,
-      // Icons.rocket_launch_outlined,
+      // Icons.repeat,
       // Icons.build_outlined,
       Icons.person_outline,
     ];
@@ -348,6 +353,7 @@ class ExampleSidebarX extends StatelessWidget {
               '/shipping/approved',
               '/additional/pending',
               '/custom/orders',
+              '/repeat',
               '/profile',
             ];
 

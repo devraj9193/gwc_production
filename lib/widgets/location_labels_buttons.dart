@@ -5,6 +5,9 @@ import 'package:flutter_sizer/flutter_sizer.dart';
 
 import '../../controller/providers/ship_rocket_orders_provider.dart';
 import '../common_widget/button/common_circle_icon_button.dart';
+import '../common_widget/button/pack_action_row.dart';
+import '../common_widget/button/pack_button_visibility.dart';
+import '../utils/gwc_apis.dart';
 
 class LocationLabelsButtons extends StatelessWidget {
   final String? orderId;
@@ -18,6 +21,7 @@ class LocationLabelsButtons extends StatelessWidget {
   final bool showAllLabels;
   final bool showTrackIcon;
   final bool showSingleLabel;
+  final VoidCallback? onPack;
 
   const LocationLabelsButtons({
     super.key,
@@ -32,6 +36,7 @@ class LocationLabelsButtons extends StatelessWidget {
     this.showSingleLabel = false,
     required this.tabIndex,
     required this.from,
+    this.onPack,
   });
 
   @override
@@ -124,7 +129,9 @@ class LocationLabelsButtons extends StatelessWidget {
                     );
                   },
           ),
-
+        PackActionsRow(
+          onPack: onPack,
+        ),
         if (showTrackIcon) SizedBox(width: 0.6.w),
 
         /// TRACK

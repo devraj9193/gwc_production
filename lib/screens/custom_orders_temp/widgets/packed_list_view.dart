@@ -3,21 +3,26 @@ import 'package:flutter/services.dart';
 import 'package:flutter_sizer/flutter_sizer.dart';
 import 'package:provider/provider.dart';
 
+import '../../../common_widget/list/group_divider.dart';
 import '../../../common_widget/list/group_title_row.dart';
 import '../../../common_widget/list/search_and_filter.dart';
 import '../../../controller/model/login_model/login_model.dart';
 import '../../../controller/model/custom_orders_temp_models/get_custom_orders_temp_model.dart';
+import '../../../controller/providers/custom_order_temp_providers.dart';
 import '../../../controller/providers/search_filter_provider.dart';
 import '../../../utils/app_config.dart';
 import '../../../utils/common_screen_widget.dart';
+import '../../../utils/common_utils.dart';
 import '../../../utils/constants.dart';
 import '../../../utils/opacity_to_alpha.dart';
 import '../../../utils/shipping_member_storage.dart';
+import '../../../widgets/common_dialog.dart';
 import '../../../widgets/common_divider.dart';
 import '../../../widgets/location_labels_buttons.dart';
 import '../../../widgets/no_data.dart';
 import 'order_time_line.dart';
 import 'previous_order_card.dart';
+import 'update_custom_order_popup.dart';
 
 class PackedListView extends StatefulWidget {
   final String tapIndex;
@@ -50,18 +55,41 @@ class _PackedListViewState extends State<PackedListView> {
     super.initState();
     for (var item in widget.item) {
       final courierName = (item.courierPartner ?? '').trim();
-      final key = courierName.isNotEmpty ? courierName : 'Unassigned';
+      final key = courierName.isEmpty || courierName == "null"
+          ? 'Unassigned'
+          : courierName;
       final status = getDropdownStatus(item.status);
       uniqueStatus.add(status);
       uniqueCouriers.add(key);
       groupedData.putIfAbsent(key, () => []).add(item);
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
-     final provider = Provider.of<SearchFilterProvider<CustomOrdersTempList>>(context,
-              listen: false);
-          provider.setCourierNames(uniqueCouriers);
-          provider.setStatusNames(uniqueStatus);
+      final provider = Provider.of<SearchFilterProvider<CustomOrdersTempList>>(
+          context,
+          listen: false);
+      provider.setCourierNames(uniqueCouriers);
+      provider.setStatusNames(uniqueStatus);
     });
+  }
+
+  Map<String, List<CustomOrdersTempList>> reorderUnassignedFirst(
+      Map<String, List<CustomOrdersTempList>> data,
+      ) {
+    final Map<String, List<CustomOrdersTempList>> ordered = {};
+
+    // 1️⃣ Unassigned first
+    if (data.containsKey('Unassigned')) {
+      ordered['Unassigned'] = data['Unassigned']!;
+    }
+
+    // 2️⃣ Rest of couriers
+    data.forEach((key, value) {
+      if (key != 'Unassigned') {
+        ordered[key] = value;
+      }
+    });
+
+    return ordered;
   }
 
   @override
@@ -76,7 +104,8 @@ class _PackedListViewState extends State<PackedListView> {
 
     groupedData.forEach((courier, list) {
       // courier filter
-      if (filteredCourier != "All Couriers" && courier != filteredCourier) return;
+      if (filteredCourier != "All Couriers" && courier != filteredCourier)
+        return;
 
       final filteredList = list.where((item) {
         if (filterStatus == "All Status") return true;
@@ -95,7 +124,7 @@ class _PackedListViewState extends State<PackedListView> {
       final nameMatch = (e.name ?? '').toLowerCase().contains(searchText);
 
       final phoneMatch =
-      isAdmin ? (e.phone ?? '').toLowerCase().contains(searchText) : false;
+          isAdmin ? (e.phone ?? '').toLowerCase().contains(searchText) : false;
 
       final statusMatch = filterStatus == "All Status"
           ? true
@@ -103,6 +132,8 @@ class _PackedListViewState extends State<PackedListView> {
 
       return (nameMatch || phoneMatch) && statusMatch;
     }).toList();
+
+    final orderedData = reorderUnassignedFirst(filteredData);
 
     return Column(
       children: [
@@ -122,7 +153,7 @@ class _PackedListViewState extends State<PackedListView> {
                           _buildMainView(searchResults[i], isSearch: true),
                     )
                   : ListView(
-                      children: filteredData.entries.map((entry) {
+                      children: orderedData.entries.map((entry) {
                         final ids = entry.value
                             .map((e) =>
                                 int.tryParse((e.shipmentId ?? "").trim()))
@@ -156,6 +187,8 @@ class _PackedListViewState extends State<PackedListView> {
                                   isLastInGroup: isLast);
                             }),
                             SizedBox(height: 1.5.h),
+                            const CustomGroupDivider(isLastInGroup: true),
+                            SizedBox(height: 1.h),
                           ],
                         );
                       }).toList(),
@@ -228,7 +261,7 @@ class _PackedListViewState extends State<PackedListView> {
                           ],
                         ),
                         Text(
-                          data.itemName ?? '-',
+                          ItemNameFormatter.format(data.itemName),
                           style: AllListText()
                               .subHeadingText(clr: gSecondaryColor),
                         ),
@@ -287,7 +320,6 @@ class _PackedListViewState extends State<PackedListView> {
                     ),
                   ),
                   LocationLabelsButtons(
-                    shipmentIds: [int.tryParse(data.shipmentId ?? '') ?? 0],
                     orderId: data.id.toString(),
                     courier: data.courierPartner,
                     showSingleLabel: false,
@@ -295,6 +327,36 @@ class _PackedListViewState extends State<PackedListView> {
                     from: 'custom',
                     tabIndex: widget.tapIndex.toString(),
                     awb: data.awbNumber,
+                    shipmentIds: const [],
+                    onPack: (data.courierPartner == null ||
+                            data.courierPartner == "" ||
+                            data.courierPartner == "null")
+                        ? () {
+                            showDialog(
+                              context: context,
+                              barrierDismissible: false,
+                              builder: (_) {
+                                return Consumer<CustomOrderTempProviders>(
+                                  builder: (context, provider, _) {
+                                    return UpdateCustomOrderPopup(
+                                      data: data,
+                                      isPacking: provider.isUpdateOrderPacking,
+                                      onSubmit: (awb, courier) {
+                                        provider.updateOrder(
+                                          context,
+                                          data.phone ?? '',
+                                          awb,
+                                          courier,
+                                          widget.tapIndex,
+                                        );
+                                      },
+                                    );
+                                  },
+                                );
+                              },
+                            );
+                          }
+                        : null,
                   ),
                 ],
               ),

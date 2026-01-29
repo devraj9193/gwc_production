@@ -11,7 +11,34 @@ String tabNameFromIndex({
   return tabMap.entries
       .firstWhere(
         (e) => e.value == idx,
-    orElse: () => MapEntry(defaultTab, 0),
-  )
+        orElse: () => MapEntry(defaultTab, 0),
+      )
       .key;
+}
+
+class ItemNameFormatter {
+  static String format(String? name) {
+    if (name == null || name.trim().isEmpty) return '-';
+
+    const Map<String, String> replacements = {
+      "Acid Healer Combo 1kg":
+          "500g Ash gourd Drink Mix + 500g Pomegranate Podi",
+      "Gas, Bloat & Indigestion Combo 480g":
+          "500g Cumin Podi Drink + 500g Kalonji Mix",
+      "Constipation Healer Combo 1kg":
+          "500g Dry Fruit blend + 500 g Flax seed podi",
+      "Gas, Bloat & Indigestion Combo 1Kg":
+          "500g Cumin Podi + 500g Kalonji Mix",
+    };
+
+    String result = name;
+
+    replacements.forEach((key, value) {
+      if (result.contains(key)) {
+        result = value;
+      }
+    });
+
+    return result;
+  }
 }

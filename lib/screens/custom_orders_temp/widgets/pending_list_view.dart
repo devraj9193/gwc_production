@@ -15,6 +15,7 @@ import '../../../controller/providers/custom_order_temp_providers.dart';
 import '../../../controller/providers/search_filter_provider.dart';
 import '../../../controller/model/custom_orders_temp_models/get_custom_orders_temp_model.dart';
 import '../../../utils/common_screen_widget.dart';
+import '../../../utils/common_utils.dart';
 import '../../../utils/constants.dart';
 import '../../../utils/gwc_apis.dart';
 import '../../../utils/shipping_member_storage.dart';
@@ -41,25 +42,6 @@ class PendingListView extends StatefulWidget {
 }
 
 class _PendingListViewState extends State<PendingListView> {
-  String formatItemName(String? name) {
-    if (name == null) return '-';
-
-    const replacements = {
-      "Acid Healer Combo 1kg":
-          "500g Ash gourd Drink Mix + 500g Pomegranate Podi",
-      "Gas, Bloat & Indigestion Combo 480g":
-          "500g Cumin Podi Drink + 500g Kalonji Mix",
-      "Constipation Healer Combo 1kg":
-          "500g Dry Fruit blend + 500 g Flax seed podi",
-    };
-
-    String result = name;
-    replacements.forEach((key, value) {
-      result = result.replaceFirst(key, value);
-    });
-
-    return result;
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -84,7 +66,7 @@ class _PendingListViewState extends State<PendingListView> {
       final matchesDate = searchProvider.selectedDate == null
           ? true
           : DateFormat('dd/MM/yyyy')
-                  .format(DateTime.parse(item.createdAt ?? '')) ==
+                  .format(DateTime.parse(item.approvedDate ?? '')) ==
               DateFormat('dd/MM/yyyy').format(searchProvider.selectedDate!);
 
       return matchesSearch && matchesDate;
@@ -116,17 +98,20 @@ class _PendingListViewState extends State<PendingListView> {
       final Map<String, List<CustomOrdersTempList>> grouped = {};
 
       for (var item in list) {
-        if (item.createdAt == null) continue;
+        // 🔴 PENDING APPROVAL GROUP
+        if (item.approvedDate == null || item.approvedDate == "null") {
+          grouped.putIfAbsent("PENDING_APPROVAL", () => []);
+          grouped["PENDING_APPROVAL"]!.add(item);
+          continue;
+        }
 
-        DateTime? date = DateTime.tryParse(item.createdAt!);
+        // ✅ APPROVED DATE GROUP
+        DateTime? date = DateTime.tryParse(item.approvedDate!);
         if (date == null) continue;
 
         String dateKey = DateFormat("dd MMM yyyy").format(date);
 
-        if (!grouped.containsKey(dateKey)) {
-          grouped[dateKey] = [];
-        }
-
+        grouped.putIfAbsent(dateKey, () => []);
         grouped[dateKey]!.add(item);
       }
 
@@ -139,7 +124,9 @@ class _PendingListViewState extends State<PendingListView> {
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       children: grouped.entries.map((entry) {
-        final date = entry.key;
+        final isPendingApproval = entry.key == "PENDING_APPROVAL";
+        final dateTitle =
+        isPendingApproval ? "Approval Pending" : entry.key;
         final items = entry.value;
         final count = items.length;
 
@@ -147,7 +134,7 @@ class _PendingListViewState extends State<PendingListView> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             DateCountSummaryRow(
-              date: date,
+              date: dateTitle,
               count: count,
               child: InkWell(
                 onTap: () {
@@ -157,7 +144,7 @@ class _PendingListViewState extends State<PendingListView> {
                   showItemSummariesPopup(
                     context,
                     itemCounts,
-                    date,
+                    dateTitle,
                     count.toString(),
                   );
                 },
@@ -264,7 +251,7 @@ class _PendingListViewState extends State<PendingListView> {
                           ],
                         ),
                         Text(
-                          formatItemName(data.itemName),
+                          ItemNameFormatter.format(data.itemName),
                           style: AllListText()
                               .subHeadingText(clr: gSecondaryColor),
                         ),

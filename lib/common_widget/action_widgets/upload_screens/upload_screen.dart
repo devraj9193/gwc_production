@@ -21,7 +21,7 @@ import 'widgets/selected_files_list.dart';
 
 class UploadScreen extends StatefulWidget {
   final String? userName;
-  final List<Orders>? label;
+  final String? orderId;
   final String? address;
   final String? addressNo;
   final String? userId;
@@ -31,7 +31,7 @@ class UploadScreen extends StatefulWidget {
   const UploadScreen({
     Key? key,
     this.userName,
-    this.label,
+    this.orderId,
     this.address,
     this.addressNo,
     this.userId,
@@ -184,7 +184,7 @@ class _UploadScreenState extends State<UploadScreen> {
                     context: context,
                     userId: widget.userId ?? '',
                     type: selectedStatus.toLowerCase(),
-                    orderId: widget.label?.first.orderId ?? '',
+                    orderId: widget.orderId ?? '',
                   );} else{
                    AppConfig().showSnackbar(context, "Select Options",isError: true);
                  }

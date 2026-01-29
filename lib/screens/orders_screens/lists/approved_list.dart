@@ -34,26 +34,56 @@ class ApprovedList extends StatefulWidget {
 }
 
 class _ApprovedListState extends State<ApprovedList> {
-  double rowHeight = 7.h;
+
+  DateTime? getToBePackedDate(PendingList item) {
+    final deliveryDateStr = item.patient?.shippingDeliveryDate;
+
+    if (deliveryDateStr == null || deliveryDateStr.isEmpty) return null;
+
+    try {
+      final deliveryDate =
+      DateFormat("dd/MM/yyyy").parse(deliveryDateStr);
+
+      final etd = int.tryParse(
+        item.patient?.estimatedDeliveryDays ?? '0',
+      ) ?? 0;
+
+      DateTime packedDate =
+      deliveryDate.subtract(Duration(days: etd));
+
+      /// 🔥 FIX: If Sunday → move to Saturday
+      if (packedDate.weekday == DateTime.sunday) {
+        packedDate = packedDate.subtract(const Duration(days: 1));
+      }
+
+      return packedDate;
+    } catch (_) {
+      return null;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     // final responsive = ResponsiveHelper(context);
 
     final searchProvider =
-        Provider.of<SearchFilterProvider<PendingList>>(context);
+    Provider.of<SearchFilterProvider<PendingList>>(context);
 
     List<PendingList> filteredList = widget.pendingList.where((item) {
-      final matchesSearch = item.patient?.user?.name
+      final matchesSearch =
+          item.patient?.user?.name
               ?.toLowerCase()
               .contains(searchProvider.searchText.toLowerCase()) ??
-          false;
+              false;
+
+      final packedDate = getToBePackedDate(item);
 
       final matchesDate = searchProvider.selectedDate == null
           ? true
-          : DateFormat('dd/MM/yyyy')
-                  .format(DateTime.parse("${item.patient?.updatedAt}")) ==
-              DateFormat('dd/MM/yyyy').format(searchProvider.selectedDate!);
+          : packedDate != null &&
+          DateFormat('dd/MM/yyyy').format(packedDate) ==
+              DateFormat('dd/MM/yyyy')
+                  .format(searchProvider.selectedDate!);
 
       return matchesSearch && matchesDate;
     }).toList();
@@ -148,21 +178,16 @@ class _ApprovedListState extends State<ApprovedList> {
   }
 
   Widget buildGroupedList(List<PendingList> list) {
-    Map<String, List<PendingList>> groupByDate(List<PendingList> list) {
+    Map<String, List<PendingList>> groupByPackedDate(
+        List<PendingList> list) {
       final Map<String, List<PendingList>> grouped = {};
 
       for (var item in list) {
-        final rawDate = item.patient?.shippingDeliveryDate;
-        if (rawDate == null || rawDate.isEmpty) continue;
+        final packedDate = getToBePackedDate(item);
+        if (packedDate == null) continue;
 
-        DateTime date;
-        try {
-          date = DateFormat("dd/MM/yyyy").parse(rawDate);
-        } catch (_) {
-          continue;
-        }
-
-        final dateKey = DateFormat("dd MMM yyyy").format(date);
+        final dateKey =
+        DateFormat("dd MMM yyyy").format(packedDate);
 
         grouped.putIfAbsent(dateKey, () => []).add(item);
       }
@@ -170,30 +195,38 @@ class _ApprovedListState extends State<ApprovedList> {
       return grouped;
     }
 
-    final grouped = groupByDate(list);
+    final grouped = groupByPackedDate(list);
+
+    final sortedEntries = grouped.entries.toList()
+      ..sort((a, b) {
+        final d1 = DateFormat("dd MMM yyyy").parse(a.key);
+        final d2 = DateFormat("dd MMM yyyy").parse(b.key);
+        return d1.compareTo(d2);
+      });
 
     return ListView(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
-      children: grouped.entries.map((entry) {
+      children: sortedEntries.map((entry) {
         final date = entry.key;
         final items = entry.value;
-        final count = items.length;
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             DateCountSummaryRow(
-              date: date,
-              count:count,
+              date: date, // 🔥 TO BE PACKED DATE
+              count: items.length,
             ),
             ListView.builder(
               itemCount: items.length,
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               itemBuilder: (context, index) {
-                final isLastItem = index == items.length - 1;
-                return buildMainView(items[index], isLastInGroup: isLastItem);
+                return buildMainView(
+                  items[index],
+                  isLastInGroup: index == items.length - 1,
+                );
               },
             ),
             const CustomGroupDivider(isLastInGroup: true),
@@ -238,7 +271,6 @@ class _ApprovedListState extends State<ApprovedList> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-
                     Row(
                       children: [
                         Text(
@@ -275,6 +307,7 @@ class _ApprovedListState extends State<ApprovedList> {
                     SizedBox(height: 0.4.h),
                     OrderTimeline(
                       createdAt: data.patient?.updatedAt,
+                      shippingDeliveryDate: data.patient?.shippingDeliveryDate,
                       approvedDate: "",
                       packedDate: "",
                       dispatchedDate: "",

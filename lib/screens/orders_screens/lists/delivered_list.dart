@@ -14,6 +14,7 @@ import '../../../utils/common_screen_widget.dart';
 import '../../../utils/constants.dart';
 import '../../../utils/navigation_helper.dart';
 import '../../../utils/opacity_to_alpha.dart';
+import '../../../widgets/custom_tag_icon.dart';
 import '../../../widgets/customers_list_widgets.dart';
 import '../../../widgets/location_labels_buttons.dart';
 import '../../../widgets/no_data.dart';
@@ -252,15 +253,30 @@ class _DeliveredListPageState extends State<DeliveredListPage> {
                         children: [
                           Text(data.user?.name ?? '',
                               style: AllListText().headingText()),
-                          if (patient['isManifestSubmitted'] == "1") ...[
-                            SizedBox(width: 1.w),
-                            Icon(Icons.check_circle,
-                                color: gPrimaryColor, size: 2.5.h),
-                          ],
-                          if (patient['isRepeat'] == "1") ...[
-                            SizedBox(width: 1.w),
-                            isRepeatIcon(),
-                          ],
+                          SizedBox(width: 0.5.w),
+                          if (patient['isJain'] == "1")
+                            const CustomerTagIcon(
+                              icon: Icons.eco_outlined,
+                              tooltip: "Jain Customer",
+                            ),
+                          if (patient['isJain'] == "1" && patient['userLabelId'] != "null")
+                            SizedBox(width: 0.5.w),
+                          if (patient['userLabelId'] != "null")
+                            const CustomerTagIcon(
+                              icon: Icons.priority_high,
+                              tooltip: "Priority",
+                            ),
+                          if (patient['isManifestSubmitted'] == "1")
+                            Padding(
+                              padding: EdgeInsets.only(left: 1.w),
+                              child:
+                              Icon(Icons.check_circle, color: gPrimaryColor, size: 2.5.h),
+                            ),
+                          if (patient['isRepeat'] == "1")
+                            const CustomerTagIcon(
+                              icon: Icons.repeat,
+                              tooltip: "Repeat Customer",
+                            ),
                         ],
                       ),
                       if (isSearch) buildInfoRow("", order?.courierName ?? ''),

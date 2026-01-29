@@ -62,7 +62,7 @@ class _MyProfileDetailsState extends State<MyProfileDetails> {
                 text: TextSpan(
                   children: [
                     TextSpan(
-                      text: 'V.13.3',
+                      text: 'V.14.2',
                       style: TextStyle(
                           fontFamily: fontBook,
                           color: gBlackColor,
@@ -157,3 +157,5 @@ class _MyProfileDetailsState extends State<MyProfileDetails> {
         color: gBlackColor.withAlpha(AlphaHelper.fromOpacity(0.1)),
       );
 }
+
+

@@ -120,11 +120,33 @@ final GoRouter appRouter = GoRouter(
       },
     ),
 
+    GoRoute(
+      path: '/repeat',
+      builder: (context, state) {
+        return const DashboardScreen(
+          index: 3,
+          tapIndex: 0,
+        );
+      },
+    ),
+
+    GoRoute(
+      path: '/repeat/:product',
+      builder: (context, state) {
+        final product = state.pathParameters['product'];
+
+        return DashboardScreen(
+          index: 3,
+          tapIndex: 0,
+          repeatProduct: product, // ✅ PASS DOWN
+        );
+      },
+    ),
 
     GoRoute(
       path: '/profile',
       builder: (context, state) {
-        return const DashboardScreen(index: 3, tapIndex: 0);
+        return const DashboardScreen(index: 4, tapIndex: 0);
       },
     ),
 
@@ -222,14 +244,12 @@ final GoRouter appRouter = GoRouter(
       path: '/upload_screen',
       builder: (context, state) {
         final qp = state.uri.queryParameters;
-        final extra = state.extra as Map<String, dynamic>?;
-
         return UploadScreen(
           userName: qp['userName'] ?? '',
           address: qp['address'] ?? '',
           addressNo: qp['addressNo'] ?? '',
           userId: qp['userId'] ?? '',
-          label: extra?['label'] as List<Orders>?,
+          orderId: qp['orderId'],
         );
       },
     ),

@@ -13,6 +13,7 @@ class SearchFilterBar<T> extends StatelessWidget {
   final bool isPending;
   final VoidCallback? isOnSummary;
   final Widget? child;
+  final Widget? itemNameFilter;
   final bool showStatusFilter;
 
   const SearchFilterBar({
@@ -20,7 +21,7 @@ class SearchFilterBar<T> extends StatelessWidget {
     required this.provider,
     this.isPending = false,
     this.showStatusFilter = false,
-    this.isOnSummary, this.child,
+    this.isOnSummary, this.child, this.itemNameFilter,
   });
 
   @override
@@ -107,6 +108,10 @@ class SearchFilterBar<T> extends StatelessWidget {
           ),
           SizedBox(width: 1.w),
         ],
+        if (itemNameFilter != null) ...[
+          itemNameFilter!,
+          SizedBox(width: 1.w),
+        ],
         CommonCircleIconButton(
           icon: Icons.date_range_outlined,
           tooltip: "Date Filter",
@@ -115,7 +120,7 @@ class SearchFilterBar<T> extends StatelessWidget {
               context: context,
               initialDate: DateTime.now(),
               firstDate: DateTime(2000),
-              lastDate: DateTime.now(),
+              lastDate: DateTime(2100),
             );
             if (date != null) provider.setSelectedDate(date);
           },

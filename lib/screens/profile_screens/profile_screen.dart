@@ -44,10 +44,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Widget profileCard(ResponsiveHelper responsive) {
-    final img = widget.userDetails?.profile;
-    final name = widget.userDetails?.name;
-    final phone = widget.userDetails?.phone;
-    final email = widget.userDetails?.email;
+    final img = widget.userDetails?.profile ?? '' ;
+    final name = widget.userDetails?.name ?? '';
+    final phone = widget.userDetails?.phone ?? '';
+    final email = widget.userDetails?.email ?? '';
     return Card(
       color: gWhiteColor,
       shadowColor: gHintTextColor.withAlpha(AlphaHelper.fromOpacity(0.5)),
@@ -69,9 +69,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
               decoration: const BoxDecoration(
                 shape: BoxShape.circle,
               ),
-              child: img!.isNotEmpty
+              child: img.isNotEmpty
                   ? ImageNetwork(
-                      image: img ?? '',
+                      image: img,
                       height: 60,
                       width: 60,
                       curve: Curves.easeIn,
@@ -91,11 +91,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(name ?? '', style: AllListText().headingText()),
+                  Text(name, style: AllListText().headingText()),
                   SizedBox(height: 0.5.h),
-                  Text(email ?? '', style: AllListText().subHeadingText()),
+                  Text(email, style: AllListText().subHeadingText()),
                   SizedBox(height: 0.5.h),
-                  Text(phone ?? '', style: AllListText().otherText()),
+                  Text(phone, style: AllListText().otherText()),
                 ],
               ),
             ),
@@ -174,16 +174,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ],
           ),
         ),
-        Container(
-          height: 2,
-          margin: EdgeInsets.symmetric(vertical: 2.h),
-          decoration: BoxDecoration(
-            color: gWhiteColor,
-            border: Border.all(
-              color: kLineColor.withAlpha(AlphaHelper.fromOpacity(0.2)),
-              width: 2,
-            ),
-          ),
+        const CommonDivider(
+          color: kLineColor,
+          verticalMargin: 2,
+          opacity: 0.5,
         ),
       ],
     );

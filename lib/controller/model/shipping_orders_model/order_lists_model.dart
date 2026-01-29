@@ -228,6 +228,7 @@ class Patient {
   String? address2;
   String? state;
   String? country;
+  String? estimatedDeliveryDays;
   String? shippingDeliveryDate;
   String? updatedAt;
   int? userId;
@@ -239,6 +240,7 @@ class Patient {
     this.address2,
     this.state,
     this.country,
+    this.estimatedDeliveryDays,
     this.shippingDeliveryDate,
     this.userId,
     this.updatedAt,
@@ -252,6 +254,7 @@ class Patient {
     state = json['state'].toString();
     country = json['country'].toString();
     userId = json['user_id'];
+    estimatedDeliveryDays = json['estimated_delivery_days'].toString();
     shippingDeliveryDate = json['shipping_delivery_date'].toString();
     updatedAt = json['updated_at'].toString();
     user = json['user'] != null ? User.fromJson(json['user']) : null;
@@ -264,6 +267,7 @@ class Patient {
     data['address2'] = address2;
     data['state'] = state;
     data['country'] = country;
+    data['estimated_delivery_days'] = estimatedDeliveryDays;
     data['shipping_delivery_date'] = shippingDeliveryDate;
     data['user_id'] = userId;
     data['updated_at'] = updatedAt;
