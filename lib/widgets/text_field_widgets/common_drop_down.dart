@@ -102,7 +102,7 @@ class CommonDropdown extends StatelessWidget {
         ),
 
 // ⭐ PERFECT CENTER HINT — HERE
-        hint: SelectableText(
+        hint: Text(
           label,
           style: TextStyle(
             fontSize: fontSize09,
@@ -136,8 +136,9 @@ class CommonDropdown extends StatelessWidget {
         items: priority?.map((item) {
           return DropdownMenuItem<String>(
             value: item,
-            child: SelectableText(
+            child: Text(
               item,
+              maxLines: 2,
               style: TextStyle(
                 fontSize: fontSize12,
                 fontFamily: fontMedium,

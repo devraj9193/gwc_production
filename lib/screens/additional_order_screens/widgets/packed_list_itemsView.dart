@@ -41,16 +41,25 @@ class _PackedListItemsViewState extends State<PackedListItemsView> {
   @override
   void initState() {
     super.initState();
+
     for (var item in widget.item) {
-      final courierName =
-          item.additionalOrderDetails?.courierName ?? 'Unknown Courier';
+      String courierName =
+      (item.additionalOrderDetails?.courierName ?? '').trim();
+
+      // Normalize all invalid values
+      if (courierName.isEmpty || courierName.toLowerCase() == 'null') {
+        courierName = 'Courier Not Assigned';
+      }
+
       uniqueCouriers.add(courierName);
       groupedData.putIfAbsent(courierName, () => []).add(item);
     }
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      Provider.of<SearchFilterProvider<AdditionalOrders>>(context,
-              listen: false)
-          .setCourierNames(uniqueCouriers);
+      Provider.of<SearchFilterProvider<AdditionalOrders>>(
+        context,
+        listen: false,
+      ).setCourierNames(uniqueCouriers);
     });
   }
 
@@ -96,15 +105,14 @@ class _PackedListItemsViewState extends State<PackedListItemsView> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             DateCountSummaryRow(
-                              date: entry.key == ''
-                                  ? 'Courier Not Assigned'
-                                  : entry.key.toUpperCase(),
+                              date: entry.key.toUpperCase(),
                               count: entry.value.length,
-                              child:  LocationLabelsButtons(
+                              child: LocationLabelsButtons(
                                 shipmentIds: ids,
                                 showAllLabels: true,
                                 orderId: entry.key,
-                                courier: entry.key,from: 'additional',
+                                courier: entry.key,
+                                from: 'additional',
                                 tabIndex: widget.tapIndex.toString(),
                               ),
                             ),

@@ -12,7 +12,7 @@ buildTapCount(String title, int count) {
     // crossAxisAlignment: CrossAxisAlignment.center,
     // mainAxisAlignment: MainAxisAlignment.center,
     children: [
-      SelectableText(title),
+      Text(title),
       SizedBox(width: 0.5.w),
       count == 0
           ? const SizedBox()
@@ -22,7 +22,7 @@ buildTapCount(String title, int count) {
                 color: kNumberCircleRed,
                 borderRadius: BorderRadius.circular(16),
               ),
-              child: SelectableText(
+              child: Text(
                 count.toString(),
                 style: TextStyle(
                   fontSize: 09.dp,

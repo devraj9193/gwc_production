@@ -22,20 +22,20 @@ class ItemNameFormatter {
 
     const Map<String, String> replacements = {
       "Acid Healer Combo 1kg":
-          "500g Ash gourd Drink Mix + 500g Pomegranate Podi",
+      "500g Ash gourd Drink Mix + 500g Pomegranate Podi",
       "Gas, Bloat & Indigestion Combo 480g":
-          "500g Cumin Podi Drink + 500g Kalonji Mix",
+      "500g Cumin Podi Drink + 500g Kalonji Mix",
       "Constipation Healer Combo 1kg":
-          "500g Dry Fruit blend + 500 g Flax seed podi",
+      "500g Dry Fruit blend + 500 g Flax seed podi",
       "Gas, Bloat & Indigestion Combo 1Kg":
-          "500g Cumin Podi + 500g Kalonji Mix",
+      "500g Cumin Podi + 500g Kalonji Mix",
     };
 
     String result = name;
 
     replacements.forEach((key, value) {
       if (result.contains(key)) {
-        result = value;
+        result = result.replaceFirst(key, value);
       }
     });
 

@@ -18,6 +18,22 @@ class SearchFilterProvider<T> extends ChangeNotifier {
   String selectedStatus = "All Status";
   List<String> statusNames = ["All Status"];
 
+  String selectedItemName = "All Items";
+  List<String> itemNames = ["All Items"];
+
+  String Function(T)? itemNameExtractor;
+
+  void setItemNames(Set<String> items) {
+    itemNames = ["All Items", ...items];
+    notifyListeners();
+  }
+
+  void setSelectedItemName(String value) {
+    selectedItemName = value;
+    applyAllFilters();
+    notifyListeners();
+  }
+
   DateTime? selectedDate;
 
   List<T> originalList = [];
@@ -83,20 +99,29 @@ class SearchFilterProvider<T> extends ChangeNotifier {
           .toLowerCase()
           .contains(searchText.toLowerCase());
 
-      final matchesCourier = selectedCourier == "All" ||
+      final matchesCourier = selectedCourier == "All Couriers" ||
           (courierNameExtractor != null &&
               courierNameExtractor!(item) == selectedCourier);
 
-      final matchesStatus = selectedStatus == "All" ||
+      final matchesStatus = selectedStatus == "All Status" ||
           (statusNameExtractor != null &&
               statusNameExtractor!(item) == selectedStatus);
+
+      final matchesItem = selectedItemName == "All Items" ||
+          (itemNameExtractor != null &&
+              itemNameExtractor!(item) == selectedItemName);
 
       final matchesDate = selectedDate == null ||
           (updatedDateExtractor != null &&
               isSameDate(updatedDateExtractor!(item), selectedDate!));
 
-      return matchesSearch && matchesCourier && matchesStatus && matchesDate;
+      return matchesSearch &&
+          matchesCourier &&
+          matchesStatus &&
+          matchesItem &&
+          matchesDate;
     }).toList();
+
     notifyListeners();
   }
 

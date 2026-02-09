@@ -9,7 +9,7 @@ class PackButtonVisibility extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final canShow = Provider.of<ProfileProvider>(context).canShowPackButton;
+    final canShow = Provider.of<ProfileProvider>(context).canShowPackButtonCached;
     return canShow ? child : const SizedBox.shrink();
   }
 }

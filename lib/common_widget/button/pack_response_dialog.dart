@@ -43,7 +43,7 @@ class DialogHelper {
                 Navigator.pop(context);
               }
             },
-            child: SelectableText(
+            child: Text(
               "OK",
               style: TextStyle(
                 fontFamily: fontBook,

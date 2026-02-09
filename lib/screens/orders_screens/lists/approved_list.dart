@@ -34,24 +34,34 @@ class ApprovedList extends StatefulWidget {
 }
 
 class _ApprovedListState extends State<ApprovedList> {
-
   DateTime? getToBePackedDate(PendingList item) {
     final deliveryDateStr = item.patient?.shippingDeliveryDate;
+    final updatedAtStr = item.patient?.updatedAt;
 
     if (deliveryDateStr == null || deliveryDateStr.isEmpty) return null;
 
     try {
-      final deliveryDate =
-      DateFormat("dd/MM/yyyy").parse(deliveryDateStr);
+      final deliveryDate = DateFormat("dd/MM/yyyy").parse(deliveryDateStr);
 
-      final etd = int.tryParse(
-        item.patient?.estimatedDeliveryDays ?? '0',
-      ) ?? 0;
+      final etd = int.tryParse(item.patient?.estimatedDeliveryDays ?? '0') ?? 0;
 
-      DateTime packedDate =
-      deliveryDate.subtract(Duration(days: etd));
+      DateTime packedDate = deliveryDate.subtract(Duration(days: etd));
 
-      /// 🔥 FIX: If Sunday → move to Saturday
+      /// 🔥 FIX 1: If updatedAt is TODAY → move packed date +1
+      if (updatedAtStr != null && updatedAtStr.isNotEmpty) {
+        final updatedAt = DateTime.parse(updatedAtStr);
+        final today = DateTime.now();
+
+        final isToday = updatedAt.year == today.year &&
+            updatedAt.month == today.month &&
+            updatedAt.day == today.day;
+
+        if (isToday) {
+          packedDate = packedDate.add(const Duration(days: 1));
+        }
+      }
+
+      /// 🔥 FIX 2: If Sunday → move to Saturday
       if (packedDate.weekday == DateTime.sunday) {
         packedDate = packedDate.subtract(const Duration(days: 1));
       }
@@ -67,23 +77,21 @@ class _ApprovedListState extends State<ApprovedList> {
     // final responsive = ResponsiveHelper(context);
 
     final searchProvider =
-    Provider.of<SearchFilterProvider<PendingList>>(context);
+        Provider.of<SearchFilterProvider<PendingList>>(context);
 
     List<PendingList> filteredList = widget.pendingList.where((item) {
-      final matchesSearch =
-          item.patient?.user?.name
+      final matchesSearch = item.patient?.user?.name
               ?.toLowerCase()
               .contains(searchProvider.searchText.toLowerCase()) ??
-              false;
+          false;
 
       final packedDate = getToBePackedDate(item);
 
       final matchesDate = searchProvider.selectedDate == null
           ? true
           : packedDate != null &&
-          DateFormat('dd/MM/yyyy').format(packedDate) ==
-              DateFormat('dd/MM/yyyy')
-                  .format(searchProvider.selectedDate!);
+              DateFormat('dd/MM/yyyy').format(packedDate) ==
+                  DateFormat('dd/MM/yyyy').format(searchProvider.selectedDate!);
 
       return matchesSearch && matchesDate;
     }).toList();
@@ -178,16 +186,14 @@ class _ApprovedListState extends State<ApprovedList> {
   }
 
   Widget buildGroupedList(List<PendingList> list) {
-    Map<String, List<PendingList>> groupByPackedDate(
-        List<PendingList> list) {
+    Map<String, List<PendingList>> groupByPackedDate(List<PendingList> list) {
       final Map<String, List<PendingList>> grouped = {};
 
       for (var item in list) {
         final packedDate = getToBePackedDate(item);
         if (packedDate == null) continue;
 
-        final dateKey =
-        DateFormat("dd MMM yyyy").format(packedDate);
+        final dateKey = DateFormat("dd MMM yyyy").format(packedDate);
 
         grouped.putIfAbsent(dateKey, () => []).add(item);
       }

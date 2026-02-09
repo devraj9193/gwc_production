@@ -31,6 +31,7 @@ const kSectionColor = Color(0xffFF597D);
 const kSoundColor = Color(0xffE6A790);
 const kDetailsColor = Color(0xffFF5A7F);
 const kHealthColor = Color(0xffD10034);
+const borderColor = Color(0xffE5E7EB);
 
 // const baseUrl = "https://gwc.disol.in";
 

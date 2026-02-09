@@ -100,16 +100,16 @@ class SearchFilterBar<T> extends StatelessWidget {
 
     return Row(
       children: [
+        if (itemNameFilter != null) ...[
+          itemNameFilter!,
+          SizedBox(width: 1.w),
+        ],
         if (isOnSummary != null) ...[
           CommonCircleIconButton(
             icon: Icons.summarize_outlined,
             tooltip: "Summary",
             onTap: isOnSummary,
           ),
-          SizedBox(width: 1.w),
-        ],
-        if (itemNameFilter != null) ...[
-          itemNameFilter!,
           SizedBox(width: 1.w),
         ],
         CommonCircleIconButton(

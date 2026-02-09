@@ -75,7 +75,7 @@ class _ButtonWidgetState extends State<ButtonWidget> {
           child: Center(
             child: widget.isLoading
                 ? buildThreeBounceIndicator(color: loadingButtonColor)
-                : SelectableText(
+                : Text(
               widget.text,
               style: TextStyle(
                 fontFamily: buttonFont,

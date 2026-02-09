@@ -27,7 +27,7 @@ class ProfileProvider extends ChangeNotifier {
     _walletTimer?.cancel();
 
     // Start refreshing every 30 seconds → NO loading
-    _walletTimer = Timer.periodic(const Duration(seconds: 30), (timer) {
+    _walletTimer = Timer.periodic(const Duration(minutes: 15), (timer) {
       fetchWalletBalance(showLoader: false); // silent refresh
     });
   }
@@ -61,7 +61,13 @@ class ProfileProvider extends ChangeNotifier {
     }
   }
 
-  bool get canShowPackButton {
+  bool get canShowPackButtonCached {
+    final amount = double.tryParse(walletBalance) ?? 0.0;
+    return amount >= 200;
+  }
+
+  Future<bool> canShowPackButtonFresh() async {
+    await fetchWalletBalance(showLoader: false);
     final amount = double.tryParse(walletBalance) ?? 0.0;
     return amount >= 200;
   }

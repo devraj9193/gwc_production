@@ -32,8 +32,6 @@ class PackActionsRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final canShow = Provider.of<ProfileProvider>(context).canShowPackButton;
-
     return Row(
       children: [
         /// PACK
@@ -41,11 +39,13 @@ class PackActionsRow extends StatelessWidget {
           (isPacking ?? false)
               ? Center(child: buildCircularIndicator())
               : PackButtonVisibility(
-                  child:
-                  CommonCircleIconButton(
+                  child: CommonCircleIconButton(
                     icon: Icons.inventory_2_outlined,
                     tooltip: "Pack",
-                    onTap: () {
+                    onTap: () async {
+                      final provider = context.read<ProfileProvider>();
+
+                      final canShow = await provider.canShowPackButtonFresh();
                       if (canShow) {
                         onPack?.call();
                       } else {
@@ -68,7 +68,10 @@ class PackActionsRow extends StatelessWidget {
             child: CommonCircleIconButton(
               icon: Icons.edit_note,
               tooltip: "Edit & Pack",
-              onTap: () {
+              onTap: () async {
+                final provider = context.read<ProfileProvider>();
+
+                final canShow = await provider.canShowPackButtonFresh();
                 if (canShow) {
                   onEditAndPack?.call();
                 } else {

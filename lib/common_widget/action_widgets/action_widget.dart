@@ -28,36 +28,46 @@ class ActionWidget extends StatelessWidget {
       children: [
         if (onShoppingItems != null)
           _icon(
-            icon: Icon(Icons.shopping_cart_checkout, size: 4.h, color: gBlackColor),
+            icon: Icons.shopping_cart_checkout,
             onTap: onShoppingItems!,
           ),
         if (onUpload != null)
           _icon(
-            icon: Icon(Icons.upload_file_outlined, size: 4.h, color: gBlackColor),
+            icon:Icons.upload_file_outlined,
             onTap: onUpload!,
           ),
         if (onDeliveryUpdate != null)
           _icon(
-            icon: Icon(Icons.delivery_dining_sharp, size: 3.h, color: gBlackColor),
+            icon: Icons.delivery_dining_sharp,
             onTap: onDeliveryUpdate!,
           ),
         if (onCookKitTracking != null)
           _icon(
-            icon: Image.asset(
-              'assets/images/Group 62759.png',
-              color: gBlackColor,
-              height: 4.h,
-            ),
+            icon: Icons.track_changes,
             onTap: onCookKitTracking!,
           ),
       ],
     );
   }
 
-  Widget _icon({required Widget icon, required VoidCallback onTap}) {
+  Widget _icon({required IconData icon, required VoidCallback onTap}) {
     return Row(
       children: [
-        GestureDetector(onTap: onTap, child: icon),
+        GestureDetector(
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+                color: gWhiteColor,
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(color: borderColor)),
+            child: Icon(
+              icon,
+              color: gSecondaryColor,
+              size: 2.5.h,
+            ),
+          ),
+        ),
         const SizedBox(width: 8),
       ],
     );

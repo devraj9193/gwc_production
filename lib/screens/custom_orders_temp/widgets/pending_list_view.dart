@@ -3,6 +3,7 @@ import 'package:flutter_sizer/flutter_sizer.dart';
 import 'package:gwc_shipping_web/utils/opacity_to_alpha.dart';
 import 'package:gwc_shipping_web/widgets/common_divider.dart';
 import 'package:gwc_shipping_web/widgets/no_data.dart';
+import 'package:gwc_shipping_web/widgets/text_field_widgets/common_drop_down.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
@@ -48,6 +49,8 @@ class _PendingListViewState extends State<PendingListView> {
     final searchProvider =
         Provider.of<SearchFilterProvider<CustomOrdersTempList>>(context);
 
+    final selectedItem = searchProvider.selectedItemName;
+
     final isAdmin =
         widget.userDetails?.email == ShippingMemberStorage.adminEmail;
 
@@ -61,16 +64,31 @@ class _PendingListViewState extends State<PendingListView> {
           : false;
 
       final matchesSearch =
-          searchText.isEmpty ? true : (nameMatch || phoneMatch);
+      searchText.isEmpty ? true : (nameMatch || phoneMatch);
 
       final matchesDate = searchProvider.selectedDate == null
           ? true
           : DateFormat('dd/MM/yyyy')
-                  .format(DateTime.parse(item.approvedDate ?? '')) ==
-              DateFormat('dd/MM/yyyy').format(searchProvider.selectedDate!);
+          .format(DateTime.parse(item.approvedDate ?? '')) ==
+          DateFormat('dd/MM/yyyy')
+              .format(searchProvider.selectedDate!);
 
-      return matchesSearch && matchesDate;
+      /// ✅ ITEM NAME FILTER (provider already has value)
+      final matchesItem = selectedItem == "All Items"
+          ? true
+          : ItemNameFormatter.format(item.itemName) == selectedItem;
+
+      return matchesSearch && matchesDate && matchesItem;
     }).toList();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final itemNames = widget.item
+          .map((e) => ItemNameFormatter.format(e.itemName))
+          .where((e) => e.isNotEmpty)
+          .toSet();
+
+      searchProvider.setItemNames(itemNames);
+    });
 
     return Column(
       children: [
@@ -80,7 +98,25 @@ class _PendingListViewState extends State<PendingListView> {
           isOnSummary: () {
             showDateRangeSummariesPopup(context, widget.item);
           },
+
+          /// ✅ ITEM NAME DROPDOWN PASSED HERE
+          itemNameFilter: SizedBox(
+            width: MediaQuery.of(context).size.shortestSide < 600 ? 35.w : 20.w,
+            child: CommonDropdown(
+              label: '',
+              value: searchProvider.selectedItemName,
+              priority: searchProvider.itemNames,
+              showCheckIcon: false,
+              isFullBorder: true,
+              onChanged: (v) {
+                if (v != null) {
+                  searchProvider.setSelectedItemName(v);
+                }
+              },
+            ),
+          ),
         ),
+
         Expanded(
           child: SingleChildScrollView(
             child: filteredList.isNotEmpty

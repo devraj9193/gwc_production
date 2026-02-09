@@ -11,7 +11,6 @@ import 'package:provider/provider.dart';
 import 'package:sidebarx/sidebarx.dart';
 import 'controller/model/login_model/login_model.dart';
 import 'screens/custom_orders_temp/custom_orders_lists.dart';
-import 'screens/repeat_analysis_screens/repeat_analysis_screen.dart';
 import 'utils/constants.dart';
 import 'utils/gwc_apis.dart';
 import 'utils/shipping_member_storage.dart';

@@ -16,9 +16,13 @@ import '../../../utils/constants.dart';
 import '../../../utils/gwc_apis.dart';
 import '../../../utils/navigation_helper.dart';
 import '../../../utils/opacity_to_alpha.dart';
+import '../../../widgets/common_dialog.dart';
+import '../../../widgets/common_tooltip_widget.dart';
 import '../../custom_orders_temp/widgets/order_time_line.dart';
 import '../../shipping_orders/common_screen/packed_details_dialog.dart';
 import '../order_detils_screen.dart';
+import 'additional_summary.dart';
+import 'summary_calculation.dart';
 
 class ListItemsView extends StatefulWidget {
   final String? tapIndex;
@@ -61,6 +65,16 @@ class _ListItemsViewState extends State<ListItemsView> {
           SearchFilterBar<AdditionalOrders>(
             provider: searchProvider,
             isPending: true,
+            isOnSummary: () {
+              showDialog(
+                context: context,
+                barrierDismissible: false,
+                builder: (_) => CommonDialog(
+                  title: "Date Range Summary",
+                  content: AdditionalSummary(item: widget.item),
+                ),
+              );
+            },
           ),
           filteredList.isEmpty
               ? const NoData()
@@ -99,7 +113,7 @@ class _ListItemsViewState extends State<ListItemsView> {
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       children: grouped.entries.map((entry) {
-        final date = entry.key;
+        final date = entry.key.toUpperCase();
         final items = entry.value;
         final count = items.length;
 
@@ -107,8 +121,36 @@ class _ListItemsViewState extends State<ListItemsView> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             DateCountSummaryRow(
-              date: entry.key.toUpperCase(),
+              date: date,
               count: entry.value.length,
+              child: InkWell(
+                onTap: () {
+                  showGroupedSummaryPopup(
+                    context,
+                    entry.key,
+                    entry.value,
+                  );
+                },
+                child: Container(
+                  padding: const EdgeInsets.all(2),
+                  margin: EdgeInsets.only(left: 0.5.w),
+                  decoration: BoxDecoration(
+                    color: gWhiteColor,
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(
+                      color: newLightGreyColor
+                          .withAlpha(AlphaHelper.fromOpacity(0.5)),
+                    ),
+                  ),
+                  child: const CommonTooltipWidget(
+                    message: "Summary",
+                    isIcon: true,
+                    iconData: Icons.summarize_outlined,
+                    iconColor: gSecondaryColor,
+                    size: 20,
+                  ),
+                ),
+              ),
             ),
             ListView.builder(
               itemCount: items.length,
@@ -119,7 +161,6 @@ class _ListItemsViewState extends State<ListItemsView> {
                 return buildMainView(items[index]);
               },
             ),
-
             const CustomGroupDivider(isLastInGroup: true),
             SizedBox(height: 1.h),
           ],
@@ -127,7 +168,6 @@ class _ListItemsViewState extends State<ListItemsView> {
       }).toList(),
     );
   }
-
 
   Widget buildMainView(AdditionalOrders data) {
     return GestureDetector(
@@ -163,29 +203,30 @@ class _ListItemsViewState extends State<ListItemsView> {
         ),
         child: Padding(
           padding: EdgeInsets.symmetric(horizontal: 1.5.w, vertical: 2.h),
-          child:Column(
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Expanded(child: buildDetailsColumn(data)),
-                PackActionsRow(
-                  isPacking: false,
-                  isCourier: true,
-                  pinCode: data.pincode.toString(),
-                  weight: getTotalWeightInKg(data.productDetails ?? [])
-                      .toString(),
-                  onPack: () {
-                    debugPrint("Pack");
-                    buildPackedDetails(data);
-                  },
-                ),
-              ],
-            ),
-          ],
+          child: Column(
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Expanded(child: buildDetailsColumn(data)),
+                  PackActionsRow(
+                    isPacking: false,
+                    isCourier: true,
+                    pinCode: data.pincode.toString(),
+                    weight: getTotalWeightInKg(data.productDetails ?? [])
+                        .toString(),
+                    onPack: () {
+                      debugPrint("Pack");
+                      buildPackedDetails(data);
+                    },
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
-    ),);
+    );
   }
 
   Widget buildDetailsColumn(AdditionalOrders data) {
@@ -334,221 +375,168 @@ class _ListItemsViewState extends State<ListItemsView> {
     return totalKg;
   }
 
-  // bool showPackedProgress = false;
-  //
-  // sendStatus(String id, String pinCode) async {
-  //   setState(() {
-  //     showPackedProgress = true;
-  //   });
-  //   print("---------Send Status---------");
-  //
-  //   try {
-  //     final result = await repository.serviceAvailabilityRepo(
-  //         int.parse(pinCode), double.parse(weightController.text.toString()));
-  //
-  //     if (result.runtimeType == GetServiceAbilityModel) {
-  //       GetServiceAbilityModel model = result as GetServiceAbilityModel;
-  //
-  //       List<AvailableCourierCompany> availableCouriers =
-  //           model.data?.data?.availableCourierCompanies ?? [];
-  //
-  //       List<AvailableCourierCompany> selectedCouriers = [];
-  //
-  //       for (var courier in availableCouriers) {
-  //         String name = courier.courierName?.toLowerCase() ?? "";
-  //
-  //         if (name.contains("amazon") || name.contains("blue dart")) {
-  //           selectedCouriers.add(courier);
-  //         }
-  //       }
-  //
-  //       print("Selected Couriers:");
-  //       for (var courier in selectedCouriers) {
-  //         print("${courier.courierCompanyId} - ${courier.courierName}");
-  //       }
-  //
-  //       if (selectedCouriers.isNotEmpty) {
-  //         print("Couriers : $selectedCouriers");
-  //         await pickupGenerateStatus(selectedCouriers, id);
-  //       } else {
-  //         setState(() {
-  //           showPackedProgress = false;
-  //         });
-  //         showErrorDialog(
-  //             "Error", "No Amazon and Blue dart courier Found for this order");
-  //       }
-  //
-  //       // // Extract courier details
-  //       // AvailableCourierCompany? selectedCourier;
-  //       //
-  //       // for (var courier in availableCouriers) {
-  //       //   if (courier.courierName.toString() == "Amazon Shipping Surface 1kg") {
-  //       //     selectedCourier = courier;
-  //       //     break;
-  //       //   }
-  //       // }
-  //       //
-  //       // if (selectedCourier == null) {
-  //       //   for (var courier in availableCouriers) {
-  //       //     if (courier.courierName.toString() == "Blue Dart Surface") {
-  //       //       selectedCourier = courier;
-  //       //       break;
-  //       //     }
-  //       //   }
-  //       // }
-  //
-  //       // if (selectedCourier != null) {
-  //       //   String courierName = selectedCourier.courierName ?? '';
-  //       //   String courierId = selectedCourier.courierCompanyId ??
-  //       //       ''; // Assuming courier_id is an integer
-  //       //
-  //       //   await assignCourierStatus(courierId);
-  //       // } else {
-  //       //   print("No suitable courier found, skipping API call.");
-  //       // }
-  //     } else {
-  //       setState(() {
-  //         showPackedProgress = false;
-  //       });
-  //       ErrorModel response = result as ErrorModel;
-  //       showErrorDialog("Error", response.message!);
-  //     }
-  //   } catch (e) {
-  //     setState(() {
-  //       showPackedProgress = false;
-  //     });
-  //     showErrorDialog("Error", e.toString());
-  //   }
-  // }
-  //
-  // pickupGenerateStatus(
-  //     List<AvailableCourierCompany> courierItems, String id) async {
-  //   setState(() {
-  //     showPackedProgress = true;
-  //   });
-  //   print("---------Send Shipping Status---------");
-  //   for (var courier in courierItems) {
-  //     Map<String, dynamic> bodyParam = {
-  //       // 'phone': widget.item.phone,
-  //       // 'status': selectedValue,
-  //       // 'reason': selectedValue1,
-  //       'weight': weightController.text.toString(),
-  //       'length': lengthController.text.toString(),
-  //       'breadth': breadthController.text.toString(),
-  //       'height': heightController.text.toString(),
-  //       'courier_id': courier.courierCompanyId ?? '',
-  //       'cashfree_custom_id': id,
-  //     };
-  //
-  //     final result = await custRepository.sendCustomPackedStatusRepo(bodyParam);
-  //
-  //     if (result.runtimeType == SendShippingStatusModel) {
-  //       SendShippingStatusModel model = result as SendShippingStatusModel;
-  //       setState(() {
-  //         showPackedProgress = false;
-  //       });
-  //       final provider =
-  //           Provider.of<AdditionalOrdersProvider>(context, listen: false);
-  //       provider.removeFromPending(int.parse(id));
-  //
-  //       Navigator.pop(context); // Close the dialog
-  //
-  //       GwcApi().showSnackBar(context, model.data ?? '', isError: false);
-  //       // context.go('/dash?index=2&tapIndex=1');
-  //       // Navigator.of(context).pushReplacement(
-  //       //   MaterialPageRoute(
-  //       //     builder: (context) => const DashboardScreen(index: 2, tapIndex: 1),
-  //       //   ),
-  //       // );
-  //     } else {
-  //       setState(() {
-  //         showPackedProgress = false;
-  //       });
-  //       ErrorModel response = result as ErrorModel;
-  //       GwcApi().showSnackBar(context, response.message!, isError: true);
-  //     }
-  //   }
-  // }
-  //
-  // void showErrorDialog(String title, String message) {
-  //   showDialog(
-  //     context: context,
-  //     builder: (context) => AlertDialog(
-  //       backgroundColor: gWhiteColor,
-  //       title: Text(
-  //         title,
-  //         // textAlign: TextAlign.center,
-  //         style: TextStyle(
-  //           fontFamily: fontMedium,
-  //           fontSize: 16.dp,
-  //           color: gBlackColor,
-  //         ),
-  //       ),
-  //       content: Text(
-  //         message,
-  //         // textAlign: TextAlign.center,
-  //         style: TextStyle(
-  //           fontFamily: fontBook,
-  //           fontSize: 15.dp,
-  //           color: gBlackColor,
-  //         ),
-  //       ),
-  //       actions: [
-  //         ButtonWidget(
-  //           text: "OK",
-  //           onPressed: () {
-  //             if (title == "Success") {
-  //               // context.go('/dash?index=2&tapIndex=1');
-  //               Navigator.of(context).pushReplacement(
-  //                 MaterialPageRoute(
-  //                   builder: (context) =>
-  //                       const DashboardScreen(index: 2, tapIndex: 1),
-  //                 ),
-  //               );
-  //             } else {
-  //               Navigator.pop(context);
-  //             }
-  //           },
-  //           isLoading: false,
-  //           buttonWidth: 15.w,
-  //           radius: 8,
-  //         ),
-  //         // TextButton(
-  //         //   onPressed: () {
-  //         //     if (title == "Success") {
-  //         //       Navigator.of(context).pushReplacement(
-  //         //         MaterialPageRoute(
-  //         //           builder: (context) =>
-  //         //               const DashboardScreen(index: 2, tapIndex: 2),
-  //         //         ),
-  //         //       );
-  //         //     } else {
-  //         //       Navigator.pop(context);
-  //         //     }
-  //         //   },
-  //         //   child: Text(
-  //         //     "OK",
-  //         //     style: TextStyle(
-  //         //       fontFamily: fontBook,
-  //         //       fontSize: 15.dp,
-  //         //       color: gBlackColor,
-  //         //     ),
-  //         //   ),
-  //         // ),
-  //       ],
-  //     ),
-  //   );
-  // }
-  //
-  // final ShipRocketRepository repository = ShipRocketRepository(
-  //   apiClient: ApiClient(
-  //     httpClient: http.Client(),
-  //   ),
-  // );
-  //
-  // final CustomAdditionalOrdersRepo custRepository = CustomAdditionalOrdersRepo(
-  //   apiClient: ApiClient(
-  //     httpClient: http.Client(),
-  //   ),
-  // );
+  void showGroupedSummaryPopup(
+      BuildContext context,
+      String groupedDate,
+      List<AdditionalOrders> orders,
+      ) {
+    final summary =
+    ProductCalculationHelper.mergedItemSummary(orders);
+
+    showDialog(
+      context: context,
+      barrierDismissible: true,
+      builder: (_) => CommonDialog(
+        title: groupedDate,
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            /// 🔹 TOTAL COUNT (TOP)
+            Center(
+              child: Padding(
+                padding: EdgeInsets.only(bottom: 1.5.h),
+                child: SelectableText(
+                  "Total Orders : ${summary.length}",
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontFamily: fontMedium,
+                    fontSize: fontSize14,
+                    color: gBlackColor,
+                  ),
+                ),
+              ),
+            ),
+
+            /// 🔹 TABLE
+            SingleChildScrollView(
+              child: Center(
+                child: Container(
+                  margin: EdgeInsets.only(bottom: 2.h),
+                  decoration: BoxDecoration(
+                    border: Border.all(
+                      color: Colors.grey.shade300,
+                      width: 1,
+                    ),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: DataTable(
+                      headingRowColor: WidgetStateProperty.all(gBgColor),
+                      headingTextStyle: TextStyle(
+                        fontFamily: fontMedium,
+                        fontSize: fontSize14,
+                        color: gBlackColor,
+                      ),
+                      dataTextStyle: TextStyle(
+                        fontFamily: fontBook,
+                        fontSize: fontSize12,
+                        color: gBlackColor,
+                      ),
+                      columns: const [
+                        DataColumn(label: SelectableText("Item Name")),
+                        DataColumn(label: SelectableText("Qty")),
+                        DataColumn(label: SelectableText("Weight")),
+                      ],
+                      rows: summary.entries.map((e) {
+                        return DataRow(
+                          cells: [
+                            DataCell(SelectableText(e.key)),
+                            DataCell(SelectableText(
+                                e.value['qty']!.toInt().toString()
+                            )),
+                            DataCell(SelectableText(ProductCalculationHelper.formatWeight(
+                                e.value['weight']!))),
+                          ],
+                        );
+                      }).toList(),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void showItemSummariesPopup(
+      BuildContext context,
+      Map<String, int> itemCounts,
+      String groupedDate,
+      String count,
+      ) {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => CommonDialog(
+        title: groupedDate,
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            /// 🔹 TOTAL COUNT (TOP)
+            Center(
+              child: Padding(
+                padding: EdgeInsets.only(bottom: 1.5.h),
+                child: SelectableText(
+                  "Total Orders : $count",
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontFamily: fontMedium,
+                    fontSize: fontSize14,
+                    color: gBlackColor,
+                  ),
+                ),
+              ),
+            ),
+
+            /// 🔹 TABLE
+            SingleChildScrollView(
+              child: Center(
+                child: Container(
+                  margin: EdgeInsets.only(bottom: 2.h),
+                  decoration: BoxDecoration(
+                    border: Border.all(
+                      color: Colors.grey.shade300,
+                      width: 1,
+                    ),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: DataTable(
+                      headingRowColor: WidgetStateProperty.all(gBgColor),
+                      headingTextStyle: TextStyle(
+                        fontFamily: fontMedium,
+                        fontSize: fontSize14,
+                        color: gBlackColor,
+                      ),
+                      dataTextStyle: TextStyle(
+                        fontFamily: fontBook,
+                        fontSize: fontSize12,
+                        color: gBlackColor,
+                      ),
+                      columns: const [
+                        DataColumn(label: SelectableText("Item Name")),
+                        DataColumn(label: SelectableText("Nos")),
+                      ],
+                      rows: itemCounts.entries.map((e) {
+                        return DataRow(
+                          cells: [
+                            DataCell(SelectableText(e.key)),
+                            DataCell(SelectableText(e.value.toString())),
+                          ],
+                        );
+                      }).toList(),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
