@@ -4,8 +4,6 @@ import '../model/create_purchase_model/get_vendor_list_model.dart';
 import '../model/create_purchase_model/get_vendor_raw_material_list_model.dart';
 import '../model/create_purchase_model/items_row_model.dart';
 import '../model/error_model.dart';
-import '../../screens/profile_screens/purchase_list_screens/create_purchase_request/raw_material_multi_select.dart';
-import '../../screens/profile_screens/purchase_list_screens/purchase_list_screen.dart';
 import '../../utils/gwc_apis.dart';
 import '../repository/create_purchase_repo/create_purchase_repo.dart';
 import '../services/api_services.dart';
@@ -103,44 +101,44 @@ class PurchaseRequestProvider extends ChangeNotifier {
     grandTotal = total - discount;
   }
 
-  void onItemTap(BuildContext context, int index) async {
-    final selectedItems = await showModalBottomSheet<List<SelectedMaterial>>(
-      context: context,
-      isScrollControlled: true,
-      builder: (_) => RawMaterialMultiSelect(
-        materialMap: rawMaterialList ?? {},
-        selectedItemsAlready: itemRows,
-      ),
-    );
-
-    if (selectedItems != null && selectedItems.isNotEmpty) {
-      if (itemRows[index].selectedItem == null) {
-        final first = selectedItems.first;
-        itemRows[index]
-          ..id = first.material.id
-          ..selectedItem =
-              '${first.category} - ${first.material.rawMaterialName ?? ''}'
-          ..unit = first.material.unit ?? ''
-          ..price = first.material.pricePerUnit;
-      }
-
-      for (int j = 1; j < selectedItems.length; j++) {
-        final item = selectedItems[j];
-        itemRows.add(
-          ItemRow(
-            id: item.material.id,
-            selectedItem:
-                '${item.category} - ${item.material.rawMaterialName ?? ''}',
-            unit: item.material.unit ?? '',
-            quantity: 0,
-            price: item.material.pricePerUnit,
-          ),
-        );
-      }
-      itemRows[index].itemError = null;
-      notifyListeners();
-    }
-  }
+  // void onItemTap(BuildContext context, int index) async {
+  //   // final selectedItems = await showModalBottomSheet<List<SelectedMaterial>>(
+  //   //   context: context,
+  //   //   isScrollControlled: true,
+  //   //   builder: (_) => RawMaterialMultiSelect(
+  //   //     materialMap: rawMaterialList ?? {},
+  //   //     selectedItemsAlready: itemRows,
+  //   //   ),
+  //   // );
+  //
+  //   if (selectedItems != null && selectedItems.isNotEmpty) {
+  //     if (itemRows[index].selectedItem == null) {
+  //       final first = selectedItems.first;
+  //       itemRows[index]
+  //         ..id = first.material.id
+  //         ..selectedItem =
+  //             '${first.category} - ${first.material.rawMaterialName ?? ''}'
+  //         ..unit = first.material.unit ?? ''
+  //         ..price = first.material.pricePerUnit;
+  //     }
+  //
+  //     for (int j = 1; j < selectedItems.length; j++) {
+  //       final item = selectedItems[j];
+  //       itemRows.add(
+  //         ItemRow(
+  //           id: item.material.id,
+  //           selectedItem:
+  //               '${item.category} - ${item.material.rawMaterialName ?? ''}',
+  //           unit: item.material.unit ?? '',
+  //           quantity: 0,
+  //           price: item.material.pricePerUnit,
+  //         ),
+  //       );
+  //     }
+  //     itemRows[index].itemError = null;
+  //     notifyListeners();
+  //   }
+  // }
 
   void updateQuantity(int index, int value) {
     itemRows[index].quantity = value;
@@ -241,13 +239,14 @@ class PurchaseRequestProvider extends ChangeNotifier {
     notifyListeners();
 
     if (result.runtimeType.toString().contains('SendShippingStatusModel')) {
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-            builder: (context) => const PurchaseListScreen(
-                  tapIndex: 0,
-                ),),
-      );
+      // Navigator.push(
+      //   context,
+      //   MaterialPageRoute(
+      //     builder: (context) => const PurchaseListScreen(
+      //       tapIndex: 0,
+      //     ),
+      //   ),
+      // );
       ScaffoldMessenger.of(context).hideCurrentSnackBar();
       GwcApi().showSnackBar(context, "Submitted Successfully", isError: false);
     } else {
@@ -255,10 +254,9 @@ class PurchaseRequestProvider extends ChangeNotifier {
     }
   }
 
-  /// dispatch and logistics funcs
+  /// dispatch and logistics func
   DateTime? selectedDispatchDate;
-  TextEditingController vehicleNumberController =
-  TextEditingController();
+  TextEditingController vehicleNumberController = TextEditingController();
   TextEditingController trackingIdController = TextEditingController();
   DateTime? selectedETDDate;
   String? selectedLogisticPartner;
@@ -277,9 +275,8 @@ class PurchaseRequestProvider extends ChangeNotifier {
       final result = await FilePicker.platform.pickFiles(
         allowMultiple: false,
         type: FileType.custom,
-        allowedExtensions: pdfOnly
-            ? ['pdf']
-            : ['pdf', 'jpg', 'jpeg', 'png', 'doc', 'docx'],
+        allowedExtensions:
+            pdfOnly ? ['pdf'] : ['pdf', 'jpg', 'jpeg', 'png', 'doc', 'docx'],
       );
 
       if (result != null && result.files.isNotEmpty) {

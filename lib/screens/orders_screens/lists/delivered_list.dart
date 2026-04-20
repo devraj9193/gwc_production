@@ -1,37 +1,38 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_sizer/flutter_sizer.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../../common_widget/list/awb_copy_row.dart';
-import '../../../common_widget/list/group_divider.dart';
 import '../../../common_widget/list/group_title_row.dart';
 import '../../../common_widget/list/search_and_filter.dart';
+import '../../../controller/model/login_model/login_model.dart';
 import '../../../controller/providers/order_lists_provider.dart';
 import '../../../controller/providers/search_filter_provider.dart';
-import '../../../utils/app_config.dart';
 import '../../../utils/common_screen_widget.dart';
 import '../../../utils/constants.dart';
+import '../../../utils/dialog_helper.dart';
 import '../../../utils/navigation_helper.dart';
 import '../../../utils/opacity_to_alpha.dart';
+import '../../../utils/shipping_member_storage.dart';
 import '../../../widgets/custom_tag_icon.dart';
 import '../../../widgets/customers_list_widgets.dart';
 import '../../../widgets/location_labels_buttons.dart';
 import '../../../widgets/no_data.dart';
-import '../../../widgets/shipping_grid_view_data.dart';
 import '../../../widgets/widgets.dart';
 import '../../custom_orders_temp/widgets/order_time_line.dart';
+import '../common_screen/address_popup.dart';
 import '../common_screen/pagination_widget.dart';
-import '../shipping_details_screen.dart';
 
 class DeliveredListPage extends StatefulWidget {
   final List<Map<String, dynamic>> deliveredList;
   final bool isPacked;
+  final UserDetails? userDetails;
+
   final String? tapIndex;
   const DeliveredListPage(
       {Key? key,
       required this.deliveredList,
       this.isPacked = false,
+      this.userDetails,
       this.tapIndex})
       : super(key: key);
 
@@ -57,7 +58,6 @@ class _DeliveredListPageState extends State<DeliveredListPage> {
     _scrollController.addListener(() {
       if (_scrollController.position.pixels >=
               _scrollController.position.maxScrollExtent - 200 &&
-          !provider.isDelivered &&
           provider.deliveredPage < provider.deliveredTotalPages) {
         provider.fetchDeliveredAndOrders(provider.deliveredPage);
       }
@@ -86,8 +86,7 @@ class _DeliveredListPageState extends State<DeliveredListPage> {
               .setCourierNames(uniqueCouriers);
         });
 
-        if (deliveredProvider.isDelivered &&
-            deliveredProvider.combinedDeliveredAndOrders.isEmpty) {
+        if (deliveredProvider.combinedDeliveredAndOrders.isEmpty) {
           return Center(child: buildCircularIndicator());
         }
 
@@ -115,7 +114,7 @@ class _DeliveredListPageState extends State<DeliveredListPage> {
         return Column(
           children: [
             SearchFilterBar<Map<String, dynamic>>(provider: filterProvider),
-            deliveredProvider.isDelivered
+            deliveredProvider.isLoading(LoadingType.deliveryOrders)
                 ? Center(child: buildCircularIndicator())
                 : Expanded(
                     child: searchText.isNotEmpty
@@ -124,7 +123,7 @@ class _DeliveredListPageState extends State<DeliveredListPage> {
                             padding: EdgeInsets.symmetric(
                                 horizontal: 1.w, vertical: 1.h),
                             itemCount: searchResults.length +
-                                (deliveredProvider.isDelivered ? 1 : 0),
+                                (deliveredProvider.isLoading(LoadingType.deliveryOrders) ? 1 : 0),
                             itemBuilder: (context, i) {
                               if (i < searchResults.length) {
                                 return buildItem(searchResults[i],
@@ -242,70 +241,84 @@ class _DeliveredListPageState extends State<DeliveredListPage> {
         ),
         child: Padding(
           padding: EdgeInsets.symmetric(horizontal: 1.5.w, vertical: 2.h),
-          child:  Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          SelectableText(data.user?.name ?? '',
-                              style: AllListText().headingText()),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        SelectableText(data.user?.name ?? '',
+                            style: AllListText().headingText()),
+                        SizedBox(width: 0.5.w),
+                        if (patient['isJain'] == "1")
+                          const CustomerTagIcon(
+                            icon: Icons.eco_outlined,
+                            tooltip: "Jain Customer",
+                          ),
+                        if (patient['isJain'] == "1" &&
+                            patient['userLabelId'] != "null")
                           SizedBox(width: 0.5.w),
-                          if (patient['isJain'] == "1")
-                            const CustomerTagIcon(
-                              icon: Icons.eco_outlined,
-                              tooltip: "Jain Customer",
-                            ),
-                          if (patient['isJain'] == "1" && patient['userLabelId'] != "null")
-                            SizedBox(width: 0.5.w),
-                          if (patient['userLabelId'] != "null")
-                            const CustomerTagIcon(
-                              icon: Icons.priority_high,
-                              tooltip: "Priority",
-                            ),
-                          if (patient['isManifestSubmitted'] == "1")
-                            Padding(
-                              padding: EdgeInsets.only(left: 1.w),
-                              child:
-                              Icon(Icons.check_circle, color: gPrimaryColor, size: 2.5.h),
-                            ),
-                          if (patient['isRepeat'] == "1")
-                            const CustomerTagIcon(
-                              icon: Icons.repeat,
-                              tooltip: "Repeat Customer",
-                            ),
-                        ],
-                      ),
-                      if (isSearch) buildInfoRow("", order?.courierName ?? ''),
-                      buildInfoRow("", order?.status ?? ''),
-                      AwbCopyRow(awb: order?.awbCode),
-                      OrderTimeline(
-                        createdAt: "",
-                        approvedDate: "",
-                        packedDate: order?.pickupScheduledDate,
-                        dispatchedDate: "",
-                      ),
-                    ],
-                  ),
+                        if (patient['userLabelId'] != "null")
+                          const CustomerTagIcon(
+                            icon: Icons.priority_high,
+                            tooltip: "Priority",
+                          ),
+                        if (patient['isManifestSubmitted'] == "1")
+                          Padding(
+                            padding: EdgeInsets.only(left: 1.w),
+                            child: Icon(Icons.check_circle,
+                                color: gPrimaryColor, size: 2.5.h),
+                          ),
+                        if (patient['isRepeat'] == "1")
+                          const CustomerTagIcon(
+                            icon: Icons.repeat,
+                            tooltip: "Repeat Customer",
+                          ),
+                      ],
+                    ),
+                    if (isSearch) buildInfoRow("", order?.courierName ?? ''),
+                    buildInfoRow("", order?.status ?? ''),
+                    AwbCopyRow(awb: order?.awbCode),
+                    OrderTimeline(
+                      createdAt: "",
+                      approvedDate: "",
+                      packedDate: order?.pickupScheduledDate,
+                      dispatchedDate: "",
+                    ),
+                  ],
                 ),
-                if (order?.shippingId != null &&
-                    order!.shippingId!.toString().isNotEmpty)
-                  LocationLabelsButtons(
-                    shipmentIds: _getShipmentIds(order.shippingId),
-                    orderId: data.id.toString(),
-                    courier: order.courierName ?? '',
-                    showSingleLabel: true,
-                    showTrackIcon: true,
-                    tabIndex: widget.tapIndex.toString(),
-                    awb: order.awbCode,
-                    from: 'shipping',
-                  ),
-              ],
-            ),
+              ),
+              if (order?.shippingId != null &&
+                  order!.shippingId!.toString().isNotEmpty)
+                LocationLabelsButtons(
+                  shipmentIds: _getShipmentIds(order.shippingId),
+                  orderId: data.id.toString(),
+                  courier: order.courierName ?? '',
+                  showSingleLabel: true,
+                  showTrackIcon: true,
+                  tabIndex: widget.tapIndex.toString(),
+                  awb: order.awbCode,
+                  from: 'shipping',
+                  onAddress: (widget.userDetails?.email ==
+                          ShippingMemberStorage.debugAdminEmail)
+                      ? () {
+                          DialogHelper.showCommonDialog(
+                            context: context,
+                            title: "Address",
+                            content: AddressPopup(
+                              delivered: data,
+                              isDelivered: true,
+                            ),
+                          );
+                        }
+                      : null,
+                ),
+            ],
           ),
+        ),
       ),
     );
   }

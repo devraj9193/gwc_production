@@ -32,8 +32,21 @@ class _SummaryScreenState extends State<SummaryScreen> {
   @override
   void initState() {
     super.initState();
+
+    /// 🔥 Default = Today → Previous 1 Month
+    final now = DateTime.now();
+
+    toDate = now;
+
+    /// Handle January edge case properly
+    int year = now.month == 1 ? now.year - 1 : now.year;
+    int month = now.month == 1 ? 12 : now.month - 1;
+
+    fromDate = DateTime(year, month, now.day);
+
     Future.microtask(() {
-      Provider.of<SummaryProvider>(context, listen: false).getShipmentList(1);
+      Provider.of<SummaryProvider>(context, listen: false)
+          .getShipmentList(1);
     });
   }
 

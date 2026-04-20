@@ -78,8 +78,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   Widget _buildPage(int index) {
     final screens = [
-      OrderScreen(tapIndex: widget.tapIndex),
-      AdditionalOrdersList(tapIndex: widget.tapIndex),
+      OrderScreen(tapIndex: widget.tapIndex, userDetails: userDetails),
+      AdditionalOrdersList(tapIndex: widget.tapIndex, userDetails: userDetails),
       // CustomAdditionalOrdersList(tapIndex: widget.tapIndex),
       // ShipRocketOrderListScreen(tapIndex: widget.tapIndex),
       CustomOrdersLists(tapIndex: widget.tapIndex, userDetails: userDetails),
@@ -123,7 +123,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       height: 7.h,
                       child: const Image(
                         image:
-                            AssetImage("assets/images/Gut wellness logo.png"),
+                            AssetImage("assets/images/logo.png"),
                       ),
                     ),
                   ],
@@ -324,7 +324,7 @@ class ExampleSidebarX extends StatelessWidget {
           padding: EdgeInsets.only(top: 2.h, bottom: 4.h),
           child: Image.asset(
             extended
-                ? 'assets/images/Gut wellness logo.png'
+                ? 'assets/images/logo.png'
                 : 'assets/images/progress_logo.png',
             height: extended ? 10.h : 8.h,
           ),
@@ -458,7 +458,7 @@ class ExampleSidebarX extends StatelessWidget {
 //           padding: const EdgeInsets.all(16),
 //           child: Image.asset(
 //             extended
-//                 ? 'assets/images/Gut wellness logo.png'
+//                 ? 'assets/images/logo.png'
 //                 : 'assets/images/progress_logo.png',
 //             height: extended ? 10.h : 8.h,
 //           ),

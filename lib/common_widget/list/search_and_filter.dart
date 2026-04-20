@@ -3,41 +3,49 @@ import 'package:flutter_sizer/flutter_sizer.dart';
 import 'package:intl/intl.dart';
 
 import '../../controller/providers/search_filter_provider.dart';
-import '../../screens/profile_screens/purchase_list_screens/create_purchase_request/widgets/common_drop_down.dart';
 import '../../utils/constants.dart';
 import '../../widgets/common_search_bar.dart';
+import '../../widgets/text_field_widgets/common_drop_down.dart';
 import '../button/common_circle_icon_button.dart';
 
 class SearchFilterBar<T> extends StatelessWidget {
   final SearchFilterProvider<T> provider;
   final bool isPending;
   final VoidCallback? isOnSummary;
+  final VoidCallback? isMonthSummary;
   final Widget? child;
-  final Widget? itemNameFilter;
+  final bool itemNameFilter;
   final bool showStatusFilter;
+  final VoidCallback? onSearchClose;
 
   const SearchFilterBar({
     super.key,
     required this.provider,
     this.isPending = false,
     this.showStatusFilter = false,
-    this.isOnSummary, this.child, this.itemNameFilter,
+    this.isOnSummary,this.isMonthSummary,
+    this.child,
+    this.itemNameFilter = false,
+    this.onSearchClose,
   });
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.symmetric(vertical: 1.h, horizontal: 2.5.w),
+      padding: EdgeInsets.symmetric(
+        vertical: 1.h,
+        horizontal: 2.5.w,
+      ),
       child: Row(
         children: [
           /// LEFT AREA
           Expanded(
             child: provider.isSearchMode
                 ? CommonSearchBar(
-                    controller: provider.searchController,
-                    autoFocus: true,
-                    onClear: provider.searchController.clear,
-                  )
+              controller: provider.searchController,
+              autoFocus: true,
+              onClear: provider.searchController.clear,
+            )
                 : _normalView(context),
           ),
 
@@ -60,34 +68,36 @@ class SearchFilterBar<T> extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         isPending ? _dateText() : const SizedBox(),
-        // isPending ? _dateText() : _courierText(),
+
         isPending
             ? _pendingActions(context)
             : Row(
-                children: [
-                  child ?? const SizedBox(),
-                  _courierDropdown(context),
-                  if (showStatusFilter) ...[
-                    SizedBox(width: 1.w),
-                    _statusDropdown(context),
-                  ],
-                ],
-              ),
+          children: [
+            if (child != null) ...[
+              child!,
+              SizedBox(width: 1.w),
+            ],
+            _courierDropdown(context),
+            if (showStatusFilter) ...[
+              SizedBox(width: 1.w),
+              _statusDropdown(context),
+            ],
+          ],
+        ),
       ],
     );
   }
 
-  Widget _courierText() => SelectableText(
-        provider.selectedCourier,
-        style: _textStyle(),
-      );
-
-  Widget _dateText() => SelectableText(
-        provider.selectedDate == null
-            ? ''
-            : DateFormat('dd MMM yyyy').format(provider.selectedDate!),
-        style: _textStyle(),
-      );
+  Widget _dateText() {
+    return SelectableText(
+      provider.selectedDate == null
+          ? ''
+          : DateFormat('dd MMM yyyy').format(
+        provider.selectedDate!,
+      ),
+      style: _textStyle(),
+    );
+  }
 
   Widget _pendingActions(BuildContext context) {
     if (provider.selectedDate != null) {
@@ -100,10 +110,20 @@ class SearchFilterBar<T> extends StatelessWidget {
 
     return Row(
       children: [
-        if (itemNameFilter != null) ...[
-          itemNameFilter!,
+        if (itemNameFilter) ...[
+          _itemNameDropdown(context),
           SizedBox(width: 1.w),
         ],
+
+        if (isMonthSummary != null) ...[
+          CommonCircleIconButton(
+            icon: Icons.summarize,
+            tooltip: "Month Summary",
+            onTap: isMonthSummary,
+          ),
+          SizedBox(width: 1.w),
+        ],
+
         if (isOnSummary != null) ...[
           CommonCircleIconButton(
             icon: Icons.summarize_outlined,
@@ -112,6 +132,7 @@ class SearchFilterBar<T> extends StatelessWidget {
           ),
           SizedBox(width: 1.w),
         ],
+
         CommonCircleIconButton(
           icon: Icons.date_range_outlined,
           tooltip: "Date Filter",
@@ -122,7 +143,10 @@ class SearchFilterBar<T> extends StatelessWidget {
               firstDate: DateTime(2000),
               lastDate: DateTime(2100),
             );
-            if (date != null) provider.setSelectedDate(date);
+
+            if (date != null) {
+              provider.setSelectedDate(date);
+            }
           },
         ),
       ],
@@ -138,7 +162,8 @@ class SearchFilterBar<T> extends StatelessWidget {
         priority: provider.courierNames,
         showCheckIcon: false,
         isFullBorder: true,
-        onChanged: (v) => v != null ? provider.setSelectedCourier(v) : null,
+        onChanged: (v) =>
+        v != null ? provider.setSelectedCourier(v) : null,
       ),
     );
   }
@@ -157,9 +182,26 @@ class SearchFilterBar<T> extends StatelessWidget {
     );
   }
 
-  TextStyle _textStyle() => TextStyle(
-        fontSize: fontSize13,
-        fontFamily: fontMedium,
-        color: gBlackColor,
-      );
+  Widget _itemNameDropdown(BuildContext context) {
+    return SizedBox(
+      width: MediaQuery.of(context).size.shortestSide < 600 ? 30.w : 15.w,
+      child: CommonDropdown(
+        label: '',
+        value: provider.selectedItemName,
+        priority: provider.itemNames,
+        showCheckIcon: false,
+        isFullBorder: true,
+        onChanged: (v) =>
+        v != null ? provider.setSelectedItemName(v) : null,
+      ),
+    );
+  }
+
+  TextStyle _textStyle() {
+    return TextStyle(
+      fontSize: fontSize13,
+      fontFamily: fontMedium,
+      color: gBlackColor,
+    );
+  }
 }

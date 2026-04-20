@@ -14,7 +14,8 @@ class CommonDialog extends StatelessWidget {
   final double width;
   final bool isButtons;
   final bool isLoading;
-
+  final Alignment alignment;
+  final bool isLabel;
   const CommonDialog({
     super.key,
     required this.title,
@@ -26,6 +27,8 @@ class CommonDialog extends StatelessWidget {
     this.width = 40,
     this.isButtons = false,
     this.isLoading = false,
+    this.alignment = Alignment.bottomRight,
+    this.isLabel= false,
   });
 
   @override
@@ -48,7 +51,7 @@ class CommonDialog extends StatelessWidget {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  SelectableText(
+                  Text(
                     title,
                     style: TextStyle(
                       fontFamily: fontMedium,
@@ -73,9 +76,11 @@ class CommonDialog extends StatelessWidget {
                   // Allow dialog to grow until 80% of screen height
                   maxHeight: MediaQuery.of(context).size.height * 0.8,
                 ),
-                child: Padding(
-                  padding: EdgeInsets.only(top: 2.h, left: 2.w,right: 2.w),
-                  child: content,
+                child: SingleChildScrollView(
+                  child: Padding(
+                    padding: EdgeInsets.only(top: 2.h, left: 2.w,right: 2.w),
+                    child: content,
+                  ),
                 ),
               ),
             ),
@@ -90,14 +95,14 @@ class CommonDialog extends StatelessWidget {
                   Padding(
                     padding: EdgeInsets.only(right: 2.w, bottom: 2.h, top: 1.h),
                     child: Align(
-                      alignment: Alignment.bottomRight,
+                      alignment: alignment,
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           ButtonWidget(
                             text: secondaryButtonText,
                             onPressed: onSecondaryPressed ?? () => Navigator.pop(context),
-                            isLoading: false,
+                            isLoading: false,isLabel: isLabel,
                             radius: 5,
                             color: gGreyColor,
                             // buttonWidth: 8.w,
@@ -106,7 +111,7 @@ class CommonDialog extends StatelessWidget {
                           ButtonWidget(
                             text: primaryButtonText ?? '',
                             onPressed: onPrimaryPressed ?? () {},
-                            isLoading: isLoading,
+                            isLoading: isLoading,isLabel: isLabel,
                             radius: 5,
                             color: gBlueColor,
                             // buttonWidth: 8.w,

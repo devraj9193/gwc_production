@@ -7,7 +7,6 @@ import '../../controller/providers/ship_rocket_orders_provider.dart';
 import '../common_widget/button/common_circle_icon_button.dart';
 import '../common_widget/button/pack_action_row.dart';
 import '../common_widget/button/pack_button_visibility.dart';
-import '../utils/gwc_apis.dart';
 
 class LocationLabelsButtons extends StatelessWidget {
   final String? orderId;
@@ -22,6 +21,9 @@ class LocationLabelsButtons extends StatelessWidget {
   final bool showTrackIcon;
   final bool showSingleLabel;
   final VoidCallback? onPack;
+  final VoidCallback? onAddress;
+  final VoidCallback? onAwb;
+  final VoidCallback? onNotes;
 
   const LocationLabelsButtons({
     super.key,
@@ -37,6 +39,7 @@ class LocationLabelsButtons extends StatelessWidget {
     required this.tabIndex,
     required this.from,
     this.onPack,
+    this.onAddress,this.onAwb,this.onNotes,
   });
 
   @override
@@ -45,6 +48,27 @@ class LocationLabelsButtons extends StatelessWidget {
 
     return Row(
       children: [
+        /// ADDRESS
+        if (onAddress != null)
+          CommonCircleIconButton(
+            icon: Icons.location_city_sharp,
+            tooltip: "Address",
+            onTap: onAddress,
+          ),
+        if (onAwb != null)...[
+          SizedBox(width: 0.6.w),
+          CommonCircleIconButton(
+            icon: Icons.local_shipping_outlined,
+            tooltip: "AWB Details",
+            onTap: onAwb,
+          ),],
+        if (onNotes != null)...[
+          SizedBox(width: 0.6.w),
+          CommonCircleIconButton(
+            icon: Icons.edit_note_outlined,
+            tooltip: "Notes",
+            onTap: onNotes,
+          ),],
         /// AMAZON LABEL
         if (showAmazonLabel)
           CommonCircleIconButton(

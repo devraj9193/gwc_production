@@ -144,7 +144,7 @@ class Pending {
 }
 
 class PendingList {
-  String? id;
+  int? id;
   String? patientId;
   String? teamId;
   String? isJain;
@@ -173,7 +173,7 @@ class PendingList {
   });
 
   PendingList.fromJson(Map<String, dynamic> json) {
-    id = json['id'].toString();
+    id = json['id'];
     patientId = json['patient_id'].toString();
     teamId = json['team_id'].toString();
     isJain = json['is_jain'].toString();

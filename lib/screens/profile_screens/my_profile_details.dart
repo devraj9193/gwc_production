@@ -62,7 +62,7 @@ class _MyProfileDetailsState extends State<MyProfileDetails> {
                 text: TextSpan(
                   children: [
                     TextSpan(
-                      text: 'V.14.7',
+                      text: 'V.1.6.5',
                       style: TextStyle(
                           fontFamily: fontBook,
                           color: gBlackColor,

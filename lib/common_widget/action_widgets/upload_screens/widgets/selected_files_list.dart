@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_sizer/flutter_sizer.dart';
+import 'package:gwc_shipping_web/controller/providers/order_lists_provider.dart';
 
-import '../../../../controller/providers/file_upload_provider.dart';
 import '../../../../utils/common_screen_widget.dart';
 import '../../../../utils/constants.dart';
 
 class SelectedFilesList extends StatelessWidget {
-  final FileUploadProvider provider;
+  final OrderListsProvider provider;
 
   const SelectedFilesList({Key? key, required this.provider}) : super(key: key);
 

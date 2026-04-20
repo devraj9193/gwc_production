@@ -23,6 +23,8 @@ class AdditionalOrdersProvider extends ChangeNotifier {
   final breadthController = TextEditingController();
   final heightController = TextEditingController();
 
+  List<AdditionalOrders> orders = [];
+
   List<AdditionalOrders> pending = [];
   List<AdditionalOrders> packed = [];
   List<AdditionalOrders> dispatched = [];
@@ -56,40 +58,43 @@ class AdditionalOrdersProvider extends ChangeNotifier {
     try {
       final data = await NetworkService.get(GwcApi.getAdditionalOrderApiUrl);
       final model = GetAdditionalOrderModel.fromJson(data);
-
+      orders.clear();
       pending.clear();
       packed.clear();
       dispatched.clear();
       delivered.clear();
       canceled.clear();
 
-      for (final order in model.data ?? []) {
-        final status = order.additionalOrderDetails?.status;
+      if (data['status'] == 200) {
+        orders = model.data ?? [];
+        for (final order in orders) {
+          final status = order.additionalOrderDetails?.status;
 
-        if (status == null) {
-          pending.add(order);
-        } else if ([
-          "NEW",
-          "OUT FOR PICKUP",
-          "PICKUP EXCEPTION",
-          "PICKUP RESCHEDULED",
-          "PICKUP SCHEDULED",
-        ].contains(status)) {
-          packed.add(order);
-        } else if (status == "DELIVERED") {
-          delivered.add(order);
-        } else if (status == "CANCELLED") {
-          canceled.add(order);
-        } else {
-          dispatched.add(order);
+          if (status == null) {
+            pending.add(order);
+          } else if ([
+            "NEW",
+            "OUT FOR PICKUP",
+            "PICKUP EXCEPTION",
+            "PICKUP RESCHEDULED",
+            "PICKUP SCHEDULED",
+          ].contains(status)) {
+            packed.add(order);
+          } else if (status == "DELIVERED") {
+            delivered.add(order);
+          } else if (status == "CANCELLED") {
+            canceled.add(order);
+          } else {
+            dispatched.add(order);
+          }
         }
-      }
 
-      pendingListCount = pending.length;
-      packedListCount = packed.length;
-      dispatchedListCount = dispatched.length;
-      deliveredListCount = delivered.length;
-      canceledListCount = canceled.length;
+        pendingListCount = pending.length;
+        packedListCount = packed.length;
+        dispatchedListCount = dispatched.length;
+        deliveredListCount = delivered.length;
+        canceledListCount = canceled.length;
+      }
     } catch (e, st) {
       log('getShipmentList error', error: e, stackTrace: st);
     } finally {
@@ -114,13 +119,12 @@ class AdditionalOrdersProvider extends ChangeNotifier {
 
   /// Called from GoRoute builder (after refresh)
   AdditionalOrders? restoreSelectedOrder() {
-    final id =
-    GwcApi.preferences!.getString('selected_additional_order_id');
+    final id = GwcApi.preferences!.getString('selected_additional_order_id');
     if (id == null) return null;
 
     try {
       return _allOrders.firstWhere(
-            (e) => e.id.toString() == id,
+        (e) => e.id.toString() == id,
       );
     } catch (_) {
       return null;
@@ -129,12 +133,12 @@ class AdditionalOrdersProvider extends ChangeNotifier {
 
   /// Merge all lists
   List<AdditionalOrders> get _allOrders => [
-    ...pending,
-    ...packed,
-    ...dispatched,
-    ...delivered,
-    ...canceled,
-  ];
+        ...pending,
+        ...packed,
+        ...dispatched,
+        ...delivered,
+        ...canceled,
+      ];
 
   void removeFromPending(int id) {
     pending.removeWhere((o) => o.id == id);
@@ -149,24 +153,30 @@ class AdditionalOrdersProvider extends ChangeNotifier {
   bool _isPreferredCourier(String name) {
     final n = name.toLowerCase();
     return n.contains('delhivery') ||
+        n.contains('amazon') ||
         n.contains('blue dart') ||
-        n.contains('amazon');
+        n.contains('ekart') ||
+        n.contains('dtdc');
   }
 
   int _courierPriority(String name) {
     final n = name.toLowerCase();
+
     if (n.contains('delhivery')) return 1;
-    if (n.contains('blue dart')) return 2;
-    if (n.contains('amazon')) return 3;
+    if (n.contains('amazon')) return 2;
+    if (n.contains('blue dart')) return 3;
+    if (n.contains('ekart')) return 4;
+    if (n.contains('dtdc')) return 5;
+
     return 999;
   }
 
   Future<void> sendStatus(
-      BuildContext context,
-      String razorpayId,
-      String pinCode, {
-        bool isDialog = false,
-      }) async {
+    BuildContext context,
+    String razorpayId,
+    String pinCode, {
+    bool isDialog = false,
+  }) async {
     _setLoading(true, LoadingType.packing);
 
     try {
@@ -182,8 +192,7 @@ class AdditionalOrdersProvider extends ChangeNotifier {
 
       final availability = GetServiceAbilityModel.fromJson(response);
 
-      if (availability.status != 200 ||
-          availability.data?.status != "200") {
+      if (availability.status != 200 || availability.data?.status != "200") {
         DialogHelper.showErrorDialog(
           context,
           "Error",
@@ -192,8 +201,8 @@ class AdditionalOrdersProvider extends ChangeNotifier {
         return;
       }
 
-      final couriers =
-      (availability.data?.data?.availableCourierCompanies ?? [])
+      final couriers = (availability.data?.data?.availableCourierCompanies ??
+              [])
           .where((c) => _isPreferredCourier(c.courierName ?? ''))
           .toList()
         ..sort((a, b) => _courierPriority(a.courierName ?? '')
@@ -220,11 +229,11 @@ class AdditionalOrdersProvider extends ChangeNotifier {
   }
 
   Future<void> _pickupGenerateStatus(
-      BuildContext context,
-      List<AvailableCourierCompany> couriers,
-      String id,
-      bool isDialog,
-      ) async {
+    BuildContext context,
+    List<AvailableCourierCompany> couriers,
+    String id,
+    bool isDialog,
+  ) async {
     for (final c in couriers) {
       final body = {
         "weight": weightController.text,

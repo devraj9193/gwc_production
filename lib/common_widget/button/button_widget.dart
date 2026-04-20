@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_sizer/flutter_sizer.dart';
-import 'package:gwc_shipping_web/widgets/widgets.dart';
 import 'package:provider/provider.dart';
+
 import '../../controller/providers/auth_provider.dart';
 import '../../utils/constants.dart';
-import '../../utils/responsive_helper.dart';
+import '../../widgets/loading_indicator.dart';
 
 class ButtonWidget extends StatefulWidget {
   final String text;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
   final bool isLoading;
   final Color? color;
   final Color? textColor;
@@ -43,8 +43,6 @@ class ButtonWidget extends StatefulWidget {
 class _ButtonWidgetState extends State<ButtonWidget> {
   @override
   Widget build(BuildContext context) {
-    final responsive = ResponsiveHelper(context);
-
     Color buttonColor = widget.color ?? gSecondaryColor;
     Color buttonTextColor = widget.textColor ?? gWhiteColor;
     Color loadingButtonColor = widget.loadingColor ?? gWhiteColor;
@@ -66,24 +64,59 @@ class _ButtonWidgetState extends State<ButtonWidget> {
           style: ElevatedButton.styleFrom(
             backgroundColor: buttonColor,
             alignment: Alignment.center,
-            padding: widget.padding ?? EdgeInsets.symmetric(vertical: 1.h, horizontal: 1.w),
+            padding: widget.padding ??
+                EdgeInsets.symmetric(vertical: 1.h, horizontal: 3.w),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(borRadius),
             ),
           ),
           onPressed: widget.isLoading ? null : widget.onPressed,
-          child: Center(
-            child: widget.isLoading
-                ? buildThreeBounceIndicator(color: loadingButtonColor)
-                : Text(
-              widget.text,
-              style: TextStyle(
-                fontFamily: buttonFont,
-                color: buttonTextColor,
-                fontSize: fontSize,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              // 👇 reserve width using text
+              Opacity(
+                opacity: 0,
+                child: Text(
+                  widget.text,
+                  style: TextStyle(
+                    fontFamily: buttonFont,
+                    fontSize: fontSize12,
+                  ),
+                ),
               ),
-            ),
+
+              widget.isLoading
+                  ? SizedBox(
+                      height: 18,
+                      width: 40,
+                      child: LoadingIndicator(
+                        color: loadingButtonColor,
+                        size: 15,
+                      ),
+                    )
+                  : Text(
+                      widget.text,
+                      style: TextStyle(
+                        fontFamily: buttonFont,
+                        color: buttonTextColor,
+                        fontSize: fontSize,
+                      ),
+                    ),
+            ],
           ),
+          // child: Center(
+          //   child: widget.isLoading
+          //       ? buildThreeBounceIndicator(color: loadingButtonColor)
+          //       : Text(
+          //     widget.text,
+          //     style: TextStyle(
+          //       fontFamily: buttonFont,
+          //       color: buttonTextColor,
+          //       fontSize: fontSize,
+          //     ),
+          //   ),
+          // ),
         ),
       );
     });

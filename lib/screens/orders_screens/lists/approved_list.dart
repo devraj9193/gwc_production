@@ -8,24 +8,30 @@ import '../../../common_widget/button/pack_action_row.dart';
 import '../../../common_widget/list/group_divider.dart';
 import '../../../common_widget/list/group_title_row.dart';
 import '../../../common_widget/list/search_and_filter.dart';
+import '../../../controller/model/login_model/login_model.dart';
 import '../../../controller/providers/order_lists_provider.dart';
 import '../../../controller/providers/search_filter_provider.dart';
 import '../../../controller/providers/shipping_orders_provider.dart';
 import '../../../utils/constants.dart';
+import '../../../utils/dialog_helper.dart';
 import '../../../utils/navigation_helper.dart';
 import '../../../utils/opacity_to_alpha.dart';
+import '../../../utils/shipping_member_storage.dart';
 import '../../../widgets/custom_tag_icon.dart';
 import '../../../widgets/no_data.dart';
 import '../../custom_orders_temp/widgets/order_time_line.dart';
 import '../../summary_screens/summary_screen.dart';
+import '../common_screen/address_popup.dart';
 import '../common_screen/packed_details_dialog.dart';
 
 class ApprovedList extends StatefulWidget {
   final String? tapIndex;
+  final UserDetails? userDetails;
   final List<PendingList> pendingList;
   const ApprovedList({
     Key? key,
     required this.pendingList,
+    this.userDetails,
     this.tapIndex,
   }) : super(key: key);
 
@@ -41,27 +47,32 @@ class _ApprovedListState extends State<ApprovedList> {
     if (deliveryDateStr == null || deliveryDateStr.isEmpty) return null;
 
     try {
+      /// DELIVERY DATE
       final deliveryDate = DateFormat("dd/MM/yyyy").parse(deliveryDateStr);
 
-      final etd = int.tryParse(item.patient?.estimatedDeliveryDays ?? '0') ?? 0;
+      final etd =
+          int.tryParse(item.patient?.estimatedDeliveryDays ?? '0') ?? 0;
 
+      /// STEP 1 → BASE PACKED DATE
       DateTime packedDate = deliveryDate.subtract(Duration(days: etd));
 
-      /// 🔥 FIX 1: If updatedAt is TODAY → move packed date +1
+      /// 🔥 NEW FIX:
+      /// If updatedAt == packedDate → add +1 day
       if (updatedAtStr != null && updatedAtStr.isNotEmpty) {
         final updatedAt = DateTime.parse(updatedAtStr);
-        final today = DateTime.now();
 
-        final isToday = updatedAt.year == today.year &&
-            updatedAt.month == today.month &&
-            updatedAt.day == today.day;
+        final isSameDay =
+            updatedAt.year == packedDate.year &&
+                updatedAt.month == packedDate.month &&
+                updatedAt.day == packedDate.day;
 
-        if (isToday) {
+        if (isSameDay) {
           packedDate = packedDate.add(const Duration(days: 1));
         }
       }
 
-      /// 🔥 FIX 2: If Sunday → move to Saturday
+      /// 🔥 SUNDAY FIX:
+      /// If Sunday → move to Saturday
       if (packedDate.weekday == DateTime.sunday) {
         packedDate = packedDate.subtract(const Duration(days: 1));
       }
@@ -74,8 +85,6 @@ class _ApprovedListState extends State<ApprovedList> {
 
   @override
   Widget build(BuildContext context) {
-    // final responsive = ResponsiveHelper(context);
-
     final searchProvider =
         Provider.of<SearchFilterProvider<PendingList>>(context);
 
@@ -109,18 +118,6 @@ class _ApprovedListState extends State<ApprovedList> {
           .compareTo(DateFormat("dd/MM/yyyy").parse(dateB));
     });
 
-    // // ---------- WIDTH SETUP ----------
-    // final screenWidth = MediaQuery.of(context).size.width;
-    //
-    // final double nameWidth = screenWidth * 0.23;
-    // final double approvedWidth = screenWidth * 0.14;
-    // final double expectedWidth = screenWidth * 0.14;
-    // final double locationWidth = screenWidth * 0.20;
-    // final double actionWidth = screenWidth * 0.20;
-    //
-    // final double rightWidth =
-    //     approvedWidth + expectedWidth + locationWidth + actionWidth;
-
     return Column(
       children: [
         SearchFilterBar<PendingList>(
@@ -137,50 +134,6 @@ class _ApprovedListState extends State<ApprovedList> {
                 : const NoData(),
           ),
         ),
-        // Expanded(
-        //   child: filteredList.isEmpty
-        //       ? const Center(child: NoData())
-        //       : Container(
-        //           margin: EdgeInsets.only(left: 2.1.w, bottom: 1.h, right: 2.w),
-        //           decoration: BoxDecoration(
-        //             color: gWhiteColor,
-        //             borderRadius: BorderRadius.circular(8),
-        //             border: Border.all(
-        //               color: gHintTextColor
-        //                   .withAlpha(AlphaHelper.fromOpacity(0.3)),
-        //             ),
-        //           ),
-        //           child: ClipRRect(
-        //             borderRadius: BorderRadius.circular(8),
-        //             child: HorizontalDataTable(
-        //               leftHandSideColumnWidth: nameWidth,
-        //               rightHandSideColumnWidth: rightWidth,
-        //               itemCount: filteredList.length,
-        //               itemExtent: rowHeight,
-        //               isFixedHeader: true,
-        //               headerWidgets: _buildHeaders(
-        //                 nameWidth,
-        //                 approvedWidth,
-        //                 expectedWidth,
-        //                 locationWidth,
-        //                 actionWidth,
-        //               ),
-        //               leftSideItemBuilder: (c, i) =>
-        //                   _buildLeftRow(filteredList[i], nameWidth),
-        //               rightSideItemBuilder: (c, i) => _buildRightRow(
-        //                 context,
-        //                 filteredList[i],
-        //                 approvedWidth,
-        //                 expectedWidth,
-        //                 locationWidth,
-        //                 actionWidth,
-        //               ),
-        //               leftHandSideColBackgroundColor: Colors.white,
-        //               rightHandSideColBackgroundColor: Colors.white,
-        //             ),
-        //           ),
-        //         ),
-        // ),
       ],
     );
   }
@@ -221,7 +174,7 @@ class _ApprovedListState extends State<ApprovedList> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             DateCountSummaryRow(
-              date: date, // 🔥 TO BE PACKED DATE
+              date: date,
               count: items.length,
             ),
             ListView.builder(
@@ -330,158 +283,6 @@ class _ApprovedListState extends State<ApprovedList> {
     );
   }
 
-  // // ================= HEADERS =================
-  // List<Widget> _buildHeaders(
-  //   double name,
-  //   double approved,
-  //   double expected,
-  //   double location,
-  //   double action,
-  // ) {
-  //   return [
-  //     _header('Name', name, true),
-  //     _header('Approved Date', approved, true),
-  //     _header('Expected Delivery', expected, true),
-  //     _header('Location', location, true),
-  //     _header('Action', action, false),
-  //   ];
-  // }
-  //
-  // Widget _header(String text, double width, bool divider) {
-  //   return Container(
-  //     width: width,
-  //     height: 6.h,
-  //     alignment: Alignment.centerLeft,
-  //     padding: const EdgeInsets.symmetric(horizontal: 10),
-  //     decoration: BoxDecoration(
-  //       color: gBgColor,
-  //       border: Border(
-  //         bottom: BorderSide(color: gHintTextColor.withAlpha(40)),
-  //         right: divider
-  //             ? BorderSide(color: gHintTextColor.withAlpha(40))
-  //             : BorderSide.none,
-  //       ),
-  //     ),
-  //     child: SelectableText(
-  //       text,
-  //       style: TextStyle(
-  //         fontFamily: fontMedium,
-  //         fontSize: fontSize13,
-  //         color: gHintTextColor,
-  //       ),
-  //     ),
-  //   );
-  // }
-  //
-  // Widget _cell(double width, dynamic child) {
-  //   return Container(
-  //     width: width,
-  //     height: rowHeight,
-  //     alignment: Alignment.centerLeft, // ✅ LEFT ALIGN
-  //     padding: const EdgeInsets.symmetric(horizontal: 10),
-  //     decoration: BoxDecoration(
-  //       border: Border(
-  //         bottom: BorderSide(color: gHintTextColor.withAlpha(40)),
-  //         right: BorderSide(color: gHintTextColor.withAlpha(40)),
-  //       ),
-  //     ),
-  //     child: child is Widget
-  //         ? child // ✅ ensure widget also centered
-  //         : SelectableText(
-  //             child.toString(),
-  //             // textAlign: TextAlign.center,
-  //             style: TextStyle(
-  //               fontSize: fontSize10,
-  //               color: gBlackColor,
-  //               fontFamily: fontBook,
-  //             ),
-  //           ),
-  //   );
-  // }
-  //
-  // // ================= LEFT COLUMN =================
-  // Widget _buildLeftRow(PendingList data, double width) {
-  //   return InkWell(
-  //     onTap: () => _openDetails(context, data),
-  //     child: Container(
-  //       width: width,
-  //       height: rowHeight,
-  //       padding: const EdgeInsets.symmetric(horizontal: 10),
-  //       decoration: BoxDecoration(
-  //         border: Border(
-  //           bottom: BorderSide(color: gHintTextColor.withAlpha(40)),
-  //           right: BorderSide(color: gHintTextColor.withAlpha(40)),
-  //         ),
-  //       ),
-  //       child: Column(
-  //         mainAxisAlignment: MainAxisAlignment.center,
-  //         crossAxisAlignment: CrossAxisAlignment.start,
-  //         children: [
-  //           SelectableText(
-  //             data.patient?.user?.name ?? '',
-  //             maxLines: 1,
-  //             overflow: TextOverflow.ellipsis,
-  //             style: TextStyle(
-  //               fontSize: fontSize12,
-  //               color: gBlackColor,
-  //               fontFamily: fontMedium,
-  //             ),
-  //           ),
-  //           if (data.isJain == "1") isJainTest(),
-  //           if (data.userLabelId != "null") isPriorityText(),
-  //         ],
-  //       ),
-  //     ),
-  //   );
-  // }
-  //
-  // // ================= RIGHT COLUMN =================
-  // Widget _buildRightRow(
-  //   BuildContext context,
-  //   PendingList data,
-  //   double approved,
-  //   double expected,
-  //   double location,
-  //   double action,
-  // ) {
-  //   return InkWell(
-  //     onTap: () => _openDetails(context, data),
-  //     child: SingleChildScrollView(
-  //       scrollDirection: Axis.horizontal,
-  //       child: Row(
-  //         children: [
-  //           _cell(
-  //             approved,
-  //             data.patient?.updatedAt != null
-  //                 ? DateFormat("dd MMM yyyy").format(
-  //                     DateTime.parse(data.patient!.updatedAt!),
-  //                   )
-  //                 : '',
-  //           ),
-  //           _cell(
-  //             expected,
-  //             data.patient?.shippingDeliveryDate != null
-  //                 ? DateFormat("dd MMM yyyy").format(
-  //                     DateFormat("dd/MM/yyyy")
-  //                         .parse(data.patient!.shippingDeliveryDate!),
-  //                   )
-  //                 : '',
-  //           ),
-  //           _cell(
-  //             location,
-  //             "${data.patient?.city ?? ''}, ${data.patient?.state ?? ''}",
-  //           ),
-  //           _cell(
-  //             action,
-  //             buildCell(data),
-  //           ),
-  //         ],
-  //       ),
-  //     ),
-  //   );
-  // }
-
-  // ================= ACTION =================
   Widget buildCell(PendingList data) {
     final provider = Provider.of<ShippingOrdersProvider>(context);
 
@@ -491,6 +292,15 @@ class _ApprovedListState extends State<ApprovedList> {
       isCourier: true,
       pinCode: data.patient?.user?.pincode ?? '',
       weight: provider.weightController.text,
+      onAddress: (widget.userDetails?.email == ShippingMemberStorage.debugAdminEmail)
+          ? () {
+              DialogHelper.showCommonDialog(
+                context: context,
+                title: data.patient?.user?.name ?? '',
+                content: AddressPopup(pending: data),
+              );
+            }
+          : null,
       onPack: provider.isPacking
           ? () {}
           : () async {

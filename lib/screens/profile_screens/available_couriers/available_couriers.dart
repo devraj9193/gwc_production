@@ -6,8 +6,8 @@ import '../../../controller/providers/profile_provider.dart';
 import '../../../utils/constants.dart';
 import '../../../utils/opacity_to_alpha.dart';
 import '../../../utils/responsive_helper.dart';
+import '../../../widgets/text_field_widgets/custom_date_text_field.dart';
 import '../../../widgets/widgets.dart';
-import '../purchase_list_screens/create_purchase_request/widgets/custom_date_text_field.dart';
 
 class AvailableCouriers extends StatefulWidget {
   const AvailableCouriers({super.key});

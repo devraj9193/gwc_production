@@ -11,17 +11,17 @@ import 'customers_list_widgets.dart';
 List shippingDetails = [
   {
     "title": "Mainfest",
-    "image": "assets/images/Group 3007.png",
+    "image": "assets/images/manifest.png",
     "id": "1",
   },
   {
     "title": "Labels",
-    "image": "assets/images/Group 3009.png",
+    "image": "assets/images/label.png",
     "id": "2",
   },
   {
     "title": "Welcome Letter",
-    "image": "assets/images/Group 3009.png",
+    "image": "assets/images/label.png",
     "id": "3",
   }
 ];

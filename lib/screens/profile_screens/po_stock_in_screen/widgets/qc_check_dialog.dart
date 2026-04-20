@@ -8,8 +8,8 @@ import 'package:gwc_shipping_web/common_widget/button/button_widget.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../controller/providers/po_provider.dart';
-import '../../purchase_list_screens/create_purchase_request/widgets/common_drop_down.dart';
-import '../../purchase_list_screens/create_purchase_request/widgets/custom_date_text_field.dart';
+import '../../../../widgets/text_field_widgets/common_drop_down.dart';
+import '../../../../widgets/text_field_widgets/custom_date_text_field.dart';
 
 void showQcTableDialog(BuildContext context) {
   final provider = Provider.of<POProvider>(context, listen: false);
@@ -96,7 +96,7 @@ void showQcTableDialog(BuildContext context) {
                         borderType: TextFieldBorderType.full,
                         keyboardType: TextInputType.number,
                         textInputAction: TextInputAction.next,
-                        borderColor: gGreyColor.withOpacity(0.3),
+                        borderClr: gGreyColor.withOpacity(0.3),
                         validator: (val) {
                           if (val == null || val.trim().isEmpty) {
                             return 'Purpose/Notes is required';
@@ -252,7 +252,7 @@ void showQcTableDialog(BuildContext context) {
                         borderType: TextFieldBorderType.full,
                         keyboardType: TextInputType.number,
                         textInputAction: TextInputAction.next,
-                        borderColor: gGreyColor.withOpacity(0.3),
+                        borderClr: gGreyColor.withOpacity(0.3),
                         // height: 5.h,
                         validator: (val) {
                           if (val == null || val.trim().isEmpty) {

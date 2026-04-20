@@ -141,7 +141,7 @@ class _GetDeliveryUpdateState extends State<GetDeliveryUpdate> {
                   SizedBox(
                     height: 4.h,
                     child: const Image(
-                      image: AssetImage("assets/images/Gut wellness logo.png"),
+                      image: AssetImage("assets/images/logo.png"),
                     ),
                   ),
                   Expanded(

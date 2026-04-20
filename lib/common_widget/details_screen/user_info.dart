@@ -153,9 +153,9 @@ class CommonProfileTileWidget extends StatelessWidget {
   Widget _buildAddress() {
     final addressParts = <String>[];
 
-    if (showAddressNo && (address2?.isNotEmpty ?? false)) {
-      addressParts.add(address2!);
-    }
+    // if (showAddressNo && (address2?.isNotEmpty ?? false)) {
+    //   addressParts.add(address2!);
+    // }
 
     if (city?.isNotEmpty ?? false) addressParts.add(city!);
     if (state?.isNotEmpty ?? false) addressParts.add(state!);

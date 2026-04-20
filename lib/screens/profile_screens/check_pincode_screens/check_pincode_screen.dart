@@ -7,7 +7,7 @@ import 'package:provider/provider.dart';
 import '../../../controller/providers/profile_provider.dart';
 import '../../../utils/constants.dart';
 import '../../../widgets/widgets.dart';
-import '../purchase_list_screens/create_purchase_request/widgets/custom_date_text_field.dart';
+import '../../../widgets/text_field_widgets/custom_date_text_field.dart';
 
 class CheckPinCodeScreen extends StatefulWidget {
   const CheckPinCodeScreen({

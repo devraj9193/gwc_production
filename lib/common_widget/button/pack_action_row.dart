@@ -5,9 +5,6 @@ import 'package:provider/provider.dart';
 
 import '../../controller/providers/profile_provider.dart';
 import '../../screens/shipping_orders/common_screen/courier_button.dart';
-import '../../utils/constants.dart';
-import '../../utils/opacity_to_alpha.dart';
-import '../../widgets/common_tooltip_widget.dart';
 import '../../widgets/widgets.dart';
 import 'common_circle_icon_button.dart';
 import 'pack_button_visibility.dart';
@@ -15,8 +12,12 @@ import 'pack_button_visibility.dart';
 class PackActionsRow extends StatelessWidget {
   final bool? isCourier;
   final bool? isPacking;
+  final VoidCallback? onAddress;
   final VoidCallback? onPack;
   final VoidCallback? onEditAndPack;
+  final VoidCallback? onAwb;
+  final VoidCallback? onNotes;
+  final VoidCallback? onUpdatePinCode;
   final String? pinCode;
   final String? weight;
 
@@ -24,8 +25,9 @@ class PackActionsRow extends StatelessWidget {
     super.key,
     this.isCourier = false,
     this.isPacking = false,
+    this.onAddress,
     this.onPack,
-    this.onEditAndPack,
+    this.onEditAndPack,this.onNotes,this.onAwb,this.onUpdatePinCode,
     this.pinCode,
     this.weight,
   });
@@ -34,8 +36,21 @@ class PackActionsRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
+        /// ADDRESS
+        if (onAddress != null) ...[
+          SizedBox(width: 0.6.w),
+          PackButtonVisibility(
+            child: CommonCircleIconButton(
+              icon: Icons.location_city_sharp,
+              tooltip: "Address",
+              onTap: onAddress,
+            ),
+          ),
+        ],
+
         /// PACK
-        if (onPack != null)
+        if (onPack != null) ...[
+          SizedBox(width: 0.6.w),
           (isPacking ?? false)
               ? Center(child: buildCircularIndicator())
               : PackButtonVisibility(
@@ -58,12 +73,11 @@ class PackActionsRow extends StatelessWidget {
                     },
                   ),
                 ),
-
-        /// SPACE
-        if (onPack != null && onEditAndPack != null) SizedBox(width: 0.6.w),
+        ],
 
         /// EDIT & PACK
-        if (onEditAndPack != null)
+        if (onEditAndPack != null) ...[
+          SizedBox(width: 0.6.w),
           PackButtonVisibility(
             child: CommonCircleIconButton(
               icon: Icons.edit_note,
@@ -84,17 +98,38 @@ class PackActionsRow extends StatelessWidget {
               },
             ),
           ),
-
-        /// SPACE
-        if ((onPack != null || onEditAndPack != null) && isCourier == true)
+        ],
+        if (onAwb != null)...[
           SizedBox(width: 0.6.w),
-
+          CommonCircleIconButton(
+            icon: Icons.local_shipping_outlined,
+            tooltip: "AWB Details",
+            onTap: onAwb,
+          ),],
+        if (onNotes != null) ...[
+          SizedBox(width: 0.6.w),
+           CommonCircleIconButton(
+             icon: Icons.edit_note_outlined,
+             tooltip: "Notes",
+             onTap: onNotes,
+           ),
+        ],
+        if (onUpdatePinCode != null) ...[
+          SizedBox(width: 0.6.w),
+          CommonCircleIconButton(
+            icon: Icons.location_on_outlined,
+            tooltip: "Update PinCode",
+            onTap: onUpdatePinCode,
+          ),
+        ],
         /// COURIER
-        if (isCourier ?? false)
+        if (isCourier ?? false) ...[
+          SizedBox(width: 0.6.w),
           CourierButton(
             pinCode: pinCode ?? '',
             weight: double.tryParse(weight ?? '') ?? 0,
           ),
+        ],
       ],
     );
   }

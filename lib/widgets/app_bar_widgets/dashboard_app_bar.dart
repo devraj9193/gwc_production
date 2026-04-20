@@ -53,7 +53,7 @@ class DashboardAppBar extends StatelessWidget {
                         height: 7.h,
                         child: const Image(
                           image:
-                              AssetImage("assets/images/Gut wellness logo.png"),
+                              AssetImage("assets/images/logo.png"),
                         ),
                       ),
                     if (title != null) ...[

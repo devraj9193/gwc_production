@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_sizer/flutter_sizer.dart';
 import 'package:gwc_shipping_web/utils/navigation_helper.dart';
 import 'package:provider/provider.dart';
+import '../../controller/model/login_model/login_model.dart';
 import '../../controller/model/shipping_orders_model/order_lists_model.dart';
 import '../../controller/providers/order_lists_provider.dart';
 import '../../controller/providers/search_filter_provider.dart';
@@ -18,8 +19,13 @@ import 'lists/rto_list.dart';
 
 class OrderScreen extends StatefulWidget {
   final int tapIndex;
+  final UserDetails? userDetails;
 
-  const OrderScreen({Key? key, required this.tapIndex}) : super(key: key);
+  const OrderScreen({
+    Key? key,
+    required this.tapIndex,
+    this.userDetails,
+  }) : super(key: key);
 
   @override
   State<OrderScreen> createState() => _OrderScreenState();
@@ -33,8 +39,8 @@ class _OrderScreenState extends State<OrderScreen>
     return shippingTabs.entries
         .firstWhere(
           (e) => e.value == index,
-      orElse: () => const MapEntry('approved', 0),
-    )
+          orElse: () => const MapEntry('approved', 0),
+        )
         .key;
   }
 
@@ -47,11 +53,12 @@ class _OrderScreenState extends State<OrderScreen>
 
     _tabController.addListener(() {
       if (_tabController.indexIsChanging) return;
-      NavigationHelper.goReplace(context,'/shipping/${_tabNameFromIndex(_tabController.index)}');
+      NavigationHelper.goReplace(
+          context, '/shipping/${_tabNameFromIndex(_tabController.index)}');
     });
 
-    Future.microtask(() =>
-        context.read<OrderListsProvider>().getShipmentList(1));
+    Future.microtask(
+        () => context.read<OrderListsProvider>().getShipmentList(1));
   }
 
   @override
@@ -90,19 +97,20 @@ class _OrderScreenState extends State<OrderScreen>
               unselectedLabelStyle: TabBarText().unSelectedText(),
               indicatorColor: tapIndicatorColor,
               tabs: [
-                buildTapCount('Approved', provider.pendingListCount),
-                buildTapCount('Paused', provider.pausedListCount),
-                buildTapCount('Ready to Dispatch', provider.packedListCount),
-                buildTapCount('In Transit', provider.dispatchedListCount),
-                buildTapCount('RTO', provider.rtoListCount),
+                buildTapCount('Approved', provider.pending.length),
+                buildTapCount('Paused', provider.paused.length),
+                buildTapCount('Ready to Dispatch', provider.dispatch.length),
+                buildTapCount('In Transit', provider.inTransit.length),
+                buildTapCount('RTO', provider.rto.length),
                 buildTapCount(
                     'Delivered', provider.ordersAndDeliveredListCount),
               ],
             ),
             Expanded(
-              child: provider.isListLoading
+              child: provider.isLoading(LoadingType.orders)
                   ? Center(child: buildCircularIndicator())
-                  : Container(color: gTapColor,
+                  : Container(
+                      color: gTapColor,
                       child: TabBarView(
                         controller: _tabController,
                         physics: const NeverScrollableScrollPhysics(),
@@ -114,6 +122,7 @@ class _OrderScreenState extends State<OrderScreen>
                             builder: (context, _) => ApprovedList(
                               pendingList: provider.pending,
                               tapIndex: '0',
+                              userDetails: widget.userDetails,
                             ),
                           ),
                           // Paused Tab
@@ -122,6 +131,7 @@ class _OrderScreenState extends State<OrderScreen>
                             create: (_) => SearchFilterProvider<PendingList>(),
                             builder: (context, _) => ApprovedList(
                               pendingList: provider.paused,
+                              userDetails: widget.userDetails,
                               tapIndex: '1',
                             ),
                           ),
@@ -133,6 +143,7 @@ class _OrderScreenState extends State<OrderScreen>
                               packedList: provider.dispatch,
                               isPacked: true,
                               tapIndex: '2',
+                              userDetails: widget.userDetails,isReadyToDispatch: true,
                             ),
                           ),
                           // In Transit Tab
@@ -143,6 +154,7 @@ class _OrderScreenState extends State<OrderScreen>
                               packedList: provider.inTransit,
                               isPacked: true,
                               tapIndex: '3',
+                              userDetails: widget.userDetails,
                             ),
                           ),
                           // RTO Tab
@@ -152,6 +164,7 @@ class _OrderScreenState extends State<OrderScreen>
                               packedList: provider.rto,
                               isPacked: true,
                               tapIndex: '4',
+                              userDetails: widget.userDetails,
                             ),
                           ),
                           // Delivered Tab
@@ -164,6 +177,7 @@ class _OrderScreenState extends State<OrderScreen>
                                   provider.combinedDeliveredAndOrders,
                               isPacked: true,
                               tapIndex: '5',
+                              userDetails: widget.userDetails,
                             ),
                           ),
                         ],

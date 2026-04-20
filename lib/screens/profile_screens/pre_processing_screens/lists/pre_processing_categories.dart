@@ -6,7 +6,7 @@ import 'package:gwc_shipping_web/utils/opacity_to_alpha.dart';
 import 'package:lottie/lottie.dart';
 
 import '../../../../utils/responsive_helper.dart';
-import '../../purchase_list_screens/create_purchase_request/widgets/custom_date_text_field.dart';
+import '../../../../widgets/text_field_widgets/custom_date_text_field.dart';
 import '../widgets/common_action_buttons.dart';
 import '../widgets/common_buttons.dart';
 import '../widgets/common_dialog.dart';

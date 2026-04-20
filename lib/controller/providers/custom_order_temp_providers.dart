@@ -19,27 +19,46 @@ enum LoadingType {
   getPreviousOrder,
   getCourier,
   updateOrder,
+  updateNotes,updatePinCode,
 }
 
 class CustomOrderTempProviders extends ChangeNotifier {
-  bool isShippingLoading = false;
-  bool isCourierPacking = false;
-  bool isUpdateOrderPacking = false;
-  bool isPreviousOrderLoading = false;
+  // ==========================================================
+  // 🔵 LOADING STATES
+  // ==========================================================
+  final Set<LoadingType> _loadingTypes = {};
+
+  bool isLoading(LoadingType type) => _loadingTypes.contains(type);
+
+  void setLoading(
+    bool value,
+    LoadingType type,
+  ) {
+    value ? _loadingTypes.add(type) : _loadingTypes.remove(type);
+    notifyListeners();
+  }
+
   final weightController = TextEditingController();
   final lengthController = TextEditingController();
   final breadthController = TextEditingController();
   final heightController = TextEditingController();
+
+  List<CustomOrdersTempList> customData = [];
 
   List<CustomOrdersTempList> pending = [];
   List<CustomOrdersTempList> packed = [];
   List<CustomOrdersTempList> dispatched = [];
   List<CustomOrdersTempList> delivered = [];
   List<CustomOrdersTempList> canceled = [];
+  List<CustomOrdersTempList> incorrectUsers = [];
 
   /// 🚚 Fetch and categorize orders
   Future<void> fetchOrdersList() async {
-    _setLoading(true, LoadingType.getShippingOrder);
+    setLoading(true, LoadingType.getShippingOrder);
+
+    /// ✅ CLEAR FIRST (IMPORTANT)
+    clearAllLists();
+
     try {
       final data = await NetworkService.get(
         GwcApi.getCustomOrdersTempApiUrl,
@@ -48,23 +67,39 @@ class CustomOrderTempProviders extends ChangeNotifier {
       final model = GetCustomOrdersTempModel.fromJson(data);
 
       if (model.success == true) {
-        clearAllLists();
+        customData = model.data ?? [];
 
-        for (final order in model.data ?? []) {
-          final status = order.status?.toUpperCase() ?? '';
+        for (final order in customData) {
+          final status = (order.status ?? '').toUpperCase();
+          final notes = order.notes?.trim();
 
-          if (status.isEmpty || status == 'NULL') {
-            /// Orders tab
+          /// ✅ Incorrect Users
+          if (notes != null && notes.isNotEmpty && notes != "null") {
+            incorrectUsers.add(order);
+          }
+
+          /// ✅ Pending
+          else if (status.isEmpty || status == 'NULL') {
             pending.add(order);
-          } else if (status == "1" || _isPackedStatus(status)) {
-            /// Partner Assigned tab
+          }
+
+          /// ✅ Packed
+          else if (status == "1" || _isPackedStatus(status)) {
             packed.add(order);
-          } else if (status == "DELIVERED") {
+          }
+
+          /// ✅ Delivered
+          else if (status == "DELIVERED") {
             delivered.add(order);
-          } else if (status == "CANCELLED") {
+          }
+
+          /// ✅ Cancelled
+          else if (status == "CANCELLED") {
             canceled.add(order);
-          } else {
-            /// Dispatched tab
+          }
+
+          /// ✅ Dispatched
+          else {
             dispatched.add(order);
           }
         }
@@ -72,7 +107,7 @@ class CustomOrderTempProviders extends ChangeNotifier {
     } catch (e) {
       debugPrint("fetchOrdersList error: $e");
     } finally {
-      _setLoading(false, LoadingType.getShippingOrder);
+      setLoading(false, LoadingType.getShippingOrder);
     }
   }
 
@@ -82,7 +117,7 @@ class CustomOrderTempProviders extends ChangeNotifier {
     required BuildContext context,
     required String phone,
   }) async {
-    _setLoading(true, LoadingType.getPreviousOrder);
+    setLoading(true, LoadingType.getPreviousOrder);
 
     try {
       final body = {"phone": phone};
@@ -98,16 +133,18 @@ class CustomOrderTempProviders extends ChangeNotifier {
     } catch (e) {
       debugPrint("Error packing order: $e");
     } finally {
-      _setLoading(false, LoadingType.getPreviousOrder);
+      setLoading(false, LoadingType.getPreviousOrder);
     }
   }
 
   void clearAllLists() {
+    customData.clear();
     pending.clear();
     packed.clear();
     dispatched.clear();
     canceled.clear();
     delivered.clear();
+    incorrectUsers.clear();
   }
 
   bool _isPackedStatus(String status) {
@@ -151,16 +188,18 @@ class CustomOrderTempProviders extends ChangeNotifier {
   bool _isPreferredCourier(String name) {
     final n = name.toLowerCase();
     return n.contains('delhivery') ||
-        n.contains('blue dart') ||
-        n.contains('amazon');
+        n.contains('amazon') ||
+        n.contains('blue dart');
   }
 
   int _courierPriority(String name) {
     final n = name.toLowerCase();
+
     if (n.contains('delhivery')) return 1;
-    if (n.contains('blue dart')) return 2;
-    if (n.contains('amazon')) return 3;
-    return 999; // lowest priority for others
+    if (n.contains('amazon')) return 2;
+    if (n.contains('blue dart')) return 3;
+
+    return 999;
   }
 
   Future<void> sendStatus(
@@ -169,7 +208,7 @@ class CustomOrderTempProviders extends ChangeNotifier {
     String pinCode, {
     bool isDialog = false,
   }) async {
-    _setLoading(true, LoadingType.getCourier);
+    setLoading(true, LoadingType.getCourier);
     try {
       final response = await NetworkService.post(
         GwcApi.serviceAvailabilityApiUrl,
@@ -232,17 +271,20 @@ class CustomOrderTempProviders extends ChangeNotifier {
       log('sendStatus error', error: e, stackTrace: st);
       DialogHelper.showErrorDialog(context, "Error", e.toString());
     } finally {
-      _setLoading(false, LoadingType.getCourier);
+      setLoading(false, LoadingType.getCourier);
     }
   }
 
   Future<void> _generatePickup(
-    BuildContext context,
-    List<AvailableCourierCompany> couriers,
-    String razorpayId,
-    bool closeDialogFirst,
-  ) async {
+      BuildContext context,
+      List<AvailableCourierCompany> couriers,
+      String razorpayId,
+      bool closeDialogFirst,
+      ) async {
     for (final courier in couriers) {
+      /// 🚫 Safety: stop if already completed
+      if (!isLoading(LoadingType.getCourier)) return;
+
       final body = {
         "weight": weightController.text,
         "length": lengthController.text,
@@ -252,54 +294,68 @@ class CustomOrderTempProviders extends ChangeNotifier {
         "custom_order_temp_id": razorpayId,
       };
 
-      final response =
-          await NetworkService.post(GwcApi.submitCustomOrdersTemp, body);
-      final model = SubmitCustomOrdersTempModel.fromJson(response);
+      try {
+        final response =
+        await NetworkService.post(GwcApi.submitCustomOrdersTemp, body);
 
-      if (model.success == true) {
-        _clearControllers();
+        final model = SubmitCustomOrdersTempModel.fromJson(response);
 
-        if (closeDialogFirst) {
-          Navigator.of(context, rootNavigator: true).pop();
-          removeFromPending(int.parse(razorpayId));
-        } else {
-          Navigator.of(context).pushReplacement(
-            MaterialPageRoute(
-              builder: (_) => const DashboardScreen(index: 2, tapIndex: 1),
-            ),
+        if (model.success == true) {
+          /// ✅ STOP further execution immediately
+          setLoading(false, LoadingType.getCourier);
+
+          _clearControllers();
+
+          if (closeDialogFirst) {
+            Navigator.of(context, rootNavigator: true).pop();
+            removeFromPending(int.parse(razorpayId));
+          } else {
+            Navigator.of(context).pushReplacement(
+              MaterialPageRoute(
+                builder: (_) =>
+                const DashboardScreen(index: 2, tapIndex: 1),
+              ),
+            );
+          }
+
+          final labelUrl = model.data?.payload?.labelUrl;
+
+          if (labelUrl != null && labelUrl.isNotEmpty) {
+            final uri = Uri(
+              path: '/labels',
+              queryParameters: {
+                'label': labelUrl,
+                'title': 'Shipping Label',
+                'courierName':
+                model.data?.payload?.courierName ?? '',
+                'from': "custom",
+                'tabIndex': '0',
+              },
+            ).toString();
+
+            NavigationHelper.goReplace(context, uri);
+          }
+
+          GwcApi().showSnackBar(
+            context,
+            model.message ?? 'Success',
+            isError: false,
+            isTopRight: true,
           );
+
+          return; // 🔥 VERY IMPORTANT (stop loop)
         }
 
-        final labelUrl = model.data?.payload?.labelUrl;
-
-        debugPrint("Label : $labelUrl");
-
-        if (labelUrl != null && labelUrl.isNotEmpty) {
-          final uri = Uri(
-            path: '/labels',
-            queryParameters: {
-              'label': labelUrl,
-              'title': 'Shipping Label',
-              'courierName': model.data?.payload?.courierName ?? '',
-              'from': "custom",
-              'tabIndex': '0',
-            },
-          ).toString();
-
-          /// ✅ WEB SAFE NAVIGATION
-          NavigationHelper.goReplace(context, uri);
-        }
-
-        GwcApi().showSnackBar(
-          context,
-          model.message ?? 'Success',
-          isError: false,
-        );
-        return;
+        debugPrint(
+            "❌ ${courier.courierName} failed, trying next...");
+      } catch (e) {
+        debugPrint(
+            "⚠️ ${courier.courierName} error, trying next...");
       }
-
-      debugPrint("Courier ${courier.courierName} failed, trying next...");
     }
+
+    /// ❌ All failed
+    setLoading(false, LoadingType.getCourier);
 
     GwcApi().showSnackBar(
       context,
@@ -309,13 +365,13 @@ class CustomOrderTempProviders extends ChangeNotifier {
   }
 
   Future<void> updateOrder(
-      BuildContext context,
-      String phone,
-      String awbNumber,
-      String courierId,
-      String tabIndex,
-      ) async {
-    _setLoading(true, LoadingType.updateOrder);
+    BuildContext context,
+    String phone,
+    String awbNumber,
+    String courierId,
+    String tabIndex,
+  ) async {
+    setLoading(true, LoadingType.updateOrder);
 
     final body = {
       "phone": phone,
@@ -325,7 +381,7 @@ class CustomOrderTempProviders extends ChangeNotifier {
 
     try {
       final response =
-      await NetworkService.post(GwcApi.updateCustomOrdersTemp, body);
+          await NetworkService.post(GwcApi.updateCustomOrdersTemp, body);
       final model = SubmitCustomOrdersTempModel.fromJson(response);
 
       if (model.success == true) {
@@ -359,20 +415,115 @@ class CustomOrderTempProviders extends ChangeNotifier {
       log('sendStatus error', error: e, stackTrace: st);
       DialogHelper.showErrorDialog(context, "Error", e.toString());
     } finally {
-      _setLoading(false, LoadingType.updateOrder);
+      setLoading(false, LoadingType.updateOrder);
     }
   }
 
-  void _setLoading(bool value, LoadingType type) {
-    if (type == LoadingType.getShippingOrder) {
-      isShippingLoading = value;
-    } else if (type == LoadingType.getPreviousOrder) {
-      isPreviousOrderLoading = value;
-    } else if (type == LoadingType.getCourier) {
-      isCourierPacking = value;
-    } else if (type == LoadingType.updateOrder) {
-      isUpdateOrderPacking = value;
+  Future<void> updateNotes({
+    required BuildContext context,
+    required Map<String, String> details,
+    required int tabIndex,
+    required String from,
+  }) async {
+    setLoading(true, LoadingType.updateNotes);
+
+    debugPrint("📦 PAYLOAD : $details");
+
+    try {
+      final res = await NetworkService.post(
+        from == "additional"
+            ? GwcApi.submitAdditionalOrdersNotesApiUrl
+            : GwcApi.submitCustomOrdersTempNotesApiUrl,
+        details,
+      );
+
+      debugPrint("📦 RESPONSE : $res");
+
+      /// ✅ safer status check
+      if (res["status"] == true || res["status"] == 200) {
+        GwcApi().showSnackBar(
+          context,
+          res["message"] ?? "Submitted Successfully!",
+        );
+
+        switch (from.toLowerCase()) {
+          case "additional":
+            NavigationHelper.push(
+              context,
+              DashboardScreen(index: 1, tapIndex: tabIndex),
+            );
+            break;
+
+          case "custom":
+            NavigationHelper.push(
+              context,
+              DashboardScreen(index: 2, tapIndex: tabIndex),
+            );
+            break;
+        }
+
+        return;
+      } else {
+        GwcApi().showSnackBar(context, res["message"], isError: true);
+      }
+    } catch (e) {
+      debugPrint("🔥 Error: $e");
+      GwcApi().showSnackBar(context, "Error $e", isError: true);
+    } finally {
+      setLoading(false, LoadingType.updateNotes);
     }
-    notifyListeners();
+  }
+
+  Future<void> updatePinCode({
+    required BuildContext context,
+    required Map<String, String> details,
+    required int tabIndex,
+    required String from,
+  }) async {
+    setLoading(true, LoadingType.updatePinCode);
+
+    debugPrint("📦 PAYLOAD : $details");
+
+    try {
+      final res = await NetworkService.post(
+         GwcApi.updatePinCodeApiUrl,
+        details,
+      );
+
+      debugPrint("📦 RESPONSE : $res");
+
+      /// ✅ safer status check
+      if (res["status"] == true || res["status"] == 200) {
+        GwcApi().showSnackBar(
+          context,
+          res["message"] ?? "Submitted Successfully!",
+        );
+
+        switch (from.toLowerCase()) {
+          case "additional":
+            NavigationHelper.push(
+              context,
+              DashboardScreen(index: 1, tapIndex: tabIndex),
+            );
+            break;
+
+          case "custom":
+            NavigationHelper.push(
+              context,
+              DashboardScreen(index: 2, tapIndex: tabIndex),
+            );
+            break;
+        }
+
+        return;
+      } else {
+        GwcApi().showSnackBar(context, res["message"], isError: true);
+      }
+    } catch (e) {
+      debugPrint("🔥 Error: $e");
+      GwcApi().showSnackBar(context, "Error $e", isError: true);
+    } finally {
+      setLoading(false, LoadingType.updatePinCode);
+    }
   }
 }

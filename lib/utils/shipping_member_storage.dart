@@ -1,6 +1,7 @@
 class ShippingMemberStorage {
   static String adminEmail = "hanita@gmail.com";
-  // "vilayat@fembuddy.com";
+
+  static String debugAdminEmail = "vilayat@fembuddy.com";
 
   static String shippingMemberId = "shippingMemberId";
   static String shippingMemberName = "shippingMemberName";

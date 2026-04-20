@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_sizer/flutter_sizer.dart';
+import 'package:gwc_shipping_web/common_widget/button/button_widget.dart';
 import 'package:gwc_shipping_web/utils/opacity_to_alpha.dart';
+import 'package:gwc_shipping_web/widgets/loading_indicator.dart';
 import 'package:gwc_shipping_web/widgets/widgets.dart';
 import '../../../utils/common_screen_widget.dart';
 import '../../../utils/constants.dart';
@@ -201,34 +203,58 @@ class _PackedDetailsDialogState extends State<PackedDetailsDialog> {
 
                     // Submit
                     Center(
-                      child: widget.isPacking
-                          ? buildCircularIndicator()
-                          : GestureDetector(
-                              onTap: widget.isPacking ? (){} : () {
-                                if (_formKey.currentState!.validate()) {
-                                  widget.onSubmit();
-                                } else {
-                                  GwcApi().showSnackBar(
-                                    context,
-                                    "Please Enter Valid Input",
-                                    isError: true,
-                                  );
-                                }
-                              },
-                              child: Container(
-                                padding: EdgeInsets.symmetric(
-                                    vertical: 1.5.h, horizontal: 5.w),
-                                decoration: BoxDecoration(
-                                  color: gSecondaryColor,
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                child: SelectableText(
-                                  'Submit',
-                                  style: LoginScreen().buttonText(gWhiteColor),
-                                ),
-                              ),
-                            ),
+                      child: IntrinsicWidth(
+                        child: ButtonWidget(
+                            text: "Submit",
+                            onPressed: widget.isPacking
+                                ? (){}
+                                : () {
+                              if (_formKey.currentState!.validate()) {
+                                widget.onSubmit();
+                              } else {
+                                GwcApi().showSnackBar(
+                                  context,
+                                  "Please Enter Valid Input",
+                                  isError: true,
+                                );
+                              }
+                            },
+                            isLoading: widget.isPacking,
+                          radius: 8,
+                        ),
+                      ),
                     ),
+                    // Center(
+                    //   child: widget.isPacking
+                    //       ? const LoadingIndicator()
+                    //       : GestureDetector(
+                    //           onTap: widget.isPacking
+                    //               ? null
+                    //               : () {
+                    //                   if (_formKey.currentState!.validate()) {
+                    //                     widget.onSubmit();
+                    //                   } else {
+                    //                     GwcApi().showSnackBar(
+                    //                       context,
+                    //                       "Please Enter Valid Input",
+                    //                       isError: true,
+                    //                     );
+                    //                   }
+                    //                 },
+                    //           child: Container(
+                    //             padding: EdgeInsets.symmetric(
+                    //                 vertical: 1.5.h, horizontal: 5.w),
+                    //             decoration: BoxDecoration(
+                    //               color: gSecondaryColor,
+                    //               borderRadius: BorderRadius.circular(10),
+                    //             ),
+                    //             child: SelectableText(
+                    //               'Submit',
+                    //               style: LoginScreen().buttonText(gWhiteColor),
+                    //             ),
+                    //           ),
+                    //         ),
+                    // ),
                   ],
                 ),
               ),

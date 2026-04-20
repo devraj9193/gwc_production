@@ -1,36 +1,38 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_sizer/flutter_sizer.dart';
 import 'package:gwc_shipping_web/widgets/no_data.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+
 import '../../../common_widget/list/awb_copy_row.dart';
 import '../../../common_widget/list/group_divider.dart';
 import '../../../common_widget/list/group_title_row.dart';
 import '../../../common_widget/list/search_and_filter.dart';
+import '../../../controller/model/login_model/login_model.dart';
 import '../../../controller/providers/order_lists_provider.dart';
 import '../../../controller/providers/search_filter_provider.dart';
-import '../../../utils/app_config.dart';
-import '../../../utils/common_screen_widget.dart';
 import '../../../utils/constants.dart';
+import '../../../utils/dialog_helper.dart';
 import '../../../utils/navigation_helper.dart';
 import '../../../utils/opacity_to_alpha.dart';
+import '../../../utils/shipping_member_storage.dart';
 import '../../../widgets/custom_tag_icon.dart';
 import '../../../widgets/customers_list_widgets.dart';
 import '../../../widgets/location_labels_buttons.dart';
-import '../../../widgets/shipping_grid_view_data.dart';
 import '../../custom_orders_temp/widgets/order_time_line.dart';
-import '../shipping_details_screen.dart';
+import '../common_screen/address_popup.dart';
 
 class RtoList extends StatefulWidget {
   final List packedList;
   final bool isPacked;
+  final UserDetails? userDetails;
+
   final String? tapIndex;
 
   const RtoList(
       {Key? key,
       required this.packedList,
       this.isPacked = false,
+      this.userDetails,
       this.tapIndex})
       : super(key: key);
 
@@ -207,6 +209,15 @@ class _RtoListState extends State<RtoList> {
                   showTrackIcon: true,
                   from: 'shipping',
                   awb: order.awbCode,
+                  onAddress: (widget.userDetails?.email == ShippingMemberStorage.debugAdminEmail)
+                      ? () {
+                    DialogHelper.showCommonDialog(
+                      context: context,
+                      title: "Address",
+                      content: AddressPopup(pending: data),
+                    );
+                  }
+                      : null,
                 ),
             ],
           ),

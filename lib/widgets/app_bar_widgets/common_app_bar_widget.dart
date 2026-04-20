@@ -61,19 +61,20 @@ class CommonAppBarWidget extends StatelessWidget
         title: customTitle ??
             Row(
               children: [
-                if (showDrawer)
-                SizedBox(width: 1.5.w),
-                if (showDrawer)
+                if (showDrawer) ...[
+                  SizedBox(width: 1.5.w),
                   InkWell(
                     onTap: onDrawerTap,
                     child: Icon(Icons.menu, color: gBlackColor, size: 4.h),
                   ),
+                ],
                 if (showBack)
                   InkWell(
                     onTap: onBackTap ?? () => Navigator.pop(context),
                     borderRadius: BorderRadius.circular(8),
                     child: Container(
-                      padding: EdgeInsets.all(8),
+                      padding: const EdgeInsets.all(8),
+                      margin: EdgeInsets.only(left: 1.w),
                       decoration: BoxDecoration(
                         color: Colors.transparent,
                         borderRadius: BorderRadius.circular(8),
@@ -88,21 +89,23 @@ class CommonAppBarWidget extends StatelessWidget
                 // if (showBack) SizedBox(width: 1.w),
                 if (showTitleText && title != null)
                   Expanded(
-                    child: SelectableText(
+                    child: Text(
                       title!,
                       maxLines: 2,
                       style: TextStyle(
                         color: gBlackColor,
-                        fontSize: titleFontSize ?? fontSize18,
+                        fontSize: titleFontSize ?? fontSize14,
                         fontFamily: fontMedium,
                       ),
                     ),
                   )
                 else if (showLogo)
                   Padding(
-                    padding: EdgeInsets.only(left: 0.5.w),
-                    child: Image.asset("assets/images/Gut wellness logo.png",
-                        height: 8.h),
+                    padding: EdgeInsets.only(left: 0.w),
+                    child: Image.asset(
+                      "assets/images/logo.png",
+                      height: 7.h,
+                    ),
                   ),
               ],
             ),

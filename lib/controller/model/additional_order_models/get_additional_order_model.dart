@@ -41,6 +41,7 @@ class AdditionalOrders {
   String? razorpayOrderId;
   String? paymentStatus;
   String? totalAmount;
+  String? notes;
   String? createdAt;
   String? updatedAt;
   String? packageImageUrl;
@@ -61,7 +62,7 @@ class AdditionalOrders {
     this.paymentId,
     this.razorpayOrderId,
     this.paymentStatus,
-    this.totalAmount,
+    this.totalAmount,this.notes,
     this.createdAt,
     this.updatedAt,
     this.packageImageUrl,
@@ -89,6 +90,7 @@ class AdditionalOrders {
     razorpayOrderId: json["razorpay_order_id"].toString(),
     paymentStatus: json["payment_status"].toString(),
     totalAmount: json["total_amount"].toString(),
+      notes:json['notes'].toString(),
     createdAt: json["created_at"].toString(),
     updatedAt: json["updated_at"].toString(),
     packageImageUrl: json['package_image_url'].toString(),
@@ -112,6 +114,7 @@ class AdditionalOrders {
     "razorpay_order_id": razorpayOrderId,
     "payment_status": paymentStatus,
     "total_amount": totalAmount,
+    'notes':notes,
     "created_at": createdAt,
     "updated_at": updatedAt,
     'package_image_url':packageImageUrl,

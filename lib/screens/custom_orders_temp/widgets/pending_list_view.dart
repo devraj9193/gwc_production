@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_sizer/flutter_sizer.dart';
+import 'package:gwc_shipping_web/screens/custom_orders_temp/widgets/notes_popup.dart';
+import 'package:gwc_shipping_web/screens/custom_orders_temp/widgets/update_pin_code_popup.dart';
+import 'package:gwc_shipping_web/screens/summary_screens/custom_order_month_summary.dart';
 import 'package:gwc_shipping_web/utils/opacity_to_alpha.dart';
 import 'package:gwc_shipping_web/widgets/common_divider.dart';
 import 'package:gwc_shipping_web/widgets/no_data.dart';
-import 'package:gwc_shipping_web/widgets/text_field_widgets/common_drop_down.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
+import '../../../common_widget/awb_popup/awb_popup.dart';
 import '../../../common_widget/button/pack_action_row.dart';
 import '../../../common_widget/list/group_divider.dart';
 import '../../../common_widget/list/group_title_row.dart';
@@ -22,6 +25,7 @@ import '../../../utils/gwc_apis.dart';
 import '../../../utils/shipping_member_storage.dart';
 import '../../../widgets/common_dialog.dart';
 import '../../../widgets/common_tooltip_widget.dart';
+import '../../../widgets/widgets.dart';
 import '../../ship_rocket_order_list_screens/widget/weight_calculation_data.dart';
 import '../../shipping_orders/common_screen/packed_details_dialog.dart';
 import '../../summary_screens/custom_order_summary_screen.dart';
@@ -32,10 +36,12 @@ import 'previous_order_card.dart';
 class PendingListView extends StatefulWidget {
   final List<CustomOrdersTempList> item;
   final UserDetails? userDetails;
+  final bool isIncorrectUsers;
   const PendingListView({
     Key? key,
     required this.item,
     this.userDetails,
+    this.isIncorrectUsers = false,
   }) : super(key: key);
 
   @override
@@ -43,85 +49,118 @@ class PendingListView extends StatefulWidget {
 }
 
 class _PendingListViewState extends State<PendingListView> {
+  final Set<String> uniqueItemNames = {};
+
+  @override
+  void initState() {
+    super.initState();
+
+    final provider = Provider.of<SearchFilterProvider<CustomOrdersTempList>>(
+      context,
+      listen: false,
+    );
+
+    final isAdmin =
+        widget.userDetails?.email == ShippingMemberStorage.adminEmail;
+
+    provider.searchFieldExtractor = (item) {
+      if (isAdmin) {
+        return '${item.name ?? ''} ${item.phone ?? ''}';
+      }
+      return item.name ?? '';
+    };
+
+    provider.updatedDateExtractor = (item) {
+      final dateStr = item.approvedDate;
+
+      if (dateStr == null || dateStr == "null" || dateStr.isEmpty) {
+        return DateTime(1970);
+      }
+
+      return DateTime.tryParse(dateStr) ?? DateTime(1970);
+    };
+
+    provider.itemNameExtractor =
+        (item) => ItemNameFormatter.format(item.itemName);
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      provider.setItemNames(uniqueItemNames);
+      provider.setOriginalList(widget.item);
+      provider.applyAllFilters();
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     final searchProvider =
         Provider.of<SearchFilterProvider<CustomOrdersTempList>>(context);
 
-    final selectedItem = searchProvider.selectedItemName;
-
-    final isAdmin =
-        widget.userDetails?.email == ShippingMemberStorage.adminEmail;
-
-    List<CustomOrdersTempList> filteredList = widget.item.where((item) {
-      final searchText = searchProvider.searchText.toLowerCase();
-
-      final nameMatch = (item.name ?? '').toLowerCase().contains(searchText);
-
-      final phoneMatch = isAdmin
-          ? (item.phone ?? '').toLowerCase().contains(searchText)
-          : false;
-
-      final matchesSearch =
-      searchText.isEmpty ? true : (nameMatch || phoneMatch);
-
-      final matchesDate = searchProvider.selectedDate == null
-          ? true
-          : DateFormat('dd/MM/yyyy')
-          .format(DateTime.parse(item.approvedDate ?? '')) ==
-          DateFormat('dd/MM/yyyy')
-              .format(searchProvider.selectedDate!);
-
-      /// ✅ ITEM NAME FILTER (provider already has value)
-      final matchesItem = selectedItem == "All Items"
-          ? true
-          : ItemNameFormatter.format(item.itemName) == selectedItem;
-
-      return matchesSearch && matchesDate && matchesItem;
-    }).toList();
-
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final itemNames = widget.item
-          .map((e) => ItemNameFormatter.format(e.itemName))
-          .where((e) => e.isNotEmpty)
-          .toSet();
-
-      searchProvider.setItemNames(itemNames);
-    });
-
     return Column(
       children: [
         SearchFilterBar<CustomOrdersTempList>(
           provider: searchProvider,
           isPending: true,
+          itemNameFilter: true,
           isOnSummary: () {
-            showDateRangeSummariesPopup(context, widget.item);
+            showDialog(
+              context: context,
+              barrierDismissible: false,
+              builder: (_) => CommonDialog(
+                title: "Date Range Summary",
+                content: CustomOrderSummaryScreen(item: widget.item),
+              ),
+            );
           },
-
-          /// ✅ ITEM NAME DROPDOWN PASSED HERE
-          itemNameFilter: SizedBox(
-            width: MediaQuery.of(context).size.shortestSide < 600 ? 35.w : 20.w,
-            child: CommonDropdown(
-              label: '',
-              value: searchProvider.selectedItemName,
-              priority: searchProvider.itemNames,
-              showCheckIcon: false,
-              isFullBorder: true,
-              onChanged: (v) {
-                if (v != null) {
-                  searchProvider.setSelectedItemName(v);
-                }
-              },
-            ),
-          ),
+          isMonthSummary: () {
+            showDialog(
+              context: context,
+              barrierDismissible: false,
+              builder: (_) => CommonDialog(
+                title: "Month Wise Summary",
+                content: CustomOrderMonthSummary(item: widget.item),
+              ),
+            );
+          },
         ),
-
         Expanded(
-          child: SingleChildScrollView(
-            child: filteredList.isNotEmpty
-                ? buildGroupedList(filteredList)
-                : const NoData(),
+          child: Consumer<SearchFilterProvider<CustomOrdersTempList>>(
+            builder: (_, provider, __) {
+              if (widget.item.isEmpty) {
+                return const NoData();
+              }
+
+              /// ⏳ Initial state (before filters applied)
+              if (provider.filteredList.isEmpty &&
+                  provider.originalList.isEmpty) {
+                return Center(child: buildCircularIndicator());
+              }
+
+              /// 🔍 Filter applied but no results
+              if (provider.filteredList.isEmpty) {
+                return Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(Icons.search_off,
+                          size: 40, color: Colors.grey),
+                      const SizedBox(height: 8),
+                      const Text("No results found"),
+                      const SizedBox(height: 8),
+                      TextButton(
+                        onPressed: () {
+                          provider.clearFilters();
+                        },
+                        child: const Text("Clear Filters"),
+                      )
+                    ],
+                  ),
+                );
+              }
+
+              return SingleChildScrollView(
+                child: buildGroupedList(provider.filteredList),
+              );
+            },
           ),
         ),
       ],
@@ -129,49 +168,34 @@ class _PendingListViewState extends State<PendingListView> {
   }
 
   Widget buildGroupedList(List<CustomOrdersTempList> list) {
-    Map<String, List<CustomOrdersTempList>> groupByDate(
-        List<CustomOrdersTempList> list) {
-      final Map<String, List<CustomOrdersTempList>> grouped = {};
+    final Map<String, List<CustomOrdersTempList>> grouped = {};
 
-      for (var item in list) {
-        // 🔴 PENDING APPROVAL GROUP
-        if (item.approvedDate == null || item.approvedDate == "null") {
-          grouped.putIfAbsent("PENDING_APPROVAL", () => []);
-          grouped["PENDING_APPROVAL"]!.add(item);
-          continue;
-        }
-
-        // ✅ APPROVED DATE GROUP
-        DateTime? date = DateTime.tryParse(item.approvedDate!);
-        if (date == null) continue;
-
-        String dateKey = DateFormat("dd MMM yyyy").format(date);
-
-        grouped.putIfAbsent(dateKey, () => []);
-        grouped[dateKey]!.add(item);
+    for (var item in list) {
+      if (item.approvedDate == null || item.approvedDate == "null") {
+        grouped.putIfAbsent("PENDING_APPROVAL", () => []).add(item);
+        continue;
       }
 
-      return grouped;
-    }
+      final date = DateTime.tryParse(item.approvedDate!);
+      if (date == null) continue;
 
-    final grouped = groupByDate(list);
+      final key = DateFormat("dd MMM yyyy").format(date);
+      grouped.putIfAbsent(key, () => []).add(item);
+    }
 
     return ListView(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       children: grouped.entries.map((entry) {
-        final isPendingApproval = entry.key == "PENDING_APPROVAL";
-        final dateTitle =
-        isPendingApproval ? "Approval Pending" : entry.key;
-        final items = entry.value;
-        final count = items.length;
+        final isPending = entry.key == "PENDING_APPROVAL";
+        final title = isPending ? "Approval Pending" : entry.key;
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             DateCountSummaryRow(
-              date: dateTitle,
-              count: count,
+              date: title,
+              count: entry.value.length,
               child: InkWell(
                 onTap: () {
                   final itemCounts = buildItemCount(
@@ -180,8 +204,8 @@ class _PendingListViewState extends State<PendingListView> {
                   showItemSummariesPopup(
                     context,
                     itemCounts,
-                    dateTitle,
-                    count.toString(),
+                    title,
+                    entry.value.length.toString(),
                   );
                 },
                 child: Container(
@@ -206,13 +230,10 @@ class _PendingListViewState extends State<PendingListView> {
               ),
             ),
             ListView.builder(
-              itemCount: items.length,
+              itemCount: entry.value.length,
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
-              itemBuilder: (context, index) {
-                final isLastItem = index == items.length - 1;
-                return buildMainView(items[index], isLastInGroup: isLastItem);
-              },
+              itemBuilder: (_, index) => buildMainView(entry.value[index]),
             ),
             const CustomGroupDivider(isLastInGroup: true),
             SizedBox(height: 1.h),
@@ -222,122 +243,158 @@ class _PendingListViewState extends State<PendingListView> {
     );
   }
 
-  Widget buildMainView(CustomOrdersTempList data,
-      {bool isLastInGroup = false}) {
-    // final updatedDate = DateTime.tryParse(data.createdAt ?? '');
-
+  Widget buildMainView(CustomOrdersTempList data) {
     final parsedPrice = double.tryParse(data.price ?? '0') ?? 0.0;
     final matched = subtotalMapping[parsedPrice];
-    // final isCourier = matched != null;
     final weight = matched?['weight'] ?? 0;
 
-    return GestureDetector(
-      onTap: () {
-        // Optional: Navigate to details
-      },
-      child: Card(
-        color: gWhiteColor,
-        elevation: 1,
-        shadowColor: gBlackColor.withAlpha(AlphaHelper.fromOpacity(0.5)),
-        margin: EdgeInsets.only(left: 1.5.w, right: 1.5.w, bottom: 1.5.h),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(6),
-          side: BorderSide(
-            color: gGreyColor.withAlpha(AlphaHelper.fromOpacity(0.1)),
-            width: 1,
-          ),
-        ),
-        child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: 1.5.w, vertical: 2.h),
-          child: Column(
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            SelectableText(
-                              data.name ?? "",
-                              style: AllListText().headingText(),
-                            ),
-                            SizedBox(width: 0.5.w),
-                            if (data.isRepeat == "1")
-                              Tooltip(
-                                message: "Previous Orders",
-                                child: GestureDetector(
-                                  onTap: () {
-                                    showPreviousOrdersPopup(
-                                      context,
-                                      title: data.name ?? '',
-                                      phone: data.phone ?? '',
-                                    );
-                                  },
-                                  child: Icon(
-                                    Icons.history,
-                                    size: 2.5.h,
-                                    color: gSecondaryColor,
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
-                        SelectableText(
-                          ItemNameFormatter.format(data.itemName),
-                          style: AllListText()
-                              .subHeadingText(clr: gSecondaryColor),
-                        ),
-                        SelectableText(
-                          "${data.city ?? "-"}, ${data.state ?? "-"} - ${data.pincode}.",
-                          style: AllListText().subHeadingText(),
-                        ),
-                        if (widget.userDetails?.email ==
-                            ShippingMemberStorage.adminEmail)
-                          SelectableText(
-                            data.phone ?? "-",
-                            style: AllListText().subHeadingText(),
-                          ),
-                      ],
-                    ),
-                  ),
-                  PackActionsRow(
-                    isPacking: false,
-                    isCourier: false,
-                    pinCode: data.pincode ?? '',
-                    weight: weight.toString(),
-                    onPack: () => buildPackedDetails(data),
-                  ),
-                ],
-              ),
-              const CommonDivider(),
-              OrderTimeline(
-                createdAt: data.createdAt,
-                approvedDate: data.approvedDate,
-                packedDate: data.packedDate,
-                dispatchedDate: data.dispatchedDate,
-                isPendingList: true,
-              ),
-            ],
-          ),
+    return Card(
+      color: gWhiteColor,
+      elevation: 1,
+      shadowColor: gBlackColor.withAlpha(AlphaHelper.fromOpacity(0.5)),
+      margin: EdgeInsets.only(left: 1.5.w, right: 1.5.w, bottom: 1.5.h),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(6),
+        side: BorderSide(
+          color: gGreyColor.withAlpha(AlphaHelper.fromOpacity(0.1)),
+          width: 1,
         ),
       ),
-    );
-  }
-
-  void showDateRangeSummariesPopup(
-    BuildContext context,
-    List<CustomOrdersTempList> item,
-  ) {
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => CommonDialog(
-        title: "Date Range Summary",
-        content: CustomOrderSummaryScreen(item: item),
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: 1.5.w, vertical: 2.h),
+        child: Column(
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          SelectableText(
+                            data.name ?? "",
+                            style: AllListText().headingText(),
+                          ),
+                          SizedBox(width: 0.5.w),
+                          if (data.isRepeat == "1")
+                            Tooltip(
+                              message: "Previous Orders",
+                              child: GestureDetector(
+                                onTap: () {
+                                  showPreviousOrdersPopup(
+                                    context,
+                                    title: data.name ?? '',
+                                    phone: data.phone ?? '',
+                                  );
+                                },
+                                child: Icon(
+                                  Icons.history,
+                                  size: 2.5.h,
+                                  color: gSecondaryColor,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                      SelectableText(
+                        ItemNameFormatter.format(data.itemName),
+                        style:
+                            AllListText().subHeadingText(clr: gSecondaryColor),
+                      ),
+                      SelectableText(
+                        "${data.city ?? "-"}, ${data.state ?? "-"} - ${data.pincode}.",
+                        style: AllListText().subHeadingText(),
+                      ),
+                      if (widget.userDetails?.email ==
+                          ShippingMemberStorage.adminEmail) ...[
+                        SelectableText(
+                          data.phone ?? "-",
+                          style: AllListText().subHeadingText(),
+                        ),
+                        SelectableText(
+                          data.email ?? "-",
+                          style: AllListText().subHeadingText(),
+                        ),
+                      ],
+                      if (data.notes != null &&
+                          data.notes!.toLowerCase() != "null" &&
+                          data.notes!.trim().isNotEmpty)
+                        SelectableText(
+                          data.notes!,
+                          style:
+                              AllListText().subHeadingText(clr: Colors.orange),
+                        ),
+                    ],
+                  ),
+                ),
+                PackActionsRow(
+                  isPacking: false,
+                  isCourier: false,
+                  pinCode: data.pincode ?? '',
+                  weight: weight.toString(),
+                  onPack: () => buildPackedDetails(data),
+                  onNotes: () {
+                    showDialog(
+                      context: context,
+                      barrierDismissible: false,
+                      builder: (_) => NotesPopup(
+                        id: data.id.toString(),
+                        name: data.name ?? '',
+                        note: data.notes ?? '',
+                        tabIndex: 0,
+                        from: "custom",
+                      ),
+                    );
+                  },
+                  onAwb: (widget.userDetails?.email ==
+                          ShippingMemberStorage.adminEmail)
+                      ? () {
+                          showDialog(
+                            context: context,
+                            barrierDismissible: false,
+                            builder: (_) => AwbPopup(
+                              parentContext: context,
+                              id: data.id.toString(),
+                              name: data.name ?? '',
+                              type: "custom",
+                            ),
+                          );
+                        }
+                      : null,
+                  onUpdatePinCode: (widget.isIncorrectUsers &&
+                          data.notes != null &&
+                          data.notes!.toLowerCase().contains("invalid pincode"))
+                      ? () {
+                          showDialog(
+                            context: context,
+                            barrierDismissible: false,
+                            builder: (_) => UpdatePinCodePopup(
+                              id: data.id.toString(),
+                              name: data.name ?? '',
+                              note: data.notes ?? '',
+                              pinCode: data.pincode ?? '',
+                              tabIndex: 5,
+                              from: "custom",
+                            ),
+                          );
+                        }
+                      : null,
+                ),
+              ],
+            ),
+            const CommonDivider(),
+            OrderTimeline(
+              createdAt: data.createdAt,
+              approvedDate: data.approvedDate,
+              packedDate: data.packedDate,
+              dispatchedDate: data.dispatchedDate,
+              isPendingList: true,
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -438,8 +495,10 @@ class _PendingListViewState extends State<PendingListView> {
             lengthController: provider.lengthController,
             breadthController: provider.breadthController,
             heightController: provider.heightController,
-            isPacking: provider.isCourierPacking,
+            isPacking: provider.isLoading(LoadingType.getCourier),
             onSubmit: () {
+              if (provider.isLoading(LoadingType.getCourier)) return;
+
               if (provider.weightController.text.isNotEmpty &&
                   provider.lengthController.text.isNotEmpty &&
                   provider.breadthController.text.isNotEmpty &&

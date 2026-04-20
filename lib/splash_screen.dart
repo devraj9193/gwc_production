@@ -36,7 +36,7 @@ class _SplashScreenState extends State<SplashScreen> with WidgetsBindingObserver
               width: 50.w,
               height: 50.h,
               image: const AssetImage(
-                "assets/images/Gut wellness logo.png",
+                "assets/images/logo.png",
               ),
             ),
           ),

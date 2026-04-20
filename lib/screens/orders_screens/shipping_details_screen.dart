@@ -12,8 +12,8 @@ import '../../routes/app_router.dart';
 import '../../utils/common_utils.dart';
 import '../../utils/constants.dart';
 import '../../utils/navigation_helper.dart';
+import '../../widgets/app_bar_widgets/common_app_bar_widget.dart';
 import '../../widgets/shipping_grid_view_data.dart';
-import '../../widgets/widgets.dart';
 import 'common_screen/shipping_grid_view_widget.dart';
 import 'shipping_product_screen/packed_product_details.dart';
 import 'shipping_product_screen/paused_packed_details.dart';
@@ -184,51 +184,47 @@ class _ShippingDetailsScreenState extends State<ShippingDetailsScreen> {
       canPop: false,
       child: Scaffold(
         backgroundColor: gWhiteColor,
+        appBar:CommonAppBarWidget(
+          showLogo: true,
+          onBackTap: () {
+            final tabName = tabNameFromIndex(
+              index: widget.tapIndex,
+              tabMap: shippingTabs,
+              defaultTab: 'approved',
+            );
+            NavigationHelper.goReplace(context, '/shipping/$tabName');
+          },
+          customAction: ActionWidget(
+            onShoppingItems: () {
+              NavigationHelper.goPush(
+                context,
+                Uri(
+                  path: '/old_shipping_product_screen',
+                  queryParameters: {"userId": userId},
+                ).toString(),
+              );
+            },
+            onUpload: () {
+              NavigationHelper.goPush(
+                context,
+                Uri(
+                  path: '/upload_screen',
+                  queryParameters: {
+                    "userName": userName,
+                    "address": address,
+                    "addressNo": addressNo,
+                    "userId": userId,
+                    'orderId': orders.first.orderId,
+                  },
+                ).toString(),
+              );
+            },
+          ),
+        ),
         body: SafeArea(
           child: Column(
             children: [
-              Padding(
-                padding: EdgeInsets.symmetric(horizontal: 3.w),
-                child: buildAppBar(
-                  () {
-                    final tabName = tabNameFromIndex(
-                      index: widget.tapIndex,
-                      tabMap: shippingTabs,
-                      defaultTab: 'approved',
-                    );
-                    NavigationHelper.goReplace(context, '/shipping/$tabName');
-                  },
-                  customAction: true,
-                  actions: [
-                    ActionWidget(
-                      onShoppingItems: () {
-                        NavigationHelper.goPush(
-                          context,
-                          Uri(
-                            path: '/old_shipping_product_screen',
-                            queryParameters: {"userId": userId},
-                          ).toString(),
-                        );
-                      },
-                      onUpload: () {
-                        NavigationHelper.goPush(
-                          context,
-                          Uri(
-                            path: '/upload_screen',
-                            queryParameters: {
-                              "userName": userName,
-                              "address": address,
-                              "addressNo": addressNo,
-                              "userId": userId,
-                              'orderId': orders.first.orderId,
-                            },
-                          ).toString(),
-                        );
-                      },
-                    ),
-                  ],
-                ),
-              ),
+
               Expanded(
                 child: SingleChildScrollView(
                   padding: EdgeInsets.symmetric(vertical: 1.h),

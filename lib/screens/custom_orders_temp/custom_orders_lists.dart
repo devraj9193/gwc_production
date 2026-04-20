@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_sizer/flutter_sizer.dart';
 import 'package:provider/provider.dart';
 
-import '../../controller/model/custom_orders_temp_models/RepeatUserModel.dart';
 import '../../controller/model/login_model/login_model.dart';
 import '../../controller/model/custom_orders_temp_models/get_custom_orders_temp_model.dart';
 import '../../controller/providers/custom_order_temp_providers.dart';
@@ -41,7 +40,7 @@ class _CustomOrdersListsState extends State<CustomOrdersLists>
     super.initState();
 
     tabController = TabController(
-      length: 5,
+      length: 6,
       initialIndex: widget.tapIndex,
       vsync: this,
     );
@@ -117,12 +116,13 @@ class _CustomOrdersListsState extends State<CustomOrdersLists>
                 buildTapCount('Dispatched', provider.dispatched.length),
                 buildTapCount('Delivered', provider.delivered.length),
                 buildTapCount('Canceled', provider.canceled.length),
+                buildTapCount('Incorrect users', provider.incorrectUsers.length),
               ],
             ),
 
             /// 🔹 TAB CONTENT
             Expanded(
-              child: provider.isShippingLoading
+              child: provider.isLoading(LoadingType.getShippingOrder)
                   ? Center(child: buildCircularIndicator())
                   : Container(
                       color: gTapColor,
@@ -130,14 +130,13 @@ class _CustomOrdersListsState extends State<CustomOrdersLists>
                         controller: tabController,
                         physics: const NeverScrollableScrollPhysics(),
                         children: [
-                          _buildTabView(
-                            provider.pending,
-                            isPending: true,
-                          ),
-                          _buildTabView(provider.packed),
+                          _buildTabView(provider.pending, isPending: true),
+                          _buildTabView(provider.packed,
+                              isPartnerAssigned: true),
                           _buildTabView(provider.dispatched),
                           _buildTabView(provider.delivered),
                           _buildTabView(provider.canceled),
+                          _buildTabView(provider.incorrectUsers, isPending: true,isIncorrectUsers: true),
                         ],
                       ),
                     ),
@@ -151,22 +150,24 @@ class _CustomOrdersListsState extends State<CustomOrdersLists>
   /// 🔁 EACH TAB HAS ITS OWN FILTER PROVIDER
   Widget _buildTabView(
     List<CustomOrdersTempList> items, {
-    List<RepeatUser>? repeat,
     bool isPending = false,
-    bool isRepeat = false,
+    bool isPartnerAssigned = false,
+        bool isIncorrectUsers = false,
   }) {
-    return  ChangeNotifierProvider<SearchFilterProvider<CustomOrdersTempList>>(
-            create: (_) => SearchFilterProvider<CustomOrdersTempList>(),
-            child: isPending
-                ? PendingListView(
-                    item: items,
-                    userDetails: widget.userDetails,
-                  )
-                : PackedListView(
-                    item: items,
-                    userDetails: widget.userDetails,
-                    tapIndex: tabController.index.toString(),
-                  ),
-          );
+    return ChangeNotifierProvider<SearchFilterProvider<CustomOrdersTempList>>(
+      create: (_) => SearchFilterProvider<CustomOrdersTempList>(),
+      child: isPending
+          ? PendingListView(
+              item: items,
+              userDetails: widget.userDetails,
+        isIncorrectUsers: isIncorrectUsers,
+            )
+          : PackedListView(
+              item: items,
+              userDetails: widget.userDetails,
+              tapIndex: tabController.index.toString(),
+              isPartnerAssigned: isPartnerAssigned,
+            ),
+    );
   }
 }

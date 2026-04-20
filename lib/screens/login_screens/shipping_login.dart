@@ -6,7 +6,7 @@ import '../../utils/common_screen_widget.dart';
 import '../../utils/constants.dart';
 import '../../common_widget/button/button_widget.dart';
 import '../../utils/responsive_helper.dart';
-import '../profile_screens/purchase_list_screens/create_purchase_request/widgets/custom_date_text_field.dart';
+import '../../widgets/text_field_widgets/custom_date_text_field.dart';
 
 class ShippingLogin extends StatefulWidget {
   const ShippingLogin({Key? key}) : super(key: key);
@@ -34,27 +34,29 @@ class _ShippingLoginState extends State<ShippingLogin> {
     final responsive = ResponsiveHelper(context);
     final isKeyboardVisible = MediaQuery.of(context).viewInsets.bottom > 0;
 
-    return PopScope(canPop: false,
+    return PopScope(
+      canPop: false,
       child: Scaffold(
         body: responsive.isMobile
             ? Column(
-          children: [
-            if (!isKeyboardVisible)
-              SizedBox(
-                height: 35.h,
-                width: double.infinity,
-                child: Image.asset(
-                  "assets/images/Group 5022.png",
-                  fit: BoxFit.cover,
-                ),
-              ),
-            Expanded(
-              child: SingleChildScrollView(
-                child: buildForm(auth,responsive),
-              ),
-            ),
-          ],
-        ) : Row(
+                children: [
+                  if (!isKeyboardVisible)
+                    SizedBox(
+                      height: 35.h,
+                      width: double.infinity,
+                      child: Image.asset(
+                        "assets/images/Group 5022.png",
+                        fit: BoxFit.cover,
+                      ),
+                    ),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      child: buildForm(auth, responsive),
+                    ),
+                  ),
+                ],
+              )
+            : Row(
                 children: [
                   Expanded(
                     child: Image.asset(
@@ -62,14 +64,14 @@ class _ShippingLoginState extends State<ShippingLogin> {
                       fit: BoxFit.cover,
                     ),
                   ),
-                  Expanded(child: buildForm(auth,responsive)),
+                  Expanded(child: buildForm(auth, responsive)),
                 ],
               ),
       ),
     );
   }
 
-  Widget buildForm(AuthProvider auth,ResponsiveHelper responsive) {
+  Widget buildForm(AuthProvider auth, ResponsiveHelper responsive) {
     return Form(
       key: formKey,
       child: Padding(
@@ -78,10 +80,11 @@ class _ShippingLoginState extends State<ShippingLogin> {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Image.asset("assets/images/Gut wellness logo.png", height: 10.h),
+            Image.asset("assets/images/logo.png", height: 10.h),
             SizedBox(height: 2.h),
             SelectableText("WELCOME TO", style: LoginScreen().welcomeText()),
-            SelectableText("Shipping App", style: LoginScreen().doctorAppText()),
+            SelectableText("Shipping App",
+                style: LoginScreen().doctorAppText()),
             SizedBox(height: 4.h),
             buildTextFieldHeading("Email"),
             CustomTextField(
@@ -145,21 +148,20 @@ class _ShippingLoginState extends State<ShippingLogin> {
               },
             ),
             SizedBox(height: 5.h),
-            Align(
-              alignment: Alignment.center,
-              child: SizedBox(
-                width: responsive.isMobile ? 25.w : 8.w,
+            Center(
+              child: IntrinsicWidth(
                 child: ButtonWidget(
                   text: "Login",
                   onPressed: auth.isLoginLoading
-                      ? () {}
+                      ? null
                       : () {
-                    if (formKey.currentState!.validate()) {
-                      auth.buildLogin(context);
-                    }
-                  },
+                          if (formKey.currentState!.validate()) {
+                            auth.buildLogin(context);
+                          }
+                        },
                   isLoading: auth.isLoginLoading,
-                  radius: 8,fontSize: fontSize11,
+                  radius: 8,
+                  fontSize: fontSize11,
                 ),
               ),
             ),
@@ -327,7 +329,7 @@ class _ShippingLoginState extends State<ShippingLogin> {
 //                   alignment: Alignment.topLeft,
 //                   child: Image(
 //                     image:
-//                     const AssetImage("assets/images/Gut wellness logo.png"),
+//                     const AssetImage("assets/images/logo.png"),
 //                     height: 10.h,
 //                   ),
 //                 ),

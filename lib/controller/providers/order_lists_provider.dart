@@ -1,67 +1,75 @@
+import 'dart:convert';
+import 'dart:typed_data';
+import 'package:file_picker/file_picker.dart';
+import 'package:http/http.dart' as http;
+
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import '../../dashboard_screen.dart';
 import '../../utils/gwc_apis.dart';
 import '../../utils/network_service.dart';
 import '../model/send_shipping_model.dart';
 import '../model/shipping_orders_model/order_lists_model.dart';
-import '../model/shipping_product_model/get_other_packed_model.dart';
 import '../model/shipping_product_model/shipping_product_model.dart';
+import '../model/upload_files_model/get_uploaded_files_model.dart';
+import '../model/upload_files_model/submit_upload_files_model.dart';
 
 enum LoadingType {
-  orderList,
-  deliveredList,
-  items,
-  packing,
-  getQA,
-  submitQA,
-  submitQAMiscellaneous
+  orders,
+  deliveryOrders,
+  orderedItems,
+  orderPack,
+  orderItemsOldApi,
+  orderedGetUpload,
+  orderedSubmitUpload,
 }
 
 class OrderListsProvider extends ChangeNotifier {
-  bool isListLoading = false;
-  bool isItemLoading = false;
-  bool isPacking = false;
-  bool isGetQA = false;
-  bool isSubmitQA = false;
-  bool isSubmitQAMiscellaneous = false;
+  // ==========================================================
+  // 🔵 LOADING STATES
+  // ==========================================================
+  final Set<LoadingType> _loadingTypes = {};
 
-  int pendingListCount = 0, pausedListCount = 0, packedListCount = 0;
-  int rtoListCount = 0, dispatchedListCount = 0;
-  int ordersCompleteListCount = 0, deliveredListCount = 0;
-  int ordersAndDeliveredListCount = 0;
+  bool isLoading(LoadingType type) => _loadingTypes.contains(type);
 
-  int pendingPage = 1;
-  int pausedPage = 1;
-  int packedPage = 1;
+  void setLoading(LoadingType type, bool value) {
+    value ? _loadingTypes.add(type) : _loadingTypes.remove(type);
+    notifyListeners();
+  }
+
+  // ==========================================================
+  // 🔵 PAGINATION
+  // ==========================================================
   int deliveredPage = 1;
-
-  // ✅ Total pages (from API)
-  int pendingTotalPages = 1;
-  int pausedTotalPages = 1;
-  int packedTotalPages = 1;
   int deliveredTotalPages = 1;
 
-  List<PendingList> pending = [],
-      paused = [],
-      dispatch = [],
-      inTransit = [],
-      rto = [];
+  // ==========================================================
+  // 🔵 LIST DATA
+  // ==========================================================
+  List<PendingList> pending = [];
+  List<PendingList> paused = [];
+  List<PendingList> dispatch = [];
+  List<PendingList> inTransit = [];
+  List<PendingList> rto = [];
+
   List<Map<String, dynamic>> combinedDeliveredAndOrders = [];
+  int ordersAndDeliveredListCount = 0;
 
   dynamic selectedItem;
 
+  // ==========================================================
+  // 🔵 SELECTED ITEM
+  // ==========================================================
   void setSelectedItem({
     required String id,
     required String tabIndex,
   }) {
     try {
       if (tabIndex == '5') {
-        // ✅ DELIVERED TAB
         selectedItem = combinedDeliveredAndOrders.firstWhere(
-              (e) => e['patient']?.id?.toString() == id,
+          (e) => e['patient']?.id?.toString() == id,
         );
       } else {
-        // ✅ OTHER TABS
         selectedItem = pending
             .cast<dynamic>()
             .followedBy(paused)
@@ -85,7 +93,7 @@ class OrderListsProvider extends ChangeNotifier {
     try {
       if (tabIndex == '5') {
         selectedItem = combinedDeliveredAndOrders.firstWhere(
-              (e) => e['patient']?.id?.toString() == id,
+          (e) => e['patient']?.id?.toString() == id,
         );
       } else {
         selectedItem = pending
@@ -103,8 +111,11 @@ class OrderListsProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  // ==========================================================
+  // 🚀 SHIPMENT LIST
+  // ==========================================================
   Future<void> getShipmentList(int page) async {
-    _setLoading(true, LoadingType.orderList);
+    setLoading(LoadingType.orders, true);
 
     try {
       final json = await NetworkService.get("${GwcApi.ordersListApiUrl}$page");
@@ -115,93 +126,83 @@ class OrderListsProvider extends ChangeNotifier {
 
         pending = model.data?.pending?.data ?? [];
         paused = model.data?.paused?.data ?? [];
-        pendingListCount = pending.length;
-        pausedListCount = paused.length;
-        notifyListeners(); // 🔹 Early notify for instant UI update
 
-        // Split heavy computation into async microtasks
-        await Future.delayed(Duration.zero, () {
-          for (final user in model.data?.packed?.data ?? []) {
-            final status = user.orders?.isNotEmpty == true
-                ? user.orders!.first.status ?? ''
-                : '';
+        for (final user in model.data?.packed?.data ?? []) {
+          final status = user.orders?.isNotEmpty == true
+              ? user.orders!.first.status ?? ''
+              : '';
 
-            switch (status) {
-              case 'NEW':
-              case 'OUT FOR PICKUP':
-              case 'PICKUP EXCEPTION':
-              case 'PICKUP SCHEDULED':
-              case '':
-                dispatch.add(user);
-                break;
-              case 'RTO DELIVERED':
-                rto.add(user);
-                break;
-              case 'DELIVERED':
-                break;
-              default:
-                inTransit.add(user);
-            }
+          switch (status) {
+            case 'NEW':
+            case 'OUT FOR PICKUP':
+            case 'PICKUP EXCEPTION':
+            case 'PICKUP SCHEDULED':
+            case '':
+              dispatch.add(user);
+              break;
+
+            case 'RTO DELIVERED':
+              rto.add(user);
+              break;
+
+            case 'DELIVERED':
+              break;
+
+            default:
+              inTransit.add(user);
           }
+        }
 
-          for (var e in model.data?.delivered?.data ?? []) {
-            if (e.orders?.isNotEmpty == true &&
-                e.orders!.first.status == "RTO DELIVERED") {
-              rto.add(e);
-            }
+        for (var e in model.data?.delivered?.data ?? []) {
+          if (e.orders?.isNotEmpty == true &&
+              e.orders!.first.status == "RTO DELIVERED") {
+            rto.add(e);
           }
+        }
 
-          for (var e in model.data?.orders?.data ?? []) {
-            if (e.status == "RTO DELIVERED") {
-              rto.add(e);
-            }
+        for (var e in model.data?.orders?.data ?? []) {
+          if (e.status == "RTO DELIVERED") {
+            rto.add(e);
           }
+        }
 
-          rtoListCount = rto.length;
-          dispatchedListCount = inTransit.length;
-          packedListCount = dispatch.length;
-        });
+        int deliveredListCount =
+            int.tryParse(model.data?.delivered?.total ?? '') ?? 1;
 
-        deliveredListCount = int.tryParse(model.data?.delivered?.total ?? '') ?? 1;
-        ordersCompleteListCount = int.tryParse(model.data?.orders?.total ?? '') ?? 1;
+        int ordersCompleteListCount =
+            int.tryParse(model.data?.orders?.total ?? '') ?? 1;
 
-        ordersAndDeliveredListCount = deliveredListCount + ordersCompleteListCount;
+        ordersAndDeliveredListCount =
+            deliveredListCount + ordersCompleteListCount;
 
-        notifyListeners(); // 🔹 Final notify after full list build
+        notifyListeners();
       }
     } catch (e) {
       debugPrint("getShipmentList error: $e");
+    } finally {
+      setLoading(LoadingType.orders, false);
     }
-
-    _setLoading(false, LoadingType.orderList);
   }
 
-  // =============================
-  // 🚀 DELIVERED + ORDERS
-  // =============================
-
-  bool isDelivered = false;
-
+  // ==========================================================
+  // 🚀 DELIVERED + ORDERS LIST
+  // ==========================================================
   Future<void> fetchDeliveredAndOrders(int page) async {
-    _setLoading(true, LoadingType.deliveredList);
+    setLoading(LoadingType.deliveryOrders, true);
 
     try {
-      // ✅ Clear only for first page
       if (page == 1) {
         combinedDeliveredAndOrders.clear();
       }
 
       final json =
-      await NetworkService.get("${GwcApi.ordersListApiUrl}&page=$page");
+          await NetworkService.get("${GwcApi.ordersListApiUrl}&page=$page");
+
+      final model = OrdersListModel.fromJson(json);
 
       if (json["status"] == 200) {
-        final model = OrdersListModel.fromJson(json);
-
         final List<Map<String, dynamic>> tempList = [];
 
-        // ======================
-        // ✅ DELIVERED LIST
-        // ======================
         for (final e in model.data?.delivered?.data ?? []) {
           if (e.orders != null &&
               e.orders!.isNotEmpty &&
@@ -210,8 +211,8 @@ class OrderListsProvider extends ChangeNotifier {
               e.patient != null &&
               e.patient!.id != null) {
             tempList.add({
-              "patient": e.patient, // Patient model
-              "orders": e.orders, // List<Orders>
+              "patient": e.patient,
+              "orders": e.orders,
               "isManifestSubmitted": e.isManifestSubmitted,
               "isJain": e.isJain,
               "isRepeat": e.isRepeat,
@@ -220,9 +221,6 @@ class OrderListsProvider extends ChangeNotifier {
           }
         }
 
-        // ======================
-        // ✅ ORDERS LIST
-        // ======================
         for (final e in model.data?.orders?.data ?? []) {
           final patient = e.teamPatients?.patient;
 
@@ -231,8 +229,8 @@ class OrderListsProvider extends ChangeNotifier {
               patient != null &&
               patient.id != null) {
             tempList.add({
-              "patient": patient, // Patient model
-              "orders": [e], // wrap single order
+              "patient": patient,
+              "orders": [e],
               "isManifestSubmitted": e.isManifestSubmitted,
               "isJain": e.teamPatients?.isJain,
               "isRepeat": e.teamPatients?.isRepeat,
@@ -241,125 +239,32 @@ class OrderListsProvider extends ChangeNotifier {
           }
         }
 
-        // ✅ Append (pagination-safe)
         combinedDeliveredAndOrders.addAll(tempList);
 
-        // ======================
-        // ✅ SAFE PAGINATION
-        // ======================
         deliveredPage = int.tryParse(
-          model.data?.orders?.currentPage ??
-              model.data?.delivered?.currentPage ??
-              "1",
-        ) ??
+              model.data?.orders?.currentPage ??
+                  model.data?.delivered?.currentPage ??
+                  "1",
+            ) ??
             1;
 
         deliveredTotalPages = int.tryParse(
-          model.data?.orders?.lastPage ??
-              model.data?.delivered?.lastPage ??
-              "1",
-        ) ??
+              model.data?.orders?.lastPage ??
+                  model.data?.delivered?.lastPage ??
+                  "1",
+            ) ??
             1;
       }
     } catch (e, st) {
       debugPrint("❌ fetchDeliveredAndOrders error: $e\n$st");
+    } finally {
+      setLoading(LoadingType.deliveryOrders, false);
     }
-
-    _setLoading(false, LoadingType.deliveredList);
   }
 
-  // Future<void> getShipmentList() async {
-  //   _setLoading(true, LoadingType.orderList);
-  //
-  //   final json = await NetworkService.get(GwcApi.pendingUserListApiUrl);
-  //   final model = ShippingOrdersModel.fromJson(json);
-  //
-  //   if (model.status == 200) {
-  //     clearAllLists();
-  //
-  //     pending = model.data?.pending ?? [];
-  //     paused = model.data?.paused ?? [];
-  //
-  //     // ► Categorize packed users
-  //     for (final user in model.data?.packed ?? []) {
-  //       final status = user.orders?.isNotEmpty == true
-  //           ? user.orders!.first.status ?? ''
-  //           : '';
-  //
-  //       switch (status) {
-  //         case 'NEW':
-  //         case 'OUT FOR PICKUP':
-  //         case 'PICKUP EXCEPTION':
-  //         case 'PICKUP SCHEDULED':
-  //         case '':
-  //           dispatch.add(user); // packed to be dispatched
-  //           break;
-  //
-  //         case 'RTO DELIVERED':
-  //           rto.add(user); // RTO cases from packed
-  //           break;
-  //
-  //         case 'DELIVERED':
-  //           break; // skip
-  //
-  //         default:
-  //           inTransit.add(user); // everything else = in transit
-  //       }
-  //     }
-  //
-  //     // ► Add RTO from delivered list
-  //     for (var e in model.data?.delivered ?? []) {
-  //       if (e.orders?.isNotEmpty == true &&
-  //           e.orders!.first.status == "RTO DELIVERED") {
-  //         rto.add(e);
-  //       }
-  //     }
-  //
-  //     // ► Add RTO from orders list
-  //     for (var e in model.data?.orders ?? []) {
-  //       if (e.status == "RTO DELIVERED") {
-  //         rto.add(e);
-  //       }
-  //     }
-  //
-  //     // ► Combine Delivered + Orders with enriched structure
-  //     combinedDeliveredAndOrders = [
-  //       ...(model.data?.delivered ?? []).map((e) => {
-  //         "patient": e.patient ?? {},
-  //         "csDetails": e.csDetails ?? {},
-  //         "appointments": e.appointments ?? {},
-  //         "orders": e.orders ?? [],
-  //         "isManifestSubmitted": e.isManifestSubmitted,
-  //         "isJain": e.isJain,
-  //         "isRepeat": e.isRepeat,
-  //         "userLabelId": e.userLabelId,
-  //       }),
-  //       ...(model.data?.orders ?? []).map((e) => {
-  //         "patient": e.teamPatients?.patient ?? {},
-  //         "csDetails": e.teamPatients?.csDetails ?? {},
-  //         "appointments": e.teamPatients?.appointments ?? {},
-  //         "orders": [e], // FIX: wrap the current order
-  //         "isManifestSubmitted": e.isManifestSubmitted,
-  //         "isJain": e.teamPatients?.isJain,
-  //         "isRepeat": e.teamPatients?.isRepeat,
-  //         "userLabelId": e.teamPatients?.userLabelId,
-  //       }),
-  //     ];
-  //
-  //     // ► Count updates
-  //     pendingListCount = pending.length;
-  //     pausedListCount = paused.length;
-  //     packedListCount = dispatch.length;
-  //     rtoListCount = rto.length;
-  //     dispatchedListCount = inTransit.length;
-  //     ordersCompleteListCount = model.data?.orders?.length ?? 0;
-  //     deliveredListCount = model.data?.delivered?.length ?? 0;
-  //     ordersAndDeliveredListCount = combinedDeliveredAndOrders.length;
-  //   }
-  //
-  //   _setLoading(false, LoadingType.orderList);
-  // }
-
+  // ==========================================================
+  // 🔵 HELPERS
+  // ==========================================================
   void clearAllLists() {
     dispatch.clear();
     rto.clear();
@@ -371,39 +276,14 @@ class OrderListsProvider extends ChangeNotifier {
 
   void removeFromPending(int id) {
     pending.removeWhere((order) => order.id == id);
-    pendingListCount = pending.length;
     notifyListeners();
   }
 
-  // Orders? selectedOrder;
-  //
-  // void setSelectedOrder(Orders order) {
-  //   selectedOrder = order;
-  //   notifyListeners();
-  // }
-  //
-  // void clearSelectedOrder() {
-  //   selectedOrder = null;
-  // }
-
-  /// Inputs
-  final weightController = TextEditingController(text: "2.625");
-  final lengthController = TextEditingController(text: "20");
-  final breadthController = TextEditingController(text: "30");
-  final heightController = TextEditingController(text: "15");
-
-  List<Item> shoppingList = [], mlShoppingList = [], otherShoppingList = [];
-  List<ShippingProductList> shippingProductList = [];
-
-  int nosValue = 0, nosAdd = 0, sum = 0, mlNoOfItems = 0, otherNoOfItems = 0;
-  double totalWeight = 0;
-
-  int shoppingTapLength = 0;
-  TabController? tabController;
-
-  /// Call this method in `initState` with TickerProvider `this`
+  // ==========================================================
+  // 🔵 ORDER ITEMS
+  // ==========================================================
   Future<void> getShippingItems(String userId, TickerProvider ticker) async {
-    _setLoading(true, LoadingType.items);
+    setLoading(LoadingType.orderedItems, true);
 
     try {
       final result =
@@ -471,13 +351,16 @@ class OrderListsProvider extends ChangeNotifier {
       }
     } catch (e, st) {
       debugPrint("❌ Exception in getShippingItems: $e\n$st");
+    } finally {
+      setLoading(LoadingType.orderedItems, false);
     }
-
-    _setLoading(false, LoadingType.items);
   }
 
+  // ==========================================================
+  // 🔵 ORDER ITEMS (OLD API)
+  // ==========================================================
   Future<void> getOldShippingItems(String userId, TickerProvider ticker) async {
-    _setLoading(true, LoadingType.items);
+    setLoading(LoadingType.orderItemsOldApi, true);
 
     try {
       final result = await NetworkService.get(
@@ -545,20 +428,269 @@ class OrderListsProvider extends ChangeNotifier {
       }
     } catch (e, st) {
       debugPrint("❌ Exception in getShippingItems: $e\n$st");
+    } finally {
+      setLoading(LoadingType.orderItemsOldApi, false);
     }
-
-    _setLoading(false, LoadingType.items);
   }
+
+  // ==========================================================
+  // 🔵 GET FILES
+  // ==========================================================
+  List<UploadedFiles> uploadFilesList = [];
+  List<UploadedFiles> beforeList = [];
+  List<UploadedFiles> afterList = [];
+
+  Future<void> getOrderFiles(String userId) async {
+    setLoading(LoadingType.orderedGetUpload, true);
+
+    /// ✅ CLEAR OLD USER DATA IMMEDIATELY
+    uploadFilesList.clear();
+    beforeList.clear();
+    afterList.clear();
+    notifyListeners(); // ⭐ important to refresh UI
+
+    try {
+      final data =
+      await NetworkService.get("${GwcApi.getUploadFilesApiUrl}/$userId");
+
+      final model = GetUploadedFilesModel.fromJson(data);
+
+      if (model.status == 200) {
+        uploadFilesList = model.data ?? [];
+
+        for (var file in uploadFilesList) {
+          if (file.type == "before") {
+            beforeList.add(file);
+          } else {
+            afterList.add(file);
+          }
+        }
+
+        notifyListeners(); // ⭐ update after new data
+      } else {
+        debugPrint("Upload file error");
+      }
+    } catch (e, st) {
+      debugPrint("❌ Exception in getShippingItems: $e\n$st");
+    } finally {
+      setLoading(LoadingType.orderedGetUpload, false);
+    }
+  }
+
+  // ==========================================================
+  // 📂 UPLOAD FILES (CAMERA + FILE PICKER)
+  // ==========================================================
+
+  final List<PlatformFile> _medicalRecords = [];
+
+  List<PlatformFile> get medicalRecords => List.unmodifiable(_medicalRecords);
+
+  final ImagePicker _picker = ImagePicker();
+
+// ==========================================================
+// 📸 CAMERA PICK
+// ==========================================================
+  Future<void> pickFromCamera({bool allowSingle = false}) async {
+    try {
+      final XFile? image = await _picker.pickImage(
+        source: ImageSource.camera,
+        imageQuality: 85, // optional compression
+      );
+
+      if (image == null) return;
+
+      Uint8List bytes = await image.readAsBytes();
+
+      final file = PlatformFile(
+        name: image.name,
+        bytes: bytes,
+        size: bytes.length,
+        path: image.path,
+      );
+
+      if (allowSingle) {
+        _medicalRecords
+          ..clear()
+          ..add(file);
+      } else {
+        _medicalRecords.add(file);
+      }
+
+      notifyListeners();
+    } catch (e) {
+      debugPrint("Camera pick failed: $e");
+    }
+  }
+
+// ==========================================================
+// 🖼️ IMAGE PICKER (GALLERY / WEB)
+// ==========================================================
+  Future<void> pickFiles({bool allowSingle = false}) async {
+    try {
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowMultiple: !allowSingle,
+        withData: true, // ⭐ required for web
+        allowedExtensions: ['png', 'jpg', 'jpeg'], // ✅ PDF REMOVED
+      );
+
+      if (result == null || result.files.isEmpty) return;
+
+      if (allowSingle) {
+        _medicalRecords
+          ..clear()
+          ..add(result.files.first);
+      } else {
+        _medicalRecords.addAll(result.files);
+      }
+
+      notifyListeners();
+    } catch (e) {
+      debugPrint("Image pick failed: $e");
+    }
+  }
+
+  // ==========================================================
+  // ❌ REMOVE FILE
+  // ==========================================================
+  void removeMedicalRecordAt(int index) {
+    if (index >= 0 && index < _medicalRecords.length) {
+      _medicalRecords.removeAt(index);
+      notifyListeners();
+    }
+  }
+
+  // ==========================================================
+  // 🧹 CLEAR FILES
+  // ==========================================================
+  void clearAllMedicalRecords() {
+    _medicalRecords.clear();
+    notifyListeners();
+  }
+
+  String selectedStatus = "";
+
+  void setSelectedStatus(String value) {
+    selectedStatus = value;
+    notifyListeners();
+  }
+
+  void clearSelectedStatus() {
+    selectedStatus = "";
+    notifyListeners();
+  }
+
+  Future<void> submitUploadFiles({
+    required BuildContext context,
+    required String userId,
+    required String type,
+    required String orderId,
+    bool fromAdditional = false,
+  }) async {
+    setLoading(LoadingType.orderedSubmitUpload, true);
+
+    final Map<String, String> form = fromAdditional
+        ? {
+            'order_id': orderId,
+          }
+        : {
+            'user_id': userId,
+            'type': type,
+            'order_id': orderId,
+          };
+
+    final String path = fromAdditional
+        ? GwcApi.additionalUploadImageApiUrl
+        : GwcApi.submitUploadFilesApiUrl; // ✅ CHANGE TO YOUR ACTUAL API
+
+    try {
+      var request = http.MultipartRequest('POST', Uri.parse(path));
+      final token = NetworkService.getHeaderToken();
+      final headers = {
+        if (token != null) "Authorization": token,
+        'Accept': 'application/json',
+      };
+
+      for (var element in _medicalRecords) {
+        if (element.bytes == null) continue;
+
+        request.files.add(
+          http.MultipartFile.fromBytes(
+            fromAdditional ? 'package_image' : 'files[]',
+            element.bytes!,
+            filename: element.name,
+          ),
+        );
+      }
+
+      request.headers.addAll(headers);
+      request.fields.addAll(form);
+
+      var response = await http.Response.fromStream(await request.send())
+          .timeout(const Duration(seconds: 50));
+
+      final res = jsonDecode(response.body);
+
+      if (res['status'].toString() == '200') {
+        final result = SubmitUploadFilesModel.fromJson(res);
+        GwcApi().showSnackBar(context, result.errorMsg, isError: false);
+
+        clearAllMedicalRecords();
+        clearSelectedStatus();
+
+        uploadFilesList.clear();
+        beforeList.clear();
+        afterList.clear();
+        notifyListeners();
+
+        await getOrderFiles(userId);
+      } else if (response.statusCode == 500) {
+        GwcApi().showSnackBar(context, res["message"] ?? "Server Error",
+            isError: true);
+      } else {
+        GwcApi()
+            .showSnackBar(context, res["message"] ?? "Error", isError: true);
+      }
+    } catch (e) {
+      GwcApi().showSnackBar(context, "Upload failed: $e", isError: true);
+    } finally {
+      setLoading(LoadingType.orderedSubmitUpload, false);
+    }
+  }
+
+  // ==========================================================
+  // 🔵 INPUT CONTROLLERS
+  // ==========================================================
+  final weightController = TextEditingController(text: "2.625");
+  final lengthController = TextEditingController(text: "20");
+  final breadthController = TextEditingController(text: "30");
+  final heightController = TextEditingController(text: "15");
+
+  List<Item> shoppingList = [];
+  List<Item> mlShoppingList = [];
+  List<Item> otherShoppingList = [];
+
+  List<ShippingProductList> shippingProductList = [];
+
+  int nosValue = 0;
+  int nosAdd = 0;
+  int sum = 0;
+  int mlNoOfItems = 0;
+  int otherNoOfItems = 0;
+
+  double totalWeight = 0;
+
+  int shoppingTapLength = 0;
+  TabController? tabController;
 
   void disposeTabController() {
     tabController?.dispose();
     tabController = null;
   }
 
-  /// packed func for pending and paused
-
-  String? packingItemId;
-
+  // ==========================================================
+  // 🚀 PACK ORDER
+  // ==========================================================
   Future<void> packOrder({
     required BuildContext context,
     required String id,
@@ -572,7 +704,7 @@ class OrderListsProvider extends ChangeNotifier {
     required String height,
     bool isDialog = false,
   }) async {
-    _setLoading(true, LoadingType.packing, itemId: id);
+    setLoading(LoadingType.orderPack, true);
 
     try {
       final result = await NetworkService.post(
@@ -588,8 +720,10 @@ class OrderListsProvider extends ChangeNotifier {
       );
 
       final model = SendShippingStatusModel.fromJson(result);
+
       if (model.status == "200") {
         GwcApi().showSnackBar(context, model.data ?? '', isError: false);
+
         if (isDialog) {
           removeFromPending(int.parse(id));
           Navigator.pop(context);
@@ -606,60 +740,8 @@ class OrderListsProvider extends ChangeNotifier {
       }
     } catch (e) {
       GwcApi().showSnackBar(context, e.toString(), isError: true);
-    }
-
-    _setLoading(false, LoadingType.packing);
-  }
-
-  /// get QA
-  GetOtherPacked? getOtherPacked;
-
-  Future<void> fetchQA(String patientId) async {
-    _setLoading(true, LoadingType.getQA);
-
-    try {
-      final result = await NetworkService.get(
-        "${GwcApi.packedGetOtherDetailsApiUrl}/$patientId",
-      );
-      if (result != null && result['status'] == 200) {
-        final model = GetOtherPackedModel.fromJson(result);
-        getOtherPacked = model.data;
-        debugPrint("QA fetched successfully ✅");
-      } else {
-        debugPrint("Failed to fetch QA. Response: $result");
-      }
-    } catch (e, st) {
-      debugPrint("❌ Exception in fetchQA: $e\n$st");
     } finally {
-      _setLoading(false, LoadingType.getQA);
+      setLoading(LoadingType.orderPack, false);
     }
-  }
-
-  void _setLoading(bool value, LoadingType type, {String? itemId}) {
-    switch (type) {
-      case LoadingType.orderList:
-        isListLoading = value;
-        break;
-      case LoadingType.deliveredList:
-        isDelivered = value;
-        break;
-      case LoadingType.items:
-        isItemLoading = value;
-        break;
-      case LoadingType.packing:
-        isPacking = value;
-        packingItemId = value ? itemId : null;
-        break;
-      case LoadingType.getQA:
-        isGetQA = value;
-        break;
-      case LoadingType.submitQA:
-        isSubmitQA = value;
-        break;
-      case LoadingType.submitQAMiscellaneous:
-        isSubmitQAMiscellaneous = value;
-        break;
-    }
-    notifyListeners();
   }
 }

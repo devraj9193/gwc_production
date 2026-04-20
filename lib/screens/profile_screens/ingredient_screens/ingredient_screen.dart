@@ -10,8 +10,8 @@ import '../../../utils/common_screen_widget.dart';
 import '../../../utils/constants.dart';
 import '../../../widgets/common_divider.dart';
 import '../../../widgets/customers_list_widgets.dart';
+import '../../../widgets/text_field_widgets/common_drop_down.dart';
 import '../../../widgets/widgets.dart';
-import '../purchase_list_screens/create_purchase_request/widgets/common_drop_down.dart';
 import 'lists/ingredient_list.dart';
 
 class IngredientScreen extends StatefulWidget {

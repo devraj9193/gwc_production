@@ -29,10 +29,17 @@ class _CustomOrderSummaryScreenState extends State<CustomOrderSummaryScreen> {
   @override
   void initState() {
     super.initState();
-    // Future.microtask(() {
-    //   Provider.of<CustomOrderTempProviders>(context, listen: false)
-    //       .fetchOrdersList();
-    // });
+
+    final now = DateTime.now();
+
+    toDate = now;
+
+    /// Subtract 1 month safely
+    fromDate = DateTime(
+      now.year,
+      now.month - 1,
+      now.day,
+    );
   }
 
   void _openDateRangePicker() {
@@ -88,7 +95,7 @@ class _CustomOrderSummaryScreenState extends State<CustomOrderSummaryScreen> {
 
     if (fromDate != null && toDate != null) {
       filteredList = widget.item.where((item) {
-        final dateStr = item.createdAt;
+        final dateStr = item.approvedDate;
         if (dateStr == null || dateStr.isEmpty) return false;
 
         final itemDate = DateTime.parse(dateStr).toLocal();
@@ -102,8 +109,8 @@ class _CustomOrderSummaryScreenState extends State<CustomOrderSummaryScreen> {
 
       /// ✅ SORT (Latest → Oldest)
       filteredList.sort((a, b) {
-        final dateA = DateTime.parse(a.createdAt!).toLocal();
-        final dateB = DateTime.parse(b.createdAt!).toLocal();
+        final dateA = DateTime.parse(a.approvedDate!).toLocal();
+        final dateB = DateTime.parse(b.approvedDate!).toLocal();
         return dateB.compareTo(dateA);
       });
     }
@@ -176,7 +183,7 @@ class _CustomOrderSummaryScreenState extends State<CustomOrderSummaryScreen> {
           ],
         ),
         Expanded(
-          child: provider.isShippingLoading
+          child: provider.isLoading(LoadingType.getShippingOrder)
               ? Center(child: buildCircularIndicator())
 
               /// No date selected

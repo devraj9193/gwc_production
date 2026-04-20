@@ -561,7 +561,7 @@ class _ShippingDetailsScreenState extends State<ShippingDetailsScreen> {
 //               //           height: 8.h,
 //               //           child: const Image(
 //               //             image: AssetImage(
-//               //                 "assets/images/Gut wellness logo.png"),
+//               //                 "assets/images/logo.png"),
 //               //           ),
 //               //         ),
 //               //       ],

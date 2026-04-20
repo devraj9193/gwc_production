@@ -30,46 +30,51 @@ class ActionWidget extends StatelessWidget {
           _icon(
             icon: Icons.shopping_cart_checkout,
             onTap: onShoppingItems!,
+            msg: "Shipment Items",
           ),
         if (onUpload != null)
           _icon(
             icon:Icons.upload_file_outlined,
-            onTap: onUpload!,
+            onTap: onUpload!,msg: "Upload",
           ),
         if (onDeliveryUpdate != null)
           _icon(
             icon: Icons.delivery_dining_sharp,
-            onTap: onDeliveryUpdate!,
+            onTap: onDeliveryUpdate!,msg: "Delivery Update",
           ),
         if (onCookKitTracking != null)
           _icon(
             icon: Icons.track_changes,
-            onTap: onCookKitTracking!,
+            onTap: onCookKitTracking!,msg: "Tracking",
           ),
+        SizedBox(width: 1.w),
       ],
     );
   }
 
-  Widget _icon({required IconData icon, required VoidCallback onTap}) {
-    return Row(
-      children: [
-        GestureDetector(
-          onTap: onTap,
-          child: Container(
-            padding: const EdgeInsets.all(4),
-            decoration: BoxDecoration(
-                color: gWhiteColor,
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: borderColor)),
-            child: Icon(
-              icon,
-              color: gSecondaryColor,
-              size: 2.5.h,
+  Widget _icon({required String msg,required IconData icon, required VoidCallback onTap}) {
+    return Tooltip(
+      message: msg,
+      child: Row(
+       children: [
+          GestureDetector(
+            onTap: onTap,
+            child: Container(
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                  color: gWhiteColor,
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(color: borderColor)),
+              child: Icon(
+                icon,
+                color: gSecondaryColor,
+                size: 2.5.h,
+              ),
             ),
           ),
-        ),
-        const SizedBox(width: 8),
-      ],
+          const SizedBox(width: 8),
+        ],
+      ),
     );
   }
 }

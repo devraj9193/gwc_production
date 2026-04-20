@@ -1,4 +1,5 @@
-import 'package:flutter/gestures.dart';
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_sizer/flutter_sizer.dart';
 import 'package:gwc_shipping_web/controller/providers/repeat_analysis_provider.dart';
@@ -6,6 +7,7 @@ import 'package:gwc_shipping_web/controller/providers/ship_rocket_orders_provide
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'controller/providers/awb_details_provider.dart';
 import 'routes/app_router.dart';
 import 'utils/gwc_apis.dart';
 
@@ -45,6 +47,7 @@ class MyApp extends StatelessWidget {
             ChangeNotifierProvider(create: (_) => FileUploadProvider()),
             ChangeNotifierProvider(create: (_) => UserLeaveProvider()),
             ChangeNotifierProvider(create: (_) => ProfileProvider()),
+            ChangeNotifierProvider(create: (_) => AwbDetailsProvider()),
           ],
           child: MaterialApp.router(
             debugShowCheckedModeBanner: false,
@@ -59,8 +62,9 @@ class MyApp extends StatelessWidget {
 
 class MyCustomScrollBehavior extends MaterialScrollBehavior {
   @override
-  Set<PointerDeviceKind> get dragDevices => {
-        PointerDeviceKind.touch,
-        PointerDeviceKind.mouse,
-      };
+  Set<ui.PointerDeviceKind> get dragDevices => {
+    ui.PointerDeviceKind.touch,
+    ui.PointerDeviceKind.mouse,
+    ui.PointerDeviceKind.trackpad,
+  };
 }

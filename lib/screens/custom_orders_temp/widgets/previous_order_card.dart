@@ -88,7 +88,7 @@ class _PreviousOrdersList extends StatelessWidget {
       builder: (_, __) {
         return Consumer<CustomOrderTempProviders>(
           builder: (_, provider, __) {
-            if (provider.isPreviousOrderLoading) {
+            if (provider.isLoading(LoadingType.getPreviousOrder)) {
               return buildCircularIndicator();
             }
 

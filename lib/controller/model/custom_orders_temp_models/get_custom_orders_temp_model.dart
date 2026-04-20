@@ -52,6 +52,7 @@ class CustomOrdersTempList {
   String? approvedDate;
   String? packedDate;
   String? dispatchedDate;
+  String? notes;
   String? addedBy;
   String? createdAt;
   String? updatedAt;
@@ -84,7 +85,7 @@ class CustomOrdersTempList {
     this.itemOptions,
     this.approvedDate,
     this.packedDate,
-    this.dispatchedDate,
+    this.dispatchedDate,this.notes,
     this.addedBy,
     this.createdAt,
     this.updatedAt,
@@ -119,6 +120,7 @@ class CustomOrdersTempList {
     approvedDate = json['approved_date'].toString();
     packedDate = json['packed_date'].toString();
     dispatchedDate = json['dispatched_date'].toString();
+    notes = json['notes'].toString();
     addedBy = json['added_by'].toString();
     createdAt = json['created_at'].toString();
     updatedAt = json['updated_at'].toString();
@@ -154,6 +156,7 @@ class CustomOrdersTempList {
     data['approved_date'] = approvedDate;
     data['packed_date'] = packedDate;
     data['dispatched_date'] = dispatchedDate;
+    data['notes'] = notes;
     data['added_by'] = addedBy;
     data['created_at'] = createdAt;
     data['updated_at'] = updatedAt;

@@ -3,6 +3,7 @@ import 'package:flutter_sizer/flutter_sizer.dart';
 import 'package:gwc_shipping_web/screens/additional_order_screens/widgets/list_items_view.dart';
 import 'package:gwc_shipping_web/screens/additional_order_screens/widgets/packed_list_itemsView.dart';
 import 'package:provider/provider.dart';
+import '../../controller/model/login_model/login_model.dart';
 import '../../controller/providers/additional_orders_provider.dart';
 import '../../controller/providers/search_filter_provider.dart';
 import '../../controller/model/additional_order_models/get_additional_order_model.dart';
@@ -16,7 +17,9 @@ import '../../widgets/widgets.dart';
 
 class AdditionalOrdersList extends StatefulWidget {
   final int tapIndex;
-  const AdditionalOrdersList({Key? key, required this.tapIndex})
+  final UserDetails? userDetails;
+
+  const AdditionalOrdersList({Key? key, required this.tapIndex, this.userDetails})
       : super(key: key);
 
   @override
@@ -127,6 +130,7 @@ class _AdditionalOrdersListState extends State<AdditionalOrdersList>
                             item: provider.packed,
                             isPacked: true,
                             tapIndex: "1",
+                            userDetails: widget.userDetails,
                           ),
                         ),
                         ChangeNotifierProvider<
@@ -136,7 +140,7 @@ class _AdditionalOrdersListState extends State<AdditionalOrdersList>
                           builder: (context, _) => PackedListItemsView(
                             item: provider.dispatched,
                             isDispatched: true,
-                            tapIndex: "2",
+                            tapIndex: "2",userDetails: widget.userDetails,
                           ),
                         ),
                         ChangeNotifierProvider<
@@ -146,7 +150,7 @@ class _AdditionalOrdersListState extends State<AdditionalOrdersList>
                           builder: (context, _) => PackedListItemsView(
                             item: provider.delivered,
                             isDeliveredAndCancelled: true,
-                            tapIndex: "3",
+                            tapIndex: "3",userDetails: widget.userDetails,
                           ),
                         ),
                         ChangeNotifierProvider<
@@ -156,7 +160,7 @@ class _AdditionalOrdersListState extends State<AdditionalOrdersList>
                           builder: (context, _) => PackedListItemsView(
                             item: provider.canceled,
                             isDeliveredAndCancelled: true,
-                            tapIndex: "4",
+                            tapIndex: "4",userDetails: widget.userDetails,
                           ),
                         ),
                       ],

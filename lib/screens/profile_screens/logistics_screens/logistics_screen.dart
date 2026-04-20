@@ -9,10 +9,10 @@ import '../../../dashboard_screen.dart';
 import '../../../utils/common_screen_widget.dart';
 import '../../../utils/constants.dart';
 import '../../../widgets/customers_list_widgets.dart';
+import '../../../widgets/text_field_widgets/common_drop_down.dart';
 import '../../../widgets/widgets.dart';
 import '../pre_processing_screens/widgets/common_search_bar.dart';
-import '../purchase_list_screens/create_purchase_request/widgets/common_drop_down.dart';
-import '../purchase_list_screens/create_purchase_request/widgets/custom_date_text_field.dart';
+import '../../../widgets/text_field_widgets/custom_date_text_field.dart';
 
 class LogisticsScreen extends StatefulWidget {
   final int tapIndex;

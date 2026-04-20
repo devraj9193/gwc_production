@@ -134,7 +134,7 @@ Container buildDashboardAppBar(BuildContext context,{Widget? child, bool isDrawe
             : SizedBox(
                 height: 7.h,
                 child: const Image(
-                  image: AssetImage("assets/images/Gut wellness logo.png"),
+                  image: AssetImage("assets/images/logo.png"),
                 ),
               ),
         Row(
@@ -193,7 +193,7 @@ buildAppBar(VoidCallback func,
             child: SizedBox(
               height: 7.h,
               child: const Image(
-                image: AssetImage("assets/images/Gut wellness logo.png"),
+                image: AssetImage("assets/images/logo.png"),
               ),
               //SvgPicture.asset("assets/images/splash_screen/Inside Logo.svg"),
             ),
@@ -295,7 +295,7 @@ buildCustomBadge({required Widget child}) {
 //       SizedBox(
 //         height: 6.h,
 //         child: const Image(
-//           image: AssetImage("assets/images/Gut wellness logo.png"),
+//           image: AssetImage("assets/images/logo.png"),
 //         ),
 //       ),
 //     ],

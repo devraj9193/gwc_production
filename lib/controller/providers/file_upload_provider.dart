@@ -15,39 +15,39 @@ import '../model/upload_files_model/submit_upload_files_model.dart';
 
 class FileUploadProvider with ChangeNotifier {
 
-  bool statusLoading = false;
-
-  List<UploadedFiles> uploadFilesList = [];
-  List<UploadedFiles> beforeList = [];
-  List<UploadedFiles> afterList = [];
-
-  Future<void> getUploadFilesList(String userId) async {
-    statusLoading = true;
-    notifyListeners();
-
-    final data = await NetworkService.get("${GwcApi.getUploadFilesApiUrl}/$userId");
-    final model = GetUploadedFilesModel.fromJson(data);
-
-    if (model.status ==  200) {
-      uploadFilesList = model.data ?? [];
-
-      beforeList.clear();
-      afterList.clear();
-
-      for (var file in uploadFilesList) {
-        if (file.type == "before") {
-          beforeList.add(file);
-        } else {
-          afterList.add(file);
-        }
-      }
-    } else if (data is ErrorModel) {
-      debugPrint("Upload file error: ${data.message}");
-    }
-
-    statusLoading = false;
-    notifyListeners();
-  }
+  // bool statusLoading = false;
+  //
+  // List<UploadedFiles> uploadFilesList = [];
+  // List<UploadedFiles> beforeList = [];
+  // List<UploadedFiles> afterList = [];
+  //
+  // Future<void> getUploadFilesList(String userId) async {
+  //   statusLoading = true;
+  //   notifyListeners();
+  //
+  //   final data = await NetworkService.get("${GwcApi.getUploadFilesApiUrl}/$userId");
+  //   final model = GetUploadedFilesModel.fromJson(data);
+  //
+  //   if (model.status ==  200) {
+  //     uploadFilesList = model.data ?? [];
+  //
+  //     beforeList.clear();
+  //     afterList.clear();
+  //
+  //     for (var file in uploadFilesList) {
+  //       if (file.type == "before") {
+  //         beforeList.add(file);
+  //       } else {
+  //         afterList.add(file);
+  //       }
+  //     }
+  //   } else if (data is ErrorModel) {
+  //     debugPrint("Upload file error: ${data.message}");
+  //   }
+  //
+  //   statusLoading = false;
+  //   notifyListeners();
+  // }
 
   final List<PlatformFile> _medicalRecords = [];
   bool _isLoading = false;

@@ -13,7 +13,6 @@ import '../../../utils/constants.dart';
 import '../../../utils/opacity_to_alpha.dart';
 import '../../../utils/shipping_member_storage.dart';
 import '../../../widgets/no_data.dart';
-import '../../profile_screens/purchase_list_screens/create_purchase_request/widgets/common_drop_down.dart';
 
 class RepeatUserListView extends StatefulWidget {
   final List<RepeatUser> item;

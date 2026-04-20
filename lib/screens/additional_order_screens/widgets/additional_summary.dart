@@ -24,6 +24,21 @@ class _AdditionalSummaryState extends State<AdditionalSummary> {
   DateTime? fromDate;
   DateTime? toDate;
 
+  @override
+  void initState() {
+    super.initState();
+
+    final now = DateTime.now();
+
+    toDate = now;
+
+    /// 🔥 Handle January safely
+    int year = now.month == 1 ? now.year - 1 : now.year;
+    int month = now.month == 1 ? 12 : now.month - 1;
+
+    fromDate = DateTime(year, month, now.day);
+  }
+
   void _openDateRangePicker() {
     showDialog(
       context: context,
@@ -68,7 +83,7 @@ class _AdditionalSummaryState extends State<AdditionalSummary> {
     List<AdditionalOrders> filteredList = [];
 
     if (fromDate != null && toDate != null) {
-      filteredList = widget.item.where((order) {
+      filteredList = provider.orders.where((order) {
         if (order.createdAt == null) return false;
         final date = DateTime.parse(order.createdAt!).toLocal();
 
@@ -182,11 +197,13 @@ class _AdditionalSummaryState extends State<AdditionalSummary> {
                       /// Show filtered data
                       : Builder(
                           builder: (_) {
-                            return Column(
-                              children: [
-                                SizedBox(height: 2.h),
-                                buildItemTable(summary),
-                              ],
+                            return SingleChildScrollView(
+                              child: Column(
+                                children: [
+                                  SizedBox(height: 2.h),
+                                  buildItemTable(summary),
+                                ],
+                              ),
                             );
                           },
                         ),
@@ -226,11 +243,9 @@ class _AdditionalSummaryState extends State<AdditionalSummary> {
             rows: summary.entries.map((e) {
               return DataRow(cells: [
                 DataCell(SelectableText(e.key)),
+                DataCell(SelectableText(e.value['qty']!.toInt().toString())),
                 DataCell(SelectableText(
-                  e.value['qty']!.toInt().toString()
-                )),
-                DataCell(SelectableText(ProductCalculationHelper.formatWeight(
-                    e.value['weight']!))),
+                    ProductCalculationHelper.formatWeight(e.value['weight']!))),
               ]);
             }).toList(),
           ),

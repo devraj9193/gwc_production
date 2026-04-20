@@ -18,6 +18,7 @@ import '../../../utils/navigation_helper.dart';
 import '../../../utils/opacity_to_alpha.dart';
 import '../../../widgets/common_dialog.dart';
 import '../../../widgets/common_tooltip_widget.dart';
+import '../../custom_orders_temp/widgets/notes_popup.dart';
 import '../../custom_orders_temp/widgets/order_time_line.dart';
 import '../../shipping_orders/common_screen/packed_details_dialog.dart';
 import '../order_detils_screen.dart';
@@ -70,7 +71,7 @@ class _ListItemsViewState extends State<ListItemsView> {
                 context: context,
                 barrierDismissible: false,
                 builder: (_) => CommonDialog(
-                  title: "Date Range Summary",
+                  title: "Date Range Summary",width: 50,
                   content: AdditionalSummary(item: widget.item),
                 ),
               );
@@ -219,6 +220,19 @@ class _ListItemsViewState extends State<ListItemsView> {
                       debugPrint("Pack");
                       buildPackedDetails(data);
                     },
+                    onNotes: () {
+                      showDialog(
+                        context: context,
+                        barrierDismissible: false,
+                        builder: (_) =>  NotesPopup(
+                          id: data.id.toString(),
+                          name: data.name ?? '',
+                          note: data.notes ?? '',
+                          tabIndex: 0,
+                          from: "additional",
+                        ),
+                      );
+                    },
                   ),
                 ],
               ),
@@ -245,6 +259,13 @@ class _ListItemsViewState extends State<ListItemsView> {
           isPendingList: true,
         ),
         if (widget.isPacked) buildPackedInfo(data),
+        if (data.notes != null &&
+            data.notes!.toLowerCase() != "null" &&
+            data.notes!.trim().isNotEmpty)
+          SelectableText(
+            data.notes!,
+            style: AllListText().subHeadingText(clr: Colors.orange),
+          ),
       ],
     );
   }

@@ -3,8 +3,8 @@ import 'package:flutter_sizer/flutter_sizer.dart';
 
 import '../../../../common_widget/button/button_widget.dart';
 import '../../../../utils/constants.dart';
-import '../../purchase_list_screens/create_purchase_request/widgets/common_drop_down.dart';
-import '../../purchase_list_screens/create_purchase_request/widgets/custom_date_text_field.dart';
+import '../../../../widgets/text_field_widgets/common_drop_down.dart';
+import '../../../../widgets/text_field_widgets/custom_date_text_field.dart';
 
 class ProductDetailsPage extends StatefulWidget {
   const ProductDetailsPage({super.key});

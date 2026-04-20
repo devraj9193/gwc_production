@@ -66,7 +66,7 @@ class GwcApi {
       "$baseUrl/api/getshippingData/warehouseOrders";
 
   static String userOrderDetailsOldApiUrl =
-  "$baseUrl/api/getshippingData/customer_order_details";
+      "$baseUrl/api/getshippingData/customer_order_details";
 
   static String shippingUpdateStatus =
       "$baseUrl/api/shippingUpdateData/update_status";
@@ -101,6 +101,10 @@ class GwcApi {
   static String getAdditionalOrderApiUrl =
       "$baseUrl/api/getshippingData/getAdditionalOrders";
 
+  static String submitAdditionalOrdersNotesApiUrl =
+      "$baseUrl/api/shippingUpdateData/saveRazorpayAdditionalOrdersNotes";
+
+
   static String packedStatusApiUrl =
       "$baseUrl/api/shippingUpdateData/postAdditionalOrders";
 
@@ -115,6 +119,12 @@ class GwcApi {
 
   static String getCustomOrdersTempApiUrl =
       "$baseUrl/api/getshippingData/getCustomOrderTemp";
+
+  static String submitCustomOrdersTempNotesApiUrl =
+      "$baseUrl/api/shippingUpdateData/saveCustomOrderTempNotes";
+
+  static String updatePinCodeApiUrl =
+      "$baseUrl/api/shippingUpdateData/updateCustomOrderTempPincode";
 
   static String getCustomOrdersRepeatUserApiUrl =
       "$baseUrl/api/getshippingData/getCustomOrderTempExcluded";
@@ -156,8 +166,10 @@ class GwcApi {
   static String cashFreeOrderStatusApiUrl =
       "$baseUrl/api/getshippingData/getCashfreeOrderDetails/";
 
-  static String pinCodeApiUrl =
-      "$baseUrl/api/getData/pincode/";
+  static String pinCodeApiUrl = "$baseUrl/api/getData/pincode/";
+
+  static String awbDetailsApiUrl =
+      "$baseUrl/api/shippingUpdateData/updateAwbDetails";
 
   static String oopsMessage = "OOps ! Something went wrong.";
   static const String isLogin = "login";
@@ -176,41 +188,30 @@ class GwcApi {
     //   return deviceId;
   }
 
-  showSnackBar(BuildContext context, String message,
-      {int? duration,
-      bool? isError,
-      SnackBarAction? action,
-      double? bottomPadding}) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        behavior: SnackBarBehavior.floating,
-        backgroundColor: (isError == null || isError == false)
-            ? gPrimaryColor
-            : gSecondaryColor.withAlpha(AlphaHelper.fromOpacity(0.55)),
-        content: SelectableText(message),
-        margin: (bottomPadding != null)
-            ? EdgeInsets.only(bottom: bottomPadding)
-            : null,
-        duration: Duration(seconds: duration ?? 3),
-        action: action,
-      ),
-    );
-  }
-
   OverlayEntry? _overlayEntry;
 
-  void showTopToast(BuildContext context, String message, {bool isError = false}) {
+  void showSnackBar(
+      BuildContext context,
+      String message, {
+        bool isError = false,
+        bool isTopRight = false,
+      }) {
     _overlayEntry?.remove();
     _overlayEntry = null;
 
     _overlayEntry = OverlayEntry(
       builder: (context) => Positioned(
-        bottom: 40,
-        left: 20,
+        top: isTopRight ? 20 : null,
+        bottom: isTopRight ? null : 40,
         right: 20,
+        left: isTopRight ? null : 20,
         child: Material(
           color: Colors.transparent,
           child: Container(
+            constraints: isTopRight
+                ? const BoxConstraints(maxWidth: 300) // 🔥 only for top-right
+                : null, // 🔥 full width for bottom
+            width: isTopRight ? null : double.infinity, // 🔥 stretch full width
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             decoration: BoxDecoration(
               color: isError ? gSecondaryColor : gPrimaryColor,
@@ -232,5 +233,4 @@ class GwcApi {
       _overlayEntry = null;
     });
   }
-
 }

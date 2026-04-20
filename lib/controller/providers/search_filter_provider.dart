@@ -5,7 +5,7 @@ class SearchFilterProvider<T> extends ChangeNotifier {
 
   SearchFilterProvider() {
     searchController.addListener(() {
-      notifyListeners();
+      applyAllFilters();
     });
   }
 
@@ -23,17 +23,6 @@ class SearchFilterProvider<T> extends ChangeNotifier {
 
   String Function(T)? itemNameExtractor;
 
-  void setItemNames(Set<String> items) {
-    itemNames = ["All Items", ...items];
-    notifyListeners();
-  }
-
-  void setSelectedItemName(String value) {
-    selectedItemName = value;
-    applyAllFilters();
-    notifyListeners();
-  }
-
   DateTime? selectedDate;
 
   List<T> originalList = [];
@@ -44,14 +33,20 @@ class SearchFilterProvider<T> extends ChangeNotifier {
   String Function(T)? courierNameExtractor;
   String Function(T)? statusNameExtractor;
 
+  // ─────────────────────────────────────────────
   void toggleSearchMode() {
     isSearchMode = !isSearchMode;
     searchIcon = isSearchMode ? Icons.close : Icons.search;
-    if (!isSearchMode) searchController.clear();
+
+    if (!isSearchMode) {
+      searchController.clear();
+    }
+
     applyAllFilters();
     notifyListeners();
   }
 
+  // ─────────────────────────────────────────────
   void setCourierNames(Set<String> couriers) {
     courierNames = ["All Couriers", ...couriers];
     notifyListeners();
@@ -63,7 +58,7 @@ class SearchFilterProvider<T> extends ChangeNotifier {
     notifyListeners();
   }
 
-
+  // ─────────────────────────────────────────────
   void setStatusNames(Set<String> status) {
     statusNames = ["All Status", ...status];
     notifyListeners();
@@ -75,12 +70,26 @@ class SearchFilterProvider<T> extends ChangeNotifier {
     notifyListeners();
   }
 
+  // ─────────────────────────────────────────────
+  void setItemNames(Set<String> items) {
+    itemNames = ["All Items", ...items];
+    notifyListeners();
+  }
+
+  void setSelectedItemName(String value) {
+    selectedItemName = value;
+    applyAllFilters();
+    notifyListeners();
+  }
+
+  // ─────────────────────────────────────────────
   void setOriginalList(List<T> list) {
     originalList = list;
     filteredList = list;
     notifyListeners();
   }
 
+  // ─────────────────────────────────────────────
   void setSelectedDate(DateTime date) {
     selectedDate = date;
     applyAllFilters();
@@ -93,27 +102,35 @@ class SearchFilterProvider<T> extends ChangeNotifier {
     notifyListeners();
   }
 
+  // ─────────────────────────────────────────────
   void applyAllFilters() {
     filteredList = originalList.where((item) {
       final matchesSearch = searchFieldExtractor(item)
           .toLowerCase()
           .contains(searchText.toLowerCase());
 
-      final matchesCourier = selectedCourier == "All Couriers" ||
-          (courierNameExtractor != null &&
-              courierNameExtractor!(item) == selectedCourier);
+      final matchesCourier =
+          selectedCourier == "All Couriers" ||
+              (courierNameExtractor != null &&
+                  courierNameExtractor!(item) == selectedCourier);
 
-      final matchesStatus = selectedStatus == "All Status" ||
-          (statusNameExtractor != null &&
-              statusNameExtractor!(item) == selectedStatus);
+      final matchesStatus =
+          selectedStatus == "All Status" ||
+              (statusNameExtractor != null &&
+                  statusNameExtractor!(item) == selectedStatus);
 
-      final matchesItem = selectedItemName == "All Items" ||
-          (itemNameExtractor != null &&
-              itemNameExtractor!(item) == selectedItemName);
+      final matchesItem =
+          selectedItemName == "All Items" ||
+              (itemNameExtractor != null &&
+                  itemNameExtractor!(item) == selectedItemName);
 
-      final matchesDate = selectedDate == null ||
-          (updatedDateExtractor != null &&
-              isSameDate(updatedDateExtractor!(item), selectedDate!));
+      final matchesDate =
+          selectedDate == null ||
+              (updatedDateExtractor != null &&
+                  isSameDate(
+                    updatedDateExtractor!(item),
+                    selectedDate!,
+                  ));
 
       return matchesSearch &&
           matchesCourier &&
@@ -125,45 +142,36 @@ class SearchFilterProvider<T> extends ChangeNotifier {
     notifyListeners();
   }
 
+  // ─────────────────────────────────────────────
   bool isSameDate(DateTime a, DateTime b) {
-    return a.year == b.year && a.month == b.month && a.day == b.day;
+    return a.year == b.year &&
+        a.month == b.month &&
+        a.day == b.day;
   }
 
   String get searchText => searchController.text;
+
+  // ─────────────────────────────────────────────
+  /// 🔄 CLEAR ALL FILTERS
+  void clearFilters() {
+    /// reset search
+    searchController.clear();
+
+    /// reset dropdowns
+    selectedCourier = "All Couriers";
+    selectedStatus = "All Status";
+    selectedItemName = "All Items";
+
+    /// reset date
+    selectedDate = null;
+
+    /// reset UI state
+    isSearchMode = false;
+    searchIcon = Icons.search;
+
+    /// reset list
+    filteredList = List.from(originalList);
+
+    notifyListeners();
+  }
 }
-
-
-
-// import 'package:flutter/material.dart';
-//
-// class SearchFilterProvider<T> extends ChangeNotifier {
-//   final TextEditingController searchController = TextEditingController();
-//   SearchFilterProvider() {
-//     searchController.addListener(() {
-//       notifyListeners(); // Trigger rebuild on every text change
-//     });
-//   }
-//   bool isSearchMode = false;
-//   IconData searchIcon = Icons.search;
-//   String selectedCourier = "All";
-//   List<String> courierNames = ["All"];
-//
-//   void toggleSearchMode() {
-//     isSearchMode = !isSearchMode;
-//     searchIcon = isSearchMode ? Icons.close : Icons.search;
-//     if (!isSearchMode) searchController.clear();
-//     notifyListeners();
-//   }
-//
-//   void setCourierNames(Set<String> couriers) {
-//     courierNames = ["All", ...couriers];
-//     notifyListeners();
-//   }
-//
-//   void setSelectedCourier(String value) {
-//     selectedCourier = value;
-//     notifyListeners();
-//   }
-//
-//   String get searchText => searchController.text;
-// }
