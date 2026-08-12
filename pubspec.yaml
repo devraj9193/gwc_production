@@ -30,6 +30,7 @@ dependencies:
   flutter_spinkit: ^5.1.0
   dotted_border: ^2.1.0
   fl_chart: ^0.66.0
+  flutter_animate: ^4.5.2
 
   # Networking
   http: ^1.1.0
@@ -42,10 +43,10 @@ dependencies:
 
   # File, PDF & Image
   printing: any
-  pdf: any
-  pdfx: any
+#  pdf: any
+#  pdfx: any
   path_provider: any
-  file_picker: any
+  file_picker: ^8.1.7
   image_picker: any
   image_cropper: any
   image_cropper_platform_interface: any
@@ -63,9 +64,12 @@ dependencies:
   timeline_tile: ^2.0.0
   upgrader: ^8.0.0
   store_redirect: ^2.0.1
-  image_network: ^2.6.0
   flutter_widget_from_html: ^0.16.1
   url_launcher_web: ^2.3.0
+
+  expandable_text: ^2.3.0
+
+  marquee: ^2.3.0
 
 dev_dependencies:
   flutter_test:

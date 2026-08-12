@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_sizer/flutter_sizer.dart';
+import 'package:go_router/go_router.dart';
 import 'package:gwc_shipping_web/common_widget/button/button_widget.dart';
 import 'package:provider/provider.dart';
 import '../../../controller/providers/profile_provider.dart';
@@ -45,7 +46,7 @@ class _AvailableCouriersState extends State<AvailableCouriers> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                buildAppBar(() => Navigator.pop(context)),
+                buildAppBar(() => context.go('/profile')),
                 buildFormView(provider, responsive, isMobile: false),
               ],
             ),
@@ -72,7 +73,7 @@ class _AvailableCouriersState extends State<AvailableCouriers> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          buildAppBar(() => Navigator.pop(context)),
+          buildAppBar(() => context.go('/profile')),
           buildFormView(provider, responsive, isMobile: true),
           Expanded(child: buildStatusView(provider)),
         ],

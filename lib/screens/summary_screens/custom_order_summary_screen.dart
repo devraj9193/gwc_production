@@ -182,66 +182,64 @@ class _CustomOrderSummaryScreenState extends State<CustomOrderSummaryScreen> {
             )
           ],
         ),
-        Expanded(
-          child: provider.isLoading(LoadingType.getShippingOrder)
-              ? Center(child: buildCircularIndicator())
+        provider.isLoading(LoadingType.getShippingOrder)
+            ? Center(child: buildCircularIndicator())
 
-              /// No date selected
-              : (fromDate == null || toDate == null)
-                  ? Center(
-                      child: SelectableText(
-                        "Please select a date range",
-                        style: TextStyle(
-                          color: gHintTextColor,
-                          fontSize: fontSize16,
-                          fontFamily: fontMedium,
-                        ),
+            /// No date selected
+            : (fromDate == null || toDate == null)
+                ? Center(
+                    child: SelectableText(
+                      "Please select a date range",
+                      style: TextStyle(
+                        color: gHintTextColor,
+                        fontSize: fontSize16,
+                        fontFamily: fontMedium,
                       ),
-                    )
+                    ),
+                  )
 
-                  /// No data found
-                  : filteredList.isEmpty
-                      ? Center(
-                          child: SelectableText(
-                            "No Orders found in selected date range",
-                            style: TextStyle(
-                              color: gHintTextColor,
-                              fontSize: fontSize16,
-                              fontFamily: fontMedium,
-                            ),
+                /// No data found
+                : filteredList.isEmpty
+                    ? Center(
+                        child: SelectableText(
+                          "No Orders found in selected date range",
+                          style: TextStyle(
+                            color: gHintTextColor,
+                            fontSize: fontSize16,
+                            fontFamily: fontMedium,
                           ),
-                        )
-
-                      /// Show filtered data
-                      : Builder(
-                          builder: (_) {
-                            // 🔥 Extract item names from filtered list
-                            final itemNames =
-                                filteredList.map((e) => e.itemName).toList();
-
-                            final itemCounts = buildItemCount(itemNames);
-
-                            return Column(
-                              children: [
-                                SizedBox(height: 2.h),
-                                // Padding(
-                                //   padding: EdgeInsets.symmetric(
-                                //       horizontal: 2.w, vertical: 1.h),
-                                //   child: SelectableText(
-                                //     "Total Orders : ${filteredList.length}",
-                                //     style: TextStyle(
-                                //       fontFamily: fontMedium,
-                                //       fontSize: fontSize15,
-                                //       color: gBlackColor,
-                                //     ),
-                                //   ),
-                                // ),
-                                buildItemSummaryTable(itemCounts),
-                              ],
-                            );
-                          },
                         ),
-        ),
+                      )
+
+                    /// Show filtered data
+                    : Builder(
+                        builder: (_) {
+                          // 🔥 Extract item names from filtered list
+                          final itemNames =
+                              filteredList.map((e) => e.itemName).toList();
+
+                          final itemCounts = buildItemCount(itemNames);
+
+                          return Column(
+                            children: [
+                              SizedBox(height: 2.h),
+                              // Padding(
+                              //   padding: EdgeInsets.symmetric(
+                              //       horizontal: 2.w, vertical: 1.h),
+                              //   child: SelectableText(
+                              //     "Total Orders : ${filteredList.length}",
+                              //     style: TextStyle(
+                              //       fontFamily: fontMedium,
+                              //       fontSize: fontSize15,
+                              //       color: gBlackColor,
+                              //     ),
+                              //   ),
+                              // ),
+                              buildItemSummaryTable(itemCounts),
+                            ],
+                          );
+                        },
+                      ),
         SizedBox(height: 1.h),
       ],
     );

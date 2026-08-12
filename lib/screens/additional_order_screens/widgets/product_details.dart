@@ -70,8 +70,11 @@ class _ProductDetailsState extends State<ProductDetails> {
               cells: [
                 DataCell(
                   Text(
-                    products.itemName ?? '',
-                    // products[index]['item_name'] ?? '',
+                    (products.flavorName != null &&
+                        products.flavorName!.trim().isNotEmpty &&
+                        products.flavorName!.toLowerCase() != "null")
+                        ? products.flavorName!
+                        : (products.itemName ?? ''),
                     style: AllListText().otherText(),
                   ),
                 ),
@@ -92,11 +95,39 @@ class _ProductDetailsState extends State<ProductDetails> {
                   placeholder: true,
                 ),
                 DataCell(
-                  products.itemWeight == null
-                  // products[index]['item_weight'] == null
-                      ? const SizedBox()
-                      : Text(
-                    products.itemWeight ?? '',
+                  Builder(
+                    builder: (_) {
+                      final parts = <String>[];
+
+                      if (products.itemWeight != null &&
+                          products.itemWeight!.trim().isNotEmpty &&
+                          products.itemWeight!.toLowerCase() != "null") {
+                        String weight = products.itemWeight!;
+
+                        if (products.itemUnit != null &&
+                            products.itemUnit!.trim().isNotEmpty &&
+                            products.itemUnit!.toLowerCase() != "null") {
+                          weight += " ${products.itemUnit!}";
+                        }
+
+                        parts.add(weight);
+                      }
+
+                      if (products.itemServings != null &&
+                          products.itemServings!.trim().isNotEmpty &&
+                          products.itemServings!.toLowerCase() != "null") {
+                        parts.add("${products.itemServings}");
+                      }
+
+                      if (parts.isEmpty) {
+                        return const SizedBox();
+                      }
+
+                      return Text(
+                        parts.join("  |  "),
+                        style: AllListText().otherText(),
+                      );
+                    },
                   ),
                 ),
               ],

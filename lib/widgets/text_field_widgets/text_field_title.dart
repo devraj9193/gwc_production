@@ -8,38 +8,63 @@ class LabelWidget extends StatelessWidget {
   final bool isRequired;
   final Color clr;
   final Widget child;
+  final double? size;
+  final double? space;
+  /// 🔥 NEW
+  final bool isRow;        // row or column layout
+
   const LabelWidget({
     super.key,
     required this.text,
     this.isRequired = false,
     this.clr = gHintTextColor,
-    required this.child,
+    required this.child,this.space = 1,
+    this.size,
+    this.isRow = false,
   });
+
+  Widget _label() {
+    return RichText(
+      text: TextSpan(
+        text: text,
+        style: TextStyle(
+          color: clr,
+          fontFamily: fontMedium,
+          fontSize: size ?? fontSize12,
+        ),
+        children: isRequired
+            ? const [
+          TextSpan(
+            text: ' *',
+            style: TextStyle(color: gSecondaryColor),
+          )
+        ]
+            : [],
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Column(crossAxisAlignment: CrossAxisAlignment.start,
+
+    /// ================= COLUMN MODE (DEFAULT) =================
+    if (!isRow) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _label(),
+          SizedBox(height: space?.h),
+          child,
+        ],
+      );
+    }
+
+    /// ================= ROW MODE =================
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        RichText(
-          text: TextSpan(
-            text: text,
-            style: TextStyle(
-              color: clr,
-              fontFamily: fontMedium,
-              fontSize: fontSize12,
-            ),
-            children: isRequired
-                ? [
-              const TextSpan(
-                text: ' *',
-                style: TextStyle(color: gSecondaryColor),
-              )
-            ]
-                : [],
-          ),
-        ),
-        SizedBox(height: 1.5.h),
-        child,
+        _label(),
+        Expanded(child: child),
       ],
     );
   }

@@ -28,6 +28,7 @@ class ApprovedList extends StatefulWidget {
   final String? tapIndex;
   final UserDetails? userDetails;
   final List<PendingList> pendingList;
+
   const ApprovedList({
     Key? key,
     required this.pendingList,

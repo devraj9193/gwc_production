@@ -49,10 +49,11 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
         ...provider.pending,
         ...provider.packed,
         ...provider.dispatched,
+        ...provider.rto,
         ...provider.delivered,
         ...provider.canceled,
       ].firstWhere(
-        (e) => e.id.toString() == widget.orderId,
+            (e) => e.id.toString() == widget.orderId,
       );
     } catch (_) {
       item = null;

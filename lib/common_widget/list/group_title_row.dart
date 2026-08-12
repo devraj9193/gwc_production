@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_sizer/flutter_sizer.dart';
+import 'package:gwc_shipping_web/utils/opacity_to_alpha.dart';
+import 'package:gwc_shipping_web/widgets/common_card.dart';
 
 import '../../utils/constants.dart';
 
@@ -7,14 +9,23 @@ class DateCountSummaryRow extends StatelessWidget {
   final String date;
   final int count;
   final Widget? child;
+  final Color? textColor;
+  final double? textSize;
+  final String? textFamily;
+  final double? totalAmount;
 
   const DateCountSummaryRow({
     super.key,
     required this.date,
     required this.count,
     this.child,
+    this.textColor = gBlueColor,
+    this.textSize,
+    this.textFamily,
+    this.totalAmount,
   });
 
+  @override
   @override
   Widget build(BuildContext context) {
     return Padding(
@@ -22,33 +33,70 @@ class DateCountSummaryRow extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          SelectableText(
-            date,
-            style: TextStyle(
-              fontSize: fontSize12,
-              fontFamily: fontMedium,
-              color: Colors.blue,
+          /// DATE
+          Center(
+            child: Text(
+              date,
+              style: TextStyle(
+                fontSize: textSize ?? fontSize12,
+                fontFamily: textFamily ?? fontMedium,
+                color: textColor,
+                height: 1, // 🔥 fix vertical alignment
+              ),
             ),
           ),
+
+          /// COUNT BADGE
           if (count > 0) ...[
-            SizedBox(width: 0.5.w),
-            Container(
-              padding: const EdgeInsets.all(6),
-              decoration: const BoxDecoration(
-                color: kNumberCircleRed,
-                shape: BoxShape.circle,
-              ),
-              child: SelectableText(
-                count.toString(),
-                style: TextStyle(
-                  fontSize: fontSize09,
-                  fontFamily: fontMedium,
-                  color: gWhiteColor,
+            Center(
+              child: Container(
+                padding:
+                    EdgeInsets.symmetric(horizontal: 1.2.w, vertical: 0.6.h),
+                margin: EdgeInsets.only(left: 0.w, bottom: 0.5.h),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: textColor?.withAlpha(AlphaHelper.fromOpacity(0.7)),
+                  shape: BoxShape.circle,
+                ),
+                child: Text(
+                  count.toString(),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: fontSize09,
+                    fontFamily: fontMedium,
+                    color: gWhiteColor,
+                    height: 1,
+                  ),
                 ),
               ),
             ),
           ],
-          child ?? const SizedBox(),
+          if ((totalAmount ?? 0) > 0) ...[
+            CommonCard(margin: EdgeInsets.only(left: 0.5.w,right: 0.5.w),
+              padding: EdgeInsets.symmetric(horizontal: 8,vertical: 4),
+              borderClr: Colors.green,
+              backgroundColor: Colors.green.shade50,
+              child: Text(
+                "₹${totalAmount!.toStringAsFixed(2)}",
+                style: TextStyle(
+                  fontSize: fontSize08,
+                  fontFamily: fontBold,
+                  color: Colors.green,
+                ),
+              ),
+            ),
+          ],
+
+          /// RIGHT SIDE CHILD (IMPORTANT FIX)
+          if (child != null) ...[
+            Padding(
+              padding: EdgeInsets.only(left: 0.w, bottom: 0.h),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: child!,
+              ),
+            ),
+          ],
         ],
       ),
     );

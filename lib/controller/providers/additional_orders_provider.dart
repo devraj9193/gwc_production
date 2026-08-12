@@ -28,12 +28,16 @@ class AdditionalOrdersProvider extends ChangeNotifier {
   List<AdditionalOrders> pending = [];
   List<AdditionalOrders> packed = [];
   List<AdditionalOrders> dispatched = [];
+  List<AdditionalOrders> rto = [];
   List<AdditionalOrders> delivered = [];
   List<AdditionalOrders> canceled = [];
+  List<AdditionalOrders> incorrectUsers = [];
 
+  int incorrectUsersListCount = 0;
   int pendingListCount = 0;
   int packedListCount = 0;
   int dispatchedListCount = 0;
+  int rtoListCount = 0;
   int deliveredListCount = 0;
   int canceledListCount = 0;
 
@@ -56,47 +60,93 @@ class AdditionalOrdersProvider extends ChangeNotifier {
     _setLoading(true, LoadingType.orderList);
 
     try {
-      final data = await NetworkService.get(GwcApi.getAdditionalOrderApiUrl);
+      final data = await NetworkService.get(
+        GwcApi.getAdditionalOrderApiUrl,
+        showResponse: false,
+      );
+
       final model = GetAdditionalOrderModel.fromJson(data);
+
+      incorrectUsers.clear();
       orders.clear();
       pending.clear();
       packed.clear();
       dispatched.clear();
+      rto.clear();
       delivered.clear();
       canceled.clear();
 
       if (data['status'] == 200) {
         orders = model.data ?? [];
+
         for (final order in orders) {
           final status = order.additionalOrderDetails?.status;
+          final notes = order.notes?.trim();
 
+          // 🔴 If notes exists:
+          // Add ONLY to Incorrect Users
+          // Do NOT add to any other tab
+          if (notes != null &&
+              notes.isNotEmpty &&
+              notes.toLowerCase() != "null") {
+            incorrectUsers.add(order);
+            continue; // ⭐ Important
+          }
+
+          // 🟡 Pending
           if (status == null) {
             pending.add(order);
-          } else if ([
+          }
+
+          // 🔵 Packed
+          else if ([
             "NEW",
+            "PENDING",
             "OUT FOR PICKUP",
             "PICKUP EXCEPTION",
             "PICKUP RESCHEDULED",
             "PICKUP SCHEDULED",
+            "PICKUP GENERATED",
           ].contains(status)) {
             packed.add(order);
-          } else if (status == "DELIVERED") {
+          }
+
+          // 🟢 Delivered
+          else if (status == "DELIVERED") {
             delivered.add(order);
-          } else if (status == "CANCELLED") {
+          }
+
+          // 🔴 Cancelled
+          else if (status == "CANCELLED") {
             canceled.add(order);
-          } else {
+          }
+
+          // 🟠 RTO
+          else if (status.contains("RTO")) {
+            rto.add(order);
+          }
+
+          // 🚚 Dispatched
+          else {
             dispatched.add(order);
           }
         }
 
+        // Counts
+        incorrectUsersListCount = incorrectUsers.length;
         pendingListCount = pending.length;
         packedListCount = packed.length;
         dispatchedListCount = dispatched.length;
+        rtoListCount = rto.length;
         deliveredListCount = delivered.length;
         canceledListCount = canceled.length;
       }
     } catch (e, st) {
-      log('getShipmentList error', error: e, stackTrace: st);
+      log(
+        'getShipmentList error',
+        error: e,
+        stackTrace: st,
+      );
     } finally {
       _setLoading(false, LoadingType.orderList);
     }
@@ -136,6 +186,7 @@ class AdditionalOrdersProvider extends ChangeNotifier {
         ...pending,
         ...packed,
         ...dispatched,
+        ...rto,
         ...delivered,
         ...canceled,
       ];
@@ -152,24 +203,43 @@ class AdditionalOrdersProvider extends ChangeNotifier {
 
   bool _isPreferredCourier(String name) {
     final n = name.toLowerCase();
-    return n.contains('delhivery') ||
+    return n.contains('xpressbees advantage') ||
         n.contains('amazon') ||
-        n.contains('blue dart') ||
-        n.contains('ekart') ||
-        n.contains('dtdc');
+        n.contains('delhivery') ||
+        n.contains('blue dart');
   }
 
   int _courierPriority(String name) {
     final n = name.toLowerCase();
 
-    if (n.contains('delhivery')) return 1;
+    if (n.contains('xpressbees advantage')) return 1;
     if (n.contains('amazon')) return 2;
-    if (n.contains('blue dart')) return 3;
-    if (n.contains('ekart')) return 4;
-    if (n.contains('dtdc')) return 5;
+    if (n.contains('delhivery')) return 3;
+    if (n.contains('blue dart')) return 4;
 
     return 999;
   }
+
+  // bool _isPreferredCourier(String name) {
+  //   final n = name.toLowerCase();
+  //   return n.contains('delhivery') ||
+  //       n.contains('amazon') ||
+  //       n.contains('blue dart') ||
+  //       n.contains('ekart') ||
+  //       n.contains('dtdc');
+  // }
+  //
+  // int _courierPriority(String name) {
+  //   final n = name.toLowerCase();
+  //
+  //   if (n.contains('delhivery')) return 1;
+  //   if (n.contains('amazon')) return 2;
+  //   if (n.contains('blue dart')) return 3;
+  //   if (n.contains('ekart')) return 4;
+  //   if (n.contains('dtdc')) return 5;
+  //
+  //   return 999;
+  // }
 
   Future<void> sendStatus(
     BuildContext context,

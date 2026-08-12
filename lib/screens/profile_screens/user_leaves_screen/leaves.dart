@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_sizer/flutter_sizer.dart';
+import 'package:go_router/go_router.dart';
 import 'package:gwc_shipping_web/screens/profile_screens/user_leaves_screen/request_leave.dart';
+import 'package:gwc_shipping_web/widgets/common_divider.dart';
 import 'package:provider/provider.dart';
 
 import '../../../controller/providers/user_leave_provider.dart';
 import '../../../dashboard_screen.dart';
 import '../../../utils/constants.dart';
+import '../../../utils/navigation_helper.dart';
+import '../../../widgets/app_bar_widgets/common_app_bar_widget.dart';
 import '../../../widgets/widgets.dart';
 
 class Leaves extends StatefulWidget {
@@ -30,96 +34,71 @@ class _LeavesState extends State<Leaves> {
   Widget build(BuildContext context) {
     final provider = Provider.of<UserLeaveProvider>(context);
     return Scaffold(
-      backgroundColor: gWhiteColor,
+      backgroundColor: gBgColor,
+      appBar: CommonAppBarWidget(
+        showTitleText: true,
+        title: "User Leaves",
+          onBackTap: () {
+            context.go('/profile');
+          },
+        customAction: Row(
+          children: [
+            OutlinedButton.icon(
+              onPressed: () {
+                showDialog(
+                  context: context,
+                  builder: (context) => RequestLeaveDialog(
+                    provider: provider,
+                  ),
+                );
+              },
+              icon: Icon(
+                Icons.add,
+                color: gSecondaryColor,
+                size: 3.h,
+              ),
+              label: SelectableText(
+                'Request Leave',
+                style: TextStyle(
+                  color: gSecondaryColor,
+                  fontSize: fontSize13,
+                  fontFamily: fontMedium,
+                ),
+              ),
+              style: OutlinedButton.styleFrom(
+                side: const BorderSide(color: gSecondaryColor),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(5),
+                ),
+                padding: EdgeInsets.symmetric(
+                    horizontal: 1.w, vertical: 1.h),
+              ),
+            ),
+            SizedBox(width: 2.w),
+          ],
+        ),
+      ),
       body: SafeArea(
-        child: Padding(
-          padding: EdgeInsets.only(
-            left: 4.w,
-            right: 4.w,
-            top: 1.h,
-          ),
-          child: Column(
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  buildAppBar(
-                    () {
-                      // context.go('/dash?index=4&tapIndex=0');
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const DashboardScreen(
-                            index: 5,
-                            tapIndex: 0,
-                          ),
-                        ),
-                      );
-                      // Navigator.pop(context);
-                    },
-                    showChild: true,
-                    showLogo: false,
-                    child: SelectableText(
-                      "Leaves",
-                      style: TextStyle(
-                        color: gBlackColor,
-                        fontFamily: fontMedium,
-                        fontSize: fontSize15,
-                      ),
-                    ),
-                  ),
-                  Align(
-                    alignment: Alignment.topRight,
-                    child: OutlinedButton.icon(
-                      onPressed: () {
-                        showDialog(
-                          context: context,
-                          builder: (context) => RequestLeaveDialog(provider: provider,),
-                        );
+        child: Column(
+          children: [
+            CommonDivider(opacity: 0.9,verticalMargin: 0),
+            SizedBox(height: 2.h),
+            Expanded(
+              child: (provider.isLoading)
+                  ? Padding(
+                      padding: EdgeInsets.symmetric(vertical: 35.h),
+                      child: buildCircularIndicator())
+                  : LayoutBuilder(
+                      builder: (context, constraints) {
+                        if (constraints.maxWidth > 600) {
+                          return _buildWebTableView(provider);
+                        } else {
+                          return _buildMobileCardView(provider);
+                        }
                       },
-                      icon: Icon(
-                        Icons.add,
-                        color: gSecondaryColor,
-                        size: 3.h,
-                      ),
-                      label: SelectableText(
-                        'Request Leave',
-                        style: TextStyle(
-                          color: gSecondaryColor,
-                          fontSize: fontSize13,
-                          fontFamily: fontMedium,
-                        ),
-                      ),
-                      style: OutlinedButton.styleFrom(
-                        side: const BorderSide(color: gSecondaryColor),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(5),
-                        ),
-                        padding: EdgeInsets.symmetric(
-                            horizontal: 1.w, vertical: 1.h),
-                      ),
                     ),
-                  ),
-                ],
-              ),
-              SizedBox(height: 1.h),
-              Expanded(
-                child: (provider.isLoading)
-                    ? Padding(
-                        padding: EdgeInsets.symmetric(vertical: 35.h),
-                        child: buildCircularIndicator())
-                    : LayoutBuilder(
-                        builder: (context, constraints) {
-                          if (constraints.maxWidth > 600) {
-                            return _buildWebTableView(provider);
-                          } else {
-                            return _buildMobileCardView(provider);
-                          }
-                        },
-                      ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -130,7 +109,8 @@ class _LeavesState extends State<Leaves> {
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: ConstrainedBox(
-        constraints: BoxConstraints(minWidth: MediaQuery.of(context).size.width),
+        constraints:
+            BoxConstraints(minWidth: MediaQuery.of(context).size.width),
         child: SingleChildScrollView(
           scrollDirection: Axis.vertical,
           child: DataTable(
@@ -154,8 +134,11 @@ class _LeavesState extends State<Leaves> {
               DataColumn(label: SelectableText('Action')),
             ],
             rows: provider.userLeaves.map((leave) {
-              String checkValue(String? val) =>
-                  (val == null || val.trim().isEmpty || val.trim().toLowerCase() == 'null') ? '-' : val;
+              String checkValue(String? val) => (val == null ||
+                      val.trim().isEmpty ||
+                      val.trim().toLowerCase() == 'null')
+                  ? '-'
+                  : val;
 
               return DataRow(cells: [
                 DataCell(SelectableText(checkValue(leave.reason))),
@@ -166,7 +149,8 @@ class _LeavesState extends State<Leaves> {
                 DataCell(Row(
                   children: [
                     IconButton(icon: const Icon(Icons.edit), onPressed: () {}),
-                    IconButton(icon: const Icon(Icons.delete), onPressed: () {}),
+                    IconButton(
+                        icon: const Icon(Icons.delete), onPressed: () {}),
                   ],
                 )),
               ]);
@@ -191,7 +175,8 @@ class _LeavesState extends State<Leaves> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                SelectableText("📅 ${leave.leaveStartDate} - ${leave.leaveEndDate}",
+                SelectableText(
+                    "📅 ${leave.leaveStartDate} - ${leave.leaveEndDate}",
                     style: const TextStyle(fontWeight: FontWeight.bold)),
                 const SizedBox(height: 6),
                 SelectableText("📝 Reason: ${leave.reason}"),

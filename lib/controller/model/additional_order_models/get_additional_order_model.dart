@@ -11,17 +11,19 @@ class GetAdditionalOrderModel {
     this.data,
   });
 
-  factory GetAdditionalOrderModel.fromJson(Map<String, dynamic> json) => GetAdditionalOrderModel(
-    status: json["status"],
-    errorCode: json["errorCode"],
-    data: List<AdditionalOrders>.from(json["data"].map((x) => AdditionalOrders.fromJson(x))),
-  );
+  factory GetAdditionalOrderModel.fromJson(Map<String, dynamic> json) =>
+      GetAdditionalOrderModel(
+        status: json["status"],
+        errorCode: json["errorCode"],
+        data: List<AdditionalOrders>.from(
+            json["data"].map((x) => AdditionalOrders.fromJson(x))),
+      );
 
   Map<String, dynamic> toJson() => {
-    "status": status,
-    "errorCode": errorCode,
-    "data": List<dynamic>.from(data!.map((x) => x.toJson())),
-  };
+        "status": status,
+        "errorCode": errorCode,
+        "data": List<dynamic>.from(data!.map((x) => x.toJson())),
+      };
 }
 
 class AdditionalOrders {
@@ -41,6 +43,7 @@ class AdditionalOrders {
   String? razorpayOrderId;
   String? paymentStatus;
   String? totalAmount;
+  String? employeeAmount;
   String? notes;
   String? createdAt;
   String? updatedAt;
@@ -62,64 +65,73 @@ class AdditionalOrders {
     this.paymentId,
     this.razorpayOrderId,
     this.paymentStatus,
-    this.totalAmount,this.notes,
+    this.totalAmount,
+    this.employeeAmount,
+    this.notes,
     this.createdAt,
     this.updatedAt,
     this.packageImageUrl,
     this.additionalOrderDetails,
   });
 
-  factory AdditionalOrders.fromJson(Map<String, dynamic> json) => AdditionalOrders(
-    id: json["id"],
-    phone: json["phone"].toString(),
-    name: json["name"].toString(),
-    email: json["email"].toString(),
-    houseNo: json["house_no"].toString(),
-    address: json["address"].toString(),
-    city: json["city"].toString(),
-    state: json["state"].toString(),
-    country: json["country"].toString(),
-    pincode: json["pincode"].toString(),
-    productDetails: json["product_details"] != null
-        ? (jsonDecode(json["product_details"]) as List)
-        .map((item) => ProductDetail.fromJson(item))
-        .toList()
-        : [],
-    // productDetails: json["product_details"].toString(),
-    paymentId: json["payment_id"].toString(),
-    razorpayOrderId: json["razorpay_order_id"].toString(),
-    paymentStatus: json["payment_status"].toString(),
-    totalAmount: json["total_amount"].toString(),
-      notes:json['notes'].toString(),
-    createdAt: json["created_at"].toString(),
-    updatedAt: json["updated_at"].toString(),
-    packageImageUrl: json['package_image_url'].toString(),
-    additionalOrderDetails: json["additional_order_details"] == null ? null : AdditionalOrderDetails.fromJson(json["additional_order_details"]),
-  );
+  factory AdditionalOrders.fromJson(Map<String, dynamic> json) =>
+      AdditionalOrders(
+        id: json["id"],
+        phone: json["phone"].toString(),
+        name: json["name"].toString(),
+        email: json["email"].toString(),
+        houseNo: json["house_no"].toString(),
+        address: json["address"].toString(),
+        city: json["city"].toString(),
+        state: json["state"].toString(),
+        country: json["country"].toString(),
+        pincode: json["pincode"].toString(),
+        productDetails: json["product_details"] != null
+            ? (jsonDecode(json["product_details"]) as List)
+                .map((item) => ProductDetail.fromJson(item))
+                .toList()
+            : [],
+        // productDetails: json["product_details"].toString(),
+        paymentId: json["payment_id"].toString(),
+        razorpayOrderId: json["razorpay_order_id"].toString(),
+        paymentStatus: json["payment_status"].toString(),
+        totalAmount: json["total_amount"].toString(),
+        employeeAmount: json['employee_amount'].toString(),
+        notes: json['notes'].toString(),
+        createdAt: json["created_at"].toString(),
+        updatedAt: json["updated_at"].toString(),
+        packageImageUrl: json['package_image_url'].toString(),
+        additionalOrderDetails: json["additional_order_details"] == null
+            ? null
+            : AdditionalOrderDetails.fromJson(json["additional_order_details"]),
+      );
 
   Map<String, dynamic> toJson() => {
-    "id": id,
-    "phone": phone,
-    "name": name,
-    "email": email,
-    "house_no": houseNo,
-    "address": address,
-    "city": city,
-    "state": state,
-    "country": country,
-    "pincode": pincode,
-    "product_details": jsonEncode(productDetails?.map((e) => e.toJson()).toList()), // Convert list to JSON string
-    // "product_details": productDetails,
-    "payment_id": paymentId,
-    "razorpay_order_id": razorpayOrderId,
-    "payment_status": paymentStatus,
-    "total_amount": totalAmount,
-    'notes':notes,
-    "created_at": createdAt,
-    "updated_at": updatedAt,
-    'package_image_url':packageImageUrl,
-    "additional_order_details": additionalOrderDetails?.toJson(),
-  };
+        "id": id,
+        "phone": phone,
+        "name": name,
+        "email": email,
+        "house_no": houseNo,
+        "address": address,
+        "city": city,
+        "state": state,
+        "country": country,
+        "pincode": pincode,
+        "product_details": jsonEncode(productDetails
+            ?.map((e) => e.toJson())
+            .toList()), // Convert list to JSON string
+        // "product_details": productDetails,
+        "payment_id": paymentId,
+        "razorpay_order_id": razorpayOrderId,
+        "payment_status": paymentStatus,
+        "total_amount": totalAmount,
+        'employee_amount': employeeAmount,
+        'notes': notes,
+        "created_at": createdAt,
+        "updated_at": updatedAt,
+        'package_image_url': packageImageUrl,
+        "additional_order_details": additionalOrderDetails?.toJson(),
+      };
 }
 
 class ProductDetail {
@@ -128,6 +140,10 @@ class ProductDetail {
   String? itemQty;
   String? itemWeight;
   String? itemPrice;
+  String? itemUnitId;
+  String? itemUnit;
+  String? itemServings;
+  String? flavorName;
 
   ProductDetail({
     this.itemId,
@@ -135,15 +151,25 @@ class ProductDetail {
     this.itemQty,
     this.itemWeight,
     this.itemPrice,
+    this.itemUnitId,
+    this.itemUnit,
+    this.itemServings,
+    this.flavorName,
   });
 
   factory ProductDetail.fromJson(Map<String, dynamic> json) {
     return ProductDetail(
-      itemId: json["item_id"],
-      itemName: json["item_name"].toString(),
-      itemQty: json["item_qty"].toString(),
-      itemWeight: json["item_weight"].toString(),
-      itemPrice: json["item_price"].toString(),
+      itemId: json["item_id"] is int
+          ? json["item_id"]
+          : int.tryParse(json["item_id"]?.toString() ?? ""),
+      itemName: json["item_name"]?.toString(),
+      itemQty: json["item_qty"]?.toString(),
+      itemWeight: json["item_weight"]?.toString(),
+      itemPrice: json["item_price"]?.toString(),
+      itemUnitId: json["item_unit_id"]?.toString(),
+      itemUnit: json["item_unit"]?.toString(),
+      itemServings: json["item_servings"]?.toString(),
+      flavorName: json["flavor_name"]?.toString(),
     );
   }
 
@@ -154,6 +180,10 @@ class ProductDetail {
       "item_qty": itemQty,
       "item_weight": itemWeight,
       "item_price": itemPrice,
+      "item_unit_id": itemUnitId,
+      "item_unit": itemUnit,
+      "item_servings": itemServings,
+      "flavor_name": flavorName,
     };
   }
 }
@@ -201,47 +231,48 @@ class AdditionalOrderDetails {
     this.updatedAt,
   });
 
-  factory AdditionalOrderDetails.fromJson(Map<String, dynamic> json) => AdditionalOrderDetails(
-    id: json["id"],
-    additionalRazorpayId: json["additional_razorpay_id"],
-    orderId: json["order_id"].toString(),
-    shippingId: json["shipping_id"].toString(),
-    awbCode: json["awb_code"].toString(),
-    courierName: json["courier_name"].toString(),
-    courierCompanyId: json["courier_company_id"].toString(),
-    assignedDateTime: json["assigned_date_time"].toString(),
-    labelUrl: json["label_url"].toString(),
-    manifestUrl: json["manifest_url"].toString(),
-    pickupTokenNumber: json["pickup_token_number"].toString(),
-    routingCode: json["routing_code"].toString(),
-    pickupScheduledDate: json["pickup_scheduled_date"].toString(),
-    etd: json["etd"].toString(),
-    weight: json["weight"].toString(),
-    dimension: json["dimension"].toString(),
-    status: json["status"].toString(),
-    createdAt: json["created_at"].toString(),
-    updatedAt: json["updated_at"].toString(),
-  );
+  factory AdditionalOrderDetails.fromJson(Map<String, dynamic> json) =>
+      AdditionalOrderDetails(
+        id: json["id"],
+        additionalRazorpayId: json["additional_razorpay_id"],
+        orderId: json["order_id"].toString(),
+        shippingId: json["shipping_id"].toString(),
+        awbCode: json["awb_code"].toString(),
+        courierName: json["courier_name"].toString(),
+        courierCompanyId: json["courier_company_id"].toString(),
+        assignedDateTime: json["assigned_date_time"].toString(),
+        labelUrl: json["label_url"].toString(),
+        manifestUrl: json["manifest_url"].toString(),
+        pickupTokenNumber: json["pickup_token_number"].toString(),
+        routingCode: json["routing_code"].toString(),
+        pickupScheduledDate: json["pickup_scheduled_date"].toString(),
+        etd: json["etd"].toString(),
+        weight: json["weight"].toString(),
+        dimension: json["dimension"].toString(),
+        status: json["status"].toString(),
+        createdAt: json["created_at"].toString(),
+        updatedAt: json["updated_at"].toString(),
+      );
 
   Map<String, dynamic> toJson() => {
-    "id": id,
-    "additional_razorpay_id": additionalRazorpayId,
-    "order_id": orderId,
-    "shipping_id": shippingId,
-    "awb_code": awbCode,
-    "courier_name": courierName,
-    "courier_company_id": courierCompanyId,
-    "assigned_date_time": assignedDateTime,
-    "label_url": labelUrl,
-    "manifest_url": manifestUrl,
-    "pickup_token_number": pickupTokenNumber,
-    "routing_code": routingCode,
-    "pickup_scheduled_date": pickupScheduledDate,
-    "etd": etd,
-    "weight": weight,
-    "dimension": dimension,
-    "status": status,
-    "created_at": createdAt,
-    "updated_at": updatedAt,
-  };
+        "id": id,
+        "additional_razorpay_id": additionalRazorpayId,
+        "order_id": orderId,
+        "shipping_id": shippingId,
+        "awb_code": awbCode,
+        "courier_name": courierName,
+        "courier_company_id": courierCompanyId,
+        "assigned_date_time": assignedDateTime,
+        "label_url": labelUrl,
+        "manifest_url": manifestUrl,
+        "pickup_token_number": pickupTokenNumber,
+        "routing_code": routingCode,
+        "pickup_scheduled_date": pickupScheduledDate,
+        "etd": etd,
+        "weight": weight,
+        "dimension": dimension,
+        "status": status,
+        "created_at": createdAt,
+        "updated_at": updatedAt,
+      };
 }

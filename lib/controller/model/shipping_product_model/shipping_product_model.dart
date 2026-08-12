@@ -82,6 +82,7 @@ class Item {
   int? unitId;
   String? unit;
   int? isQaChecked;
+  int count;
   List<Flavours>? flavours;
 
   Item(
@@ -90,16 +91,18 @@ class Item {
         this.totalWeight,
         this.unitId,
         this.unit,
-        this.isQaChecked,
+        this.isQaChecked,this.count = 1,
         this.flavours,});
 
-  Item.fromJson(Map<String, dynamic> json) {
+  Item.fromJson(Map<String, dynamic> json)
+      : count = 1 {
     itemId = json['item_id'];
     name = json['name'].toString();
     totalWeight = json['total_weight'].toString();
     unitId = json['unit_id'];
     unit = json['unit'].toString();
     isQaChecked = json['is_qa_checked'];
+
     if (json['flavours'] != null) {
       flavours = <Flavours>[];
       json['flavours'].forEach((v) {
@@ -116,6 +119,7 @@ class Item {
     data['unit_id'] = unitId;
     data['unit'] = unit;
     data['is_qa_checked'] = isQaChecked;
+    data['count'] = count;
     if (flavours != null) {
       data['flavours'] = flavours!.map((v) => v.toJson()).toList();
     }

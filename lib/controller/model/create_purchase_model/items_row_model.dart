@@ -1,22 +1,31 @@
+import 'package:flutter/material.dart';
+
 class ItemRow {
   int? id;
   String? selectedItem;
-  int? quantity;
   String? unit;
-  String? price;
 
-  // Validation fields
+  int? quantity = 0;
+  double taxPercent = 0;
+  double taxAmount = 0;
+  double totalPrice = 0;
+
+  bool isVendorPrice = false;
+
+  // ✅ controllers created once
+  final TextEditingController quantityController = TextEditingController();
+  final TextEditingController priceController = TextEditingController();
+  final TextEditingController unitController = TextEditingController();
+
   String? itemError;
   String? quantityError;
 
   ItemRow({
     this.id,
     this.selectedItem,
-    this.quantity,
     this.unit,
-    this.price,
-    this.itemError,
-    this.quantityError,
+    this.quantity,
+    this.taxPercent = 0,
   });
 
   Map<String, dynamic> toSubmitJson() {
@@ -28,7 +37,7 @@ class ItemRow {
       'raw_material_id': itemName ?? '',
       'quantity': quantity ?? '',
       'unit': unit ?? '',
-      'price': price,
+      'price': totalPrice,
     };
   }
 }

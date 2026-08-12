@@ -83,28 +83,30 @@ class _OrderScreenState extends State<OrderScreen>
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             SizedBox(height: 0.h),
-            TabBar(
-              tabAlignment: TabAlignment.start,
-              controller: _tabController,
-              labelColor: tapSelectedColor,
-              unselectedLabelColor:
-                  gTextColor.withAlpha(AlphaHelper.fromOpacity(0.5)),
-              isScrollable: true,
-              labelPadding: EdgeInsets.only(
-                  left: 2.w, right: 3.w, top: 1.5.h, bottom: 1.5.h),
-              // indicatorPadding: EdgeInsets.only(right: 25.w),
-              labelStyle: TabBarText().selectedText(),
-              unselectedLabelStyle: TabBarText().unSelectedText(),
-              indicatorColor: tapIndicatorColor,
-              tabs: [
-                buildTapCount('Approved', provider.pending.length),
-                buildTapCount('Paused', provider.paused.length),
-                buildTapCount('Ready to Dispatch', provider.dispatch.length),
-                buildTapCount('In Transit', provider.inTransit.length),
-                buildTapCount('RTO', provider.rto.length),
-                buildTapCount(
-                    'Delivered', provider.ordersAndDeliveredListCount),
-              ],
+            Container(color: gWhiteColor,
+              child: TabBar(
+                tabAlignment: TabAlignment.start,
+                controller: _tabController,
+                labelColor: tapSelectedColor,
+                unselectedLabelColor:
+                    gTextColor.withAlpha(AlphaHelper.fromOpacity(0.5)),
+                isScrollable: true,
+                labelPadding: EdgeInsets.only(
+                    left: 2.w, right: 3.w, top: 1.5.h, bottom: 1.5.h),
+                // indicatorPadding: EdgeInsets.only(right: 25.w),
+                labelStyle: TabBarText().selectedText(),
+                unselectedLabelStyle: TabBarText().unSelectedText(),
+                indicatorColor: tapIndicatorColor,
+                tabs: [
+                  buildTapCount('Approved', provider.pending.length),
+                  buildTapCount('Paused', provider.paused.length),
+                  buildTapCount('Ready to Dispatch', provider.dispatch.length),
+                  buildTapCount('In Transit', provider.inTransit.length),
+                  buildTapCount('RTO', provider.rto.length),
+                  buildTapCount(
+                      'Delivered', provider.ordersAndDeliveredListCount),
+                ],
+              ),
             ),
             Expanded(
               child: provider.isLoading(LoadingType.orders)

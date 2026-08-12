@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_sizer/flutter_sizer.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
+import 'package:go_router/go_router.dart';
 import 'package:gwc_shipping_web/common_widget/button/button_widget.dart';
 import 'package:gwc_shipping_web/utils/opacity_to_alpha.dart';
 import 'package:provider/provider.dart';
@@ -44,7 +45,7 @@ class _OrderStatusScreenState extends State<OrderStatusScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                buildAppBar(() => Navigator.pop(context)),
+                buildAppBar(() => context.go('/profile')),
                 Padding(
                   padding: EdgeInsets.symmetric(vertical: 5.h),
                   child: buildLabelTextField("Order Id :"),
@@ -73,7 +74,7 @@ class _OrderStatusScreenState extends State<OrderStatusScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          buildAppBar(() => Navigator.pop(context)),
+          buildAppBar(() => context.go('/profile')),
           Padding(
             padding: EdgeInsets.only(top: 4.h),
             child: buildLabelTextField("Order Id"),

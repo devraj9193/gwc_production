@@ -36,13 +36,8 @@ class _SummaryScreenState extends State<SummaryScreen> {
     /// 🔥 Default = Today → Previous 1 Month
     final now = DateTime.now();
 
-    toDate = now;
-
-    /// Handle January edge case properly
-    int year = now.month == 1 ? now.year - 1 : now.year;
-    int month = now.month == 1 ? 12 : now.month - 1;
-
-    fromDate = DateTime(year, month, now.day);
+    fromDate = now.subtract(const Duration(days: 30));
+    toDate = now.add(const Duration(days: 30));
 
     Future.microtask(() {
       Provider.of<SummaryProvider>(context, listen: false)
@@ -98,6 +93,8 @@ class _SummaryScreenState extends State<SummaryScreen> {
 
     final provider = Provider.of<SummaryProvider>(context);
 
+    print("Pending Count => ${provider.pending.length}");
+
     /// Filter list by date range
     List<PendingList> filteredList = [];
 
@@ -105,6 +102,8 @@ class _SummaryScreenState extends State<SummaryScreen> {
       filteredList = provider.pending.where((item) {
         String dateStr = item.patient?.shippingDeliveryDate ?? "";
         if (dateStr.isEmpty) return false;
+
+        print("API Date => $dateStr");
 
         // Convert string (dd/MM/yyyy) to DateTime
         DateTime itemDate = DateFormat("dd/MM/yyyy").parse(dateStr);

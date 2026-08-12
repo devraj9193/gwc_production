@@ -13,12 +13,18 @@ class ButtonWidget extends StatefulWidget {
   final Color? color;
   final Color? textColor;
   final Color? loadingColor;
+  final Color? borderClr;
   final double? radius;
   final EdgeInsets? padding;
   final double? buttonHeight;
   final double? fontSize;
   final String? font;
   final bool isLabel;
+
+  /// OPTIONAL ICON
+  final IconData? icon;
+  final Color? iconColor;
+  final double? iconSize;
 
   const ButtonWidget({
     Key? key,
@@ -29,11 +35,13 @@ class ButtonWidget extends StatefulWidget {
     this.color,
     this.textColor,
     this.loadingColor,
-    this.radius,
+    this.radius,this.borderClr,
     this.padding,
     this.buttonHeight,
     this.fontSize,
-    this.font,
+    this.font,this.icon,
+    this.iconColor,
+    this.iconSize,
   }) : super(key: key);
 
   @override
@@ -68,6 +76,10 @@ class _ButtonWidgetState extends State<ButtonWidget> {
                 EdgeInsets.symmetric(vertical: 1.h, horizontal: 3.w),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(borRadius),
+              side: BorderSide(
+                color: widget.borderClr ?? Colors.transparent,
+                width: 1,
+              ),
             ),
           ),
           onPressed: widget.isLoading ? null : widget.onPressed,
@@ -77,32 +89,64 @@ class _ButtonWidgetState extends State<ButtonWidget> {
               // 👇 reserve width using text
               Opacity(
                 opacity: 0,
-                child: Text(
-                  widget.text,
-                  style: TextStyle(
-                    fontFamily: buttonFont,
-                    fontSize: fontSize12,
-                  ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (widget.icon != null)
+                      Padding(
+                        padding: const EdgeInsets.only(
+                          right: 8,
+                        ),
+                        child: Icon(
+                          widget.icon,
+                          size: widget.iconSize ?? 18,
+                        ),
+                      ),
+                    Text(
+                      widget.text,
+                      style: TextStyle(
+                        fontFamily: buttonFont,
+                        fontSize: fontSize12,
+                      ),
+                    ),
+                  ],
                 ),
               ),
 
               widget.isLoading
                   ? SizedBox(
-                      height: 18,
-                      width: 40,
-                      child: LoadingIndicator(
-                        color: loadingButtonColor,
-                        size: 15,
+                height: 18,
+                width: 40,
+                child: LoadingIndicator(
+                  color: loadingButtonColor,
+                  size: 15,
+                ),
+              )
+                  : Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (widget.icon != null)
+                    Padding(
+                      padding: const EdgeInsets.only(
+                        right: 8,
                       ),
-                    )
-                  : Text(
-                      widget.text,
-                      style: TextStyle(
-                        fontFamily: buttonFont,
-                        color: buttonTextColor,
-                        fontSize: fontSize,
+                      child: Icon(
+                        widget.icon,
+                        color: widget.iconColor ?? buttonTextColor,
+                        size: widget.iconSize ?? 18,
                       ),
                     ),
+                  Text(
+                    widget.text,
+                    style: TextStyle(
+                      fontFamily: buttonFont,
+                      color: buttonTextColor,
+                      fontSize:
+                      fontSize12,
+                    ),
+                  ),
+                ],
+              ),
             ],
           ),
           // child: Center(

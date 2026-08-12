@@ -18,7 +18,7 @@ class NetworkService {
   }
 
   /// GET request with optional token
-  static Future<dynamic> get(String url, {bool useToken = true}) async {
+  static Future<dynamic> get(String url, {bool useToken = true,bool showResponse = true}) async {
     try {
       debugPrint("GET TOKEN: ${getHeaderToken()}");
       debugPrint("GET URL: $url");
@@ -32,7 +32,7 @@ class NetworkService {
 
       final response = await http.get(Uri.parse(url), headers: headers);
 
-      debugPrint("GET Response: ${response.body}");
+     if(showResponse){ debugPrint("GET Response: ${response.body}");}
 
       if (response.statusCode == 200) {
         debugPrint("GET Status: ${response.statusCode}");

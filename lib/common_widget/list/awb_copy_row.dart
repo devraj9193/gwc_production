@@ -17,9 +17,12 @@ class AwbCopyRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if ((awb ?? '').isEmpty) return const SizedBox();
-
     return Row(
       children: [
+        SelectableText(
+          "Awb Number: ",
+          style: AllListText().otherText(),
+        ),
         SelectableText(
           awb!,
           style: AllListText().subHeadingText(),

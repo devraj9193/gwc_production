@@ -129,7 +129,7 @@ void showQcTableDialog(BuildContext context) {
                           "Overripe"
                         ],
                         isFullBorder: true,
-                        borderColor: gGreyColor.withOpacity(0.3),
+                        borderClr: gGreyColor.withOpacity(0.3),
                         showCheckIcon: false,
                         validator: (val) {
                           if (val == null || val.trim().isEmpty) {
@@ -156,7 +156,7 @@ void showQcTableDialog(BuildContext context) {
                         value: p.bruises,
                         priority: const ["None", "Minor", "Major"],
                         isFullBorder: true,
-                        borderColor: gGreyColor.withOpacity(0.3),
+                        borderClr: gGreyColor.withOpacity(0.3),
                         showCheckIcon: false,
                         validator: (val) {
                           if (val == null || val.trim().isEmpty) {
@@ -188,7 +188,7 @@ void showQcTableDialog(BuildContext context) {
                         value: p.pestPresence,
                         priority: const ["Absent", "Present"],
                         isFullBorder: true,
-                        borderColor: gGreyColor.withOpacity(0.3),
+                        borderClr: gGreyColor.withOpacity(0.3),
                         showCheckIcon: false,
                         validator: (val) {
                           if (val == null || val.trim().isEmpty) {
@@ -221,7 +221,7 @@ void showQcTableDialog(BuildContext context) {
                         value: p.smell,
                         priority: const ["Fresh", "Sour", "Foul", "No Smell"],
                         isFullBorder: true,
-                        borderColor: gGreyColor.withOpacity(0.3),
+                        borderClr: gGreyColor.withOpacity(0.3),
                         showCheckIcon: false,
                         validator: (val) {
                           if (val == null || val.trim().isEmpty) {

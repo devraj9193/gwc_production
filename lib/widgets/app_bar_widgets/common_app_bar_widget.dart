@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_sizer/flutter_sizer.dart';
 import '../../utils/constants.dart';
 import '../../utils/opacity_to_alpha.dart';
+import '../common_divider.dart';
 
 class CommonAppBarWidget extends StatelessWidget
     implements PreferredSizeWidget {
@@ -53,7 +54,7 @@ class CommonAppBarWidget extends StatelessWidget
       child: AppBar(
         elevation: elevation,
         backgroundColor: gWhiteColor,
-        automaticallyImplyLeading: false,
+        automaticallyImplyLeading: false,scrolledUnderElevation: 0,
         centerTitle: false, // 👈 Important
         titleSpacing: 0, // 👈 Removes the default 16px padding
         toolbarHeight: appBarHeight.h, // correct
@@ -109,7 +110,11 @@ class CommonAppBarWidget extends StatelessWidget
                   ),
               ],
             ),
-        actions: [customAction ?? SizedBox()],
+        actions: [customAction ?? const SizedBox()],
+        bottom: const PreferredSize(
+          preferredSize: Size.fromHeight(1),
+          child: CommonDivider(verticalMargin: 0),
+        ),
       ),
     );
   }

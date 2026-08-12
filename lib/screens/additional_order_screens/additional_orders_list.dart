@@ -14,12 +14,14 @@ import '../../utils/navigation_helper.dart';
 import '../../utils/opacity_to_alpha.dart';
 import '../../widgets/customers_list_widgets.dart';
 import '../../widgets/widgets.dart';
+import 'list_tabs/order_search_tab.dart';
 
 class AdditionalOrdersList extends StatefulWidget {
   final int tapIndex;
   final UserDetails? userDetails;
 
-  const AdditionalOrdersList({Key? key, required this.tapIndex, this.userDetails})
+  const AdditionalOrdersList(
+      {Key? key, required this.tapIndex, this.userDetails})
       : super(key: key);
 
   @override
@@ -35,7 +37,7 @@ class _AdditionalOrdersListState extends State<AdditionalOrdersList>
     super.initState();
 
     tabController = TabController(
-      length: 5,
+      length: 8,
       initialIndex: widget.tapIndex, // ✅ IMPORTANT
       vsync: this,
     );
@@ -44,8 +46,8 @@ class _AdditionalOrdersListState extends State<AdditionalOrdersList>
       return additionalTabs.entries
           .firstWhere(
             (e) => e.value == index,
-        orElse: () => const MapEntry('pending', 0),
-      )
+            orElse: () => const MapEntry('pending', 0),
+          )
           .key;
     }
 
@@ -83,87 +85,84 @@ class _AdditionalOrdersListState extends State<AdditionalOrdersList>
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          TabBar(
-            tabAlignment: TabAlignment.start,
-            controller: tabController,
-            labelColor: tapSelectedColor,
-            unselectedLabelColor:
-                gTextColor.withAlpha(AlphaHelper.fromOpacity(0.5)),
-            isScrollable: true,
-            labelPadding: EdgeInsets.only(
-                left: 2.w, right: 3.w, top: 1.5.h, bottom: 1.5.h),
-            // indicatorPadding: EdgeInsets.only(right: 25.w),
-            labelStyle: TabBarText().selectedText(),
-            unselectedLabelStyle: TabBarText().unSelectedText(),
-            indicatorColor: tapIndicatorColor,
-            tabs: [
-              buildTapCount('Pending', provider.pendingListCount),
-              buildTapCount('Packed', provider.packedListCount),
-              buildTapCount('Dispatched', provider.dispatchedListCount),
-              // buildTapCount('Orders Complete', provider.ordersCompleteListCount),
-              buildTapCount('Delivered', provider.deliveredListCount),
-              buildTapCount('Canceled', provider.canceledListCount),
-            ],
+          Container(
+            color: gWhiteColor,
+            child: TabBar(
+              tabAlignment: TabAlignment.start,
+              controller: tabController,
+              labelColor: tapSelectedColor,
+              unselectedLabelColor:
+                  gTextColor.withAlpha(AlphaHelper.fromOpacity(0.5)),
+              isScrollable: true,
+              labelPadding: EdgeInsets.only(
+                  left: 2.w, right: 3.w, top: 1.5.h, bottom: 1.5.h),
+              // indicatorPadding: EdgeInsets.only(right: 25.w),
+              labelStyle: TabBarText().selectedText(),
+              unselectedLabelStyle: TabBarText().unSelectedText(),
+              indicatorColor: tapIndicatorColor,
+              tabs: [
+                buildTapCount('Pending', provider.pendingListCount),
+                buildTapCount('Packed', provider.packedListCount),
+                buildTapCount('Dispatched', provider.dispatchedListCount),
+                buildTapCount('RTO', provider.rtoListCount),
+                buildTapCount('Delivered', provider.deliveredListCount),
+                buildTapCount('Canceled', provider.canceledListCount),
+                buildTapCount(
+                    'Incorrect users', provider.incorrectUsersListCount),
+                buildTapCount(
+                    'Order Search', provider.orders.length),
+              ],
+            ),
           ),
           Expanded(
             child: (provider.isLoading)
                 ? Center(child: buildCircularIndicator())
                 : Container(
                     color: gTapColor,
-                    child: TabBarView(
-                      controller: tabController,
-                      children: [
-                        ChangeNotifierProvider<
-                            SearchFilterProvider<AdditionalOrders>>(
-                          create: (_) =>
-                              SearchFilterProvider<AdditionalOrders>(),
-                          builder: (context, _) => ListItemsView(
-                            item: provider.pending,
-                            tapIndex: "0",
-                          ),
-                        ),
-                        ChangeNotifierProvider<
-                            SearchFilterProvider<AdditionalOrders>>(
-                          create: (_) =>
-                              SearchFilterProvider<AdditionalOrders>(),
-                          builder: (context, _) => PackedListItemsView(
+                    child: ChangeNotifierProvider(
+                      create: (_) => SearchFilterProvider<AdditionalOrders>(),
+                      child: TabBarView(
+                        controller: tabController,
+                        physics: const BouncingScrollPhysics(),
+                        children: [
+                          ListItemsView(item: provider.pending, tapIndex: "0"),
+                          PackedListItemsView(
                             item: provider.packed,
                             isPacked: true,
                             tapIndex: "1",
                             userDetails: widget.userDetails,
                           ),
-                        ),
-                        ChangeNotifierProvider<
-                            SearchFilterProvider<AdditionalOrders>>(
-                          create: (_) =>
-                              SearchFilterProvider<AdditionalOrders>(),
-                          builder: (context, _) => PackedListItemsView(
+                          PackedListItemsView(
                             item: provider.dispatched,
                             isDispatched: true,
-                            tapIndex: "2",userDetails: widget.userDetails,
+                            tapIndex: "2",
+                            userDetails: widget.userDetails,
                           ),
-                        ),
-                        ChangeNotifierProvider<
-                            SearchFilterProvider<AdditionalOrders>>(
-                          create: (_) =>
-                              SearchFilterProvider<AdditionalOrders>(),
-                          builder: (context, _) => PackedListItemsView(
+                          PackedListItemsView(
+                            item: provider.rto,
+                            isDispatched: true,
+                            tapIndex: "3",
+                            userDetails: widget.userDetails,
+                          ),
+                          PackedListItemsView(
                             item: provider.delivered,
                             isDeliveredAndCancelled: true,
-                            tapIndex: "3",userDetails: widget.userDetails,
+                            tapIndex: "4",
+                            userDetails: widget.userDetails,
                           ),
-                        ),
-                        ChangeNotifierProvider<
-                            SearchFilterProvider<AdditionalOrders>>(
-                          create: (_) =>
-                              SearchFilterProvider<AdditionalOrders>(),
-                          builder: (context, _) => PackedListItemsView(
+                          PackedListItemsView(
                             item: provider.canceled,
                             isDeliveredAndCancelled: true,
-                            tapIndex: "4",userDetails: widget.userDetails,
+                            tapIndex: "5",
+                            userDetails: widget.userDetails,
                           ),
-                        ),
-                      ],
+                          ListItemsView(
+                              item: provider.incorrectUsers,
+                              tapIndex: "6",
+                              isIncorrectUsers: true),
+                          OrderSearchTab(item: provider.orders),
+                        ],
+                      ),
                     ),
                   ),
           ),

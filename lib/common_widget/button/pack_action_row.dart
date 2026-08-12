@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../../controller/providers/profile_provider.dart';
 import '../../screens/shipping_orders/common_screen/courier_button.dart';
+import '../../utils/shipping_member_storage.dart';
 import '../../widgets/widgets.dart';
 import 'common_circle_icon_button.dart';
 import 'pack_button_visibility.dart';
@@ -18,6 +19,7 @@ class PackActionsRow extends StatelessWidget {
   final VoidCallback? onAwb;
   final VoidCallback? onNotes;
   final VoidCallback? onUpdatePinCode;
+  final VoidCallback? onUploadPhotos;
   final String? pinCode;
   final String? weight;
 
@@ -27,7 +29,7 @@ class PackActionsRow extends StatelessWidget {
     this.isPacking = false,
     this.onAddress,
     this.onPack,
-    this.onEditAndPack,this.onNotes,this.onAwb,this.onUpdatePinCode,
+    this.onEditAndPack,this.onNotes,this.onAwb,this.onUpdatePinCode,this.onUploadPhotos,
     this.pinCode,
     this.weight,
   });
@@ -49,34 +51,35 @@ class PackActionsRow extends StatelessWidget {
         ],
 
         /// PACK
-        if (onPack != null) ...[
+        if (!ShippingMemberStorage.isAnitaUser && onPack != null) ...[
           SizedBox(width: 0.6.w),
           (isPacking ?? false)
               ? Center(child: buildCircularIndicator())
               : PackButtonVisibility(
-                  child: CommonCircleIconButton(
-                    icon: Icons.inventory_2_outlined,
-                    tooltip: "Pack",
-                    onTap: () async {
-                      final provider = context.read<ProfileProvider>();
+            child: CommonCircleIconButton(
+              icon: Icons.inventory_2_outlined,
+              tooltip: "Pack",
+              onTap: () async {
+                final provider = context.read<ProfileProvider>();
 
-                      final canShow = await provider.canShowPackButtonFresh();
-                      if (canShow) {
-                        onPack?.call();
-                      } else {
-                        GwcApi().showSnackBar(
-                          context,
-                          "Insufficient Wallet Balance",
-                          isError: true,
-                        );
-                      }
-                    },
-                  ),
-                ),
+                final canShow = await provider.canShowPackButtonFresh();
+                if (canShow) {
+                  onPack?.call();
+                } else {
+                  GwcApi().showSnackBar(
+                    context,
+                    "Insufficient Wallet Balance",
+                    isError: true,
+                  );
+                }
+              },
+            ),
+          ),
         ],
 
         /// EDIT & PACK
-        if (onEditAndPack != null) ...[
+        if (!ShippingMemberStorage.isAnitaUser &&
+            onEditAndPack != null) ...[
           SizedBox(width: 0.6.w),
           PackButtonVisibility(
             child: CommonCircleIconButton(
@@ -99,6 +102,7 @@ class PackActionsRow extends StatelessWidget {
             ),
           ),
         ],
+
         if (onAwb != null)...[
           SizedBox(width: 0.6.w),
           CommonCircleIconButton(
@@ -120,6 +124,14 @@ class PackActionsRow extends StatelessWidget {
             icon: Icons.location_on_outlined,
             tooltip: "Update PinCode",
             onTap: onUpdatePinCode,
+          ),
+        ],
+        if (onUploadPhotos != null) ...[
+          SizedBox(width: 0.6.w),
+          CommonCircleIconButton(
+            icon: Icons.upload_file_outlined,
+            tooltip: "Upload Package Photos",
+            onTap: onUploadPhotos,
           ),
         ],
         /// COURIER

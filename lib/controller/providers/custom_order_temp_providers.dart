@@ -1,15 +1,21 @@
+import 'dart:convert';
 import 'dart:developer';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
-import 'package:gwc_shipping_web/routes/app_router.dart';
+import 'package:http/http.dart' as http;
+
 import '../../common_widget/button/pack_response_dialog.dart';
 import '../../dashboard_screen.dart';
+import '../../routes/app_router.dart';
 import '../../screens/ship_rocket_order_list_screens/widget/weight_calculation_data.dart';
 import '../../utils/common_utils.dart';
 import '../../utils/gwc_apis.dart';
 import '../../utils/navigation_helper.dart';
 import '../../utils/network_service.dart';
+import '../../widgets/iamge_picker_widget/multipart_file_helper.dart';
 import '../model/custom_orders_temp_models/get_custom_orders_temp_model.dart';
+import '../model/custom_orders_temp_models/get_upload_photos_model.dart';
 import '../model/custom_orders_temp_models/previous_order_model.dart';
 import '../model/custom_orders_temp_models/submit_custom_order_temp_model.dart';
 import '../model/shiprocket_auth_model/service_ability_model.dart';
@@ -19,7 +25,10 @@ enum LoadingType {
   getPreviousOrder,
   getCourier,
   updateOrder,
-  updateNotes,updatePinCode,
+  updateNotes,
+  updatePinCode,
+  getUploadedPhotos,
+  addUploadPhotos,
 }
 
 class CustomOrderTempProviders extends ChangeNotifier {
@@ -38,6 +47,11 @@ class CustomOrderTempProviders extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// ERROR
+  void handleError(BuildContext context, Object error) {
+    GwcApi().showSnackBar(context, "$error", isError: true);
+  }
+
   final weightController = TextEditingController();
   final lengthController = TextEditingController();
   final breadthController = TextEditingController();
@@ -48,9 +62,14 @@ class CustomOrderTempProviders extends ChangeNotifier {
   List<CustomOrdersTempList> pending = [];
   List<CustomOrdersTempList> packed = [];
   List<CustomOrdersTempList> dispatched = [];
+  List<CustomOrdersTempList> rto = [];
   List<CustomOrdersTempList> delivered = [];
-  List<CustomOrdersTempList> canceled = [];
+  List<CustomOrdersTempList> unDelivered = [];
+  // List<CustomOrdersTempList> canceled = [];
   List<CustomOrdersTempList> incorrectUsers = [];
+
+  /// 🔑 Selected order (navigation + refresh safe)
+  CustomOrdersTempList? selectedOrder;
 
   /// 🚚 Fetch and categorize orders
   Future<void> fetchOrdersList() async {
@@ -60,9 +79,8 @@ class CustomOrderTempProviders extends ChangeNotifier {
     clearAllLists();
 
     try {
-      final data = await NetworkService.get(
-        GwcApi.getCustomOrdersTempApiUrl,
-      );
+      final data = await NetworkService.get(GwcApi.getCustomOrdersTempApiUrl,
+          showResponse: false);
 
       final model = GetCustomOrdersTempModel.fromJson(data);
 
@@ -73,35 +91,44 @@ class CustomOrderTempProviders extends ChangeNotifier {
           final status = (order.status ?? '').toUpperCase();
           final notes = order.notes?.trim();
 
-          /// ✅ Incorrect Users
+          /// ✅ Incorrect Users (highest priority)
           if (notes != null && notes.isNotEmpty && notes != "null") {
             incorrectUsers.add(order);
+            continue; // Skip to next order
           }
 
-          /// ✅ Pending
-          else if (status.isEmpty || status == 'NULL') {
+          /// ✅ Pending (empty status)
+          if (status.isEmpty || status == 'NULL') {
             pending.add(order);
+            continue; // Skip to next order
           }
 
-          /// ✅ Packed
-          else if (status == "1" || _isPackedStatus(status)) {
+          /// ✅ Packed (only these statuses)
+          if (status == "1" || _isPackedStatus(status)) {
             packed.add(order);
+            continue; // Skip to next order
           }
 
           /// ✅ Delivered
-          else if (status == "DELIVERED") {
+          if (status == "DELIVERED") {
             delivered.add(order);
+            continue; // Skip to next order
           }
 
-          /// ✅ Cancelled
-          else if (status == "CANCELLED") {
-            canceled.add(order);
+          /// ✅ Undelivered
+          if (status == "UNDELIVERED") {
+            unDelivered.add(order);
+            continue; // Skip to next order
           }
 
-          /// ✅ Dispatched
-          else {
-            dispatched.add(order);
+          /// ✅ RTO
+          if (status.contains("RTO")) {
+            rto.add(order);
+            continue; // Skip to next order
           }
+
+          /// ✅ Dispatched (default fallback)
+          dispatched.add(order);
         }
       }
     } catch (e) {
@@ -111,12 +138,20 @@ class CustomOrderTempProviders extends ChangeNotifier {
     }
   }
 
+  /* ------------------------------------------------------------------
+   * SELECTION + REFRESH RESTORE (🔥 MOST IMPORTANT PART)
+   * ----------------------------------------------------------------*/
+  CustomOrdersTempList? getOrderById(String id) {
+    for (final item in customData) {
+      if (item.id.toString() == id) return item;
+    }
+    return null;
+  }
+
   List<PreviousOrders> previousOrders = [];
 
-  Future<void> fetchPreviousOrder({
-    required BuildContext context,
-    required String phone,
-  }) async {
+  Future<void> fetchPreviousOrder(
+      {required BuildContext context, required String phone}) async {
     setLoading(true, LoadingType.getPreviousOrder);
 
     try {
@@ -142,8 +177,10 @@ class CustomOrderTempProviders extends ChangeNotifier {
     pending.clear();
     packed.clear();
     dispatched.clear();
-    canceled.clear();
+    rto.clear();
+    // canceled.clear();
     delivered.clear();
+    unDelivered.clear();
     incorrectUsers.clear();
   }
 
@@ -153,7 +190,8 @@ class CustomOrderTempProviders extends ChangeNotifier {
       "OUT FOR PICKUP",
       "PICKUP EXCEPTION",
       "PICKUP RESCHEDULED",
-      "PICKUP SCHEDULED"
+      "PICKUP SCHEDULED",
+      // "PENDING"
     };
     return packedStatuses.contains(status);
   }
@@ -187,20 +225,39 @@ class CustomOrderTempProviders extends ChangeNotifier {
   /// 📦 Generate courier pickup
   bool _isPreferredCourier(String name) {
     final n = name.toLowerCase();
-    return n.contains('delhivery') ||
+    return n.contains('xpressbees advantage') ||
         n.contains('amazon') ||
+        n.contains('delhivery') ||
         n.contains('blue dart');
   }
 
   int _courierPriority(String name) {
     final n = name.toLowerCase();
 
-    if (n.contains('delhivery')) return 1;
+    if (n.contains('xpressbees advantage')) return 1;
     if (n.contains('amazon')) return 2;
-    if (n.contains('blue dart')) return 3;
+    if (n.contains('delhivery')) return 3;
+    if (n.contains('blue dart')) return 4;
 
     return 999;
   }
+
+  // bool _isPreferredCourier(String name) {
+  //   final n = name.toLowerCase();
+  //   return n.contains('delhivery') ||
+  //       n.contains('amazon') ||
+  //       n.contains('blue dart');
+  // }
+  //
+  // int _courierPriority(String name) {
+  //   final n = name.toLowerCase();
+  //
+  //   if (n.contains('delhivery')) return 1;
+  //   if (n.contains('amazon')) return 2;
+  //   if (n.contains('blue dart')) return 3;
+  //
+  //   return 999;
+  // }
 
   Future<void> sendStatus(
     BuildContext context,
@@ -276,11 +333,11 @@ class CustomOrderTempProviders extends ChangeNotifier {
   }
 
   Future<void> _generatePickup(
-      BuildContext context,
-      List<AvailableCourierCompany> couriers,
-      String razorpayId,
-      bool closeDialogFirst,
-      ) async {
+    BuildContext context,
+    List<AvailableCourierCompany> couriers,
+    String razorpayId,
+    bool closeDialogFirst,
+  ) async {
     for (final courier in couriers) {
       /// 🚫 Safety: stop if already completed
       if (!isLoading(LoadingType.getCourier)) return;
@@ -296,7 +353,7 @@ class CustomOrderTempProviders extends ChangeNotifier {
 
       try {
         final response =
-        await NetworkService.post(GwcApi.submitCustomOrdersTemp, body);
+            await NetworkService.post(GwcApi.submitCustomOrdersTemp, body);
 
         final model = SubmitCustomOrdersTempModel.fromJson(response);
 
@@ -312,8 +369,7 @@ class CustomOrderTempProviders extends ChangeNotifier {
           } else {
             Navigator.of(context).pushReplacement(
               MaterialPageRoute(
-                builder: (_) =>
-                const DashboardScreen(index: 2, tapIndex: 1),
+                builder: (_) => const DashboardScreen(index: 2, tapIndex: 1),
               ),
             );
           }
@@ -326,8 +382,7 @@ class CustomOrderTempProviders extends ChangeNotifier {
               queryParameters: {
                 'label': labelUrl,
                 'title': 'Shipping Label',
-                'courierName':
-                model.data?.payload?.courierName ?? '',
+                'courierName': model.data?.payload?.courierName ?? '',
                 'from': "custom",
                 'tabIndex': '0',
               },
@@ -346,11 +401,9 @@ class CustomOrderTempProviders extends ChangeNotifier {
           return; // 🔥 VERY IMPORTANT (stop loop)
         }
 
-        debugPrint(
-            "❌ ${courier.courierName} failed, trying next...");
+        debugPrint("❌ ${courier.courierName} failed, trying next...");
       } catch (e) {
-        debugPrint(
-            "⚠️ ${courier.courierName} error, trying next...");
+        debugPrint("⚠️ ${courier.courierName} error, trying next...");
       }
     }
 
@@ -386,10 +439,7 @@ class CustomOrderTempProviders extends ChangeNotifier {
 
       if (model.success == true) {
         final tabName = tabNameFromIndex(
-          index: tabIndex,
-          tabMap: customTabs,
-          defaultTab: 'orders',
-        );
+            index: tabIndex, tabMap: customTabs, defaultTab: 'orders');
 
         // ✅ CLOSE POPUP FIRST
         Navigator.of(context, rootNavigator: true).pop();
@@ -479,6 +529,7 @@ class CustomOrderTempProviders extends ChangeNotifier {
     required Map<String, String> details,
     required int tabIndex,
     required String from,
+    bool invalidUsers = false,
   }) async {
     setLoading(true, LoadingType.updatePinCode);
 
@@ -486,7 +537,7 @@ class CustomOrderTempProviders extends ChangeNotifier {
 
     try {
       final res = await NetworkService.post(
-         GwcApi.updatePinCodeApiUrl,
+        GwcApi.updatePinCodeApiUrl,
         details,
       );
 
@@ -494,6 +545,22 @@ class CustomOrderTempProviders extends ChangeNotifier {
 
       /// ✅ safer status check
       if (res["status"] == true || res["status"] == 200) {
+        if (invalidUsers) {
+          final notesPayload = {
+            "id": details["id"] ?? "",
+            "notes": "",
+          };
+
+          await updateNotes(
+            context: context,
+            details: notesPayload,
+            tabIndex: tabIndex,
+            from: from,
+          );
+
+          return;
+        }
+
         GwcApi().showSnackBar(
           context,
           res["message"] ?? "Submitted Successfully!",
@@ -525,5 +592,119 @@ class CustomOrderTempProviders extends ChangeNotifier {
     } finally {
       setLoading(false, LoadingType.updatePinCode);
     }
+  }
+
+  /// UPLOAD PACKAGE PHOTOS
+  List<UploadedPhotos> getUploadedPhotos = [];
+
+  Future<void> fetchUploadedPhotos(BuildContext context, String id) async {
+    setLoading(true, LoadingType.getUploadedPhotos);
+
+    try {
+      final data = await NetworkService.get(GwcApi.getUploadedPhotosApiUrl(id));
+
+      if (data["status"] == true) {
+        final model = GetUploadPhotosModel.fromJson(data);
+
+        getUploadedPhotos = model.data ?? [];
+        notifyListeners();
+      }
+    } catch (e) {
+      debugPrint("Fetch Leave Error: $e");
+    } finally {
+      setLoading(false, LoadingType.getUploadedPhotos);
+    }
+  }
+
+  /// Add Daily Checks
+  List<PlatformFile> selectedFiles = [];
+
+  void setSelectedFiles(List<PlatformFile> files) {
+    selectedFiles = files;
+    notifyListeners();
+  }
+
+  void removeFile(int index) {
+    selectedFiles.removeAt(index);
+    notifyListeners();
+  }
+
+  bool validate(BuildContext context) {
+    if (selectedFiles.isEmpty) {
+      handleError(context, "Please upload at least one image");
+      return false;
+    }
+
+    return true;
+  }
+
+  Future<void> addUploadPhotos(BuildContext context, String id) async {
+    setLoading(true, LoadingType.addUploadPhotos);
+
+    try {
+      final request = http.MultipartRequest(
+        'POST',
+        Uri.parse(GwcApi.submitUploadPhotosApiUrl),
+      );
+
+      final token = NetworkService.getHeaderToken();
+      if (token != null) {
+        request.headers['Authorization'] = token;
+      }
+      request.headers['Accept'] = 'application/json';
+
+      request.fields['order_id'] = id;
+
+      await MultipartFileHelper.addFiles(
+        request: request,
+        fieldName: 'images[]',
+        files: selectedFiles,
+      );
+
+      final streamed = await request.send();
+      final response = await http.Response.fromStream(streamed)
+          .timeout(const Duration(seconds: 60));
+
+      debugPrint("STATUS CODE: ${response.statusCode}");
+      debugPrint("BODY: ${response.body}");
+
+      String message = 'Something went wrong';
+
+      try {
+        final decoded = jsonDecode(response.body);
+        if (decoded is Map<String, dynamic> && decoded['message'] != null) {
+          message = decoded['message'].toString();
+        }
+      } catch (_) {
+        if (response.body.isNotEmpty) {
+          message = response.body;
+        }
+      }
+
+      final lower = message.toLowerCase();
+
+      if (lower.contains('array_merge')) {
+        message = 'Already uploaded image';
+      }
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        GwcApi().showSnackBar(context, message);
+        await fetchUploadedPhotos(context, id);
+        clearFields();
+        notifyListeners();
+        return;
+      }
+      handleError(context, message);
+    } catch (e) {
+      handleError(context, "Upload failed: $e");
+    } finally {
+      setLoading(false, LoadingType.addUploadPhotos);
+    }
+  }
+
+  /// Clear all input fields (optional helper)
+  void clearFields() {
+    selectedFiles.clear();
+    notifyListeners();
   }
 }

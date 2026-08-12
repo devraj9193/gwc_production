@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_sizer/flutter_sizer.dart';
+import 'package:go_router/go_router.dart';
 import 'package:gwc_shipping_web/utils/opacity_to_alpha.dart';
 import 'package:provider/provider.dart';
 import '../../controller/providers/profile_provider.dart';
 import '../../controller/model/profile_screens_model/user_profile_model.dart';
-import 'package:image_network/image_network.dart';
 
 import '../../utils/common_screen_widget.dart';
 import '../../utils/constants.dart';
+import '../../widgets/iamge_picker_widget/thumbnail_view.dart';
 import '../../widgets/widgets.dart';
 
 class MyProfileDetails extends StatefulWidget {
@@ -54,26 +55,7 @@ class _MyProfileDetailsState extends State<MyProfileDetails> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              buildAppBar(() => Navigator.pop(context)),
-              RichText(
-                text: TextSpan(
-                  children: [
-                    TextSpan(
-                      text: 'V.1.6.5',
-                      style: TextStyle(
-                          fontFamily: fontBook,
-                          color: gBlackColor,
-                          fontSize: fontSize09,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
+          buildAppBar(() => context.go('/profile')),
           SizedBox(height: 1.h),
           SelectableText("My Profile", style: ProfileScreenText().headingText()),
           SizedBox(height: 2.h),
@@ -100,21 +82,12 @@ class _MyProfileDetailsState extends State<MyProfileDetails> {
       ),
       child: Row(
         children: [
-          ImageNetwork(
-            image: data?.profile ?? '',
+          ThumbnailView(
+            context: context,
+            imageUrl: data?.profile,
             height: 60.h,
             width: 40.w,
-            duration: 1000,
-            curve: Curves.easeIn,
-            onPointer: true,
-            debugPrint: false,
-            fitAndroidIos: BoxFit.cover,
-            fitWeb: BoxFitWeb.cover,
-            borderRadius: BorderRadius.zero,
-            onLoading:
-                const CircularProgressIndicator(color: Colors.indigoAccent),
-            onError: const Icon(Icons.error, color: Colors.red),
-            onTap: () => debugPrint("©gabriel_patrick_souza"),
+            fit: BoxFit.contain,
           ),
           Expanded(
             child: Padding(

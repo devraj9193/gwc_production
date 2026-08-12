@@ -32,12 +32,12 @@ class CustomTextField extends StatelessWidget {
   final bool obscureText;
   final TextAlign align;
   final double contentPadding;
+  final double contentPaddingHeight;
   final bool enable;
   final List<TextInputFormatter>? inputFormatters;
   final double? radius;
 
-  const CustomTextField({
-    super.key,
+  const CustomTextField({super.key,
     required this.controller,
     this.hintText,
     this.readOnly = false,
@@ -62,7 +62,7 @@ class CustomTextField extends StatelessWidget {
     this.focusNode,
     this.onFieldSubmitted,
     this.align = TextAlign.start,
-    this.contentPadding = 12,
+    this.contentPadding = 12,this.contentPaddingHeight = 1.6,
     this.enable = true,
     this.inputFormatters,
     this.radius,
@@ -77,12 +77,12 @@ class CustomTextField extends StatelessWidget {
     if (!enabled) {
       return borderType == TextFieldBorderType.full
           ? OutlineInputBorder(
-        borderRadius: BorderRadius.circular(radius ?? 6),
-        borderSide: BorderSide.none, // 🔥 KEY FIX
-      )
+              borderRadius: BorderRadius.circular(radius ?? 6),
+              borderSide: BorderSide.none, // 🔥 KEY FIX
+            )
           : const UnderlineInputBorder(
-        borderSide: BorderSide.none, // 🔥 KEY FIX
-      );
+              borderSide: BorderSide.none, // 🔥 KEY FIX
+            );
     }
 
     switch (borderType) {
@@ -102,7 +102,7 @@ class CustomTextField extends StatelessWidget {
   Widget build(BuildContext context) {
     // ✅ KEY FIX: NO BORDER WHEN DISABLED
     final Color effectiveBorderColor =
-    enable ? (borderClr ?? borderColor) : Colors.transparent;
+        enable ? (borderClr ?? borderColor) : Colors.transparent;
 
     final Color effectiveFocusColor = focusedBorderColor ?? borderColor;
 
@@ -152,13 +152,13 @@ class CustomTextField extends StatelessWidget {
 
           prefixIcon: prefixIcon != null
               ? Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: Icon(
-              prefixIcon,
-              size: 2.5.h,
-              color: iconColor,
-            ),
-          )
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Icon(
+                    prefixIcon,
+                    size: 2.5.h,
+                    color: iconColor,
+                  ),
+                )
               : null,
 
           prefixIconConstraints: const BoxConstraints(
@@ -202,17 +202,17 @@ class CustomTextField extends StatelessWidget {
           ),
           focusedBorder: enable
               ? getBorder(
-            context: context,
-            enabled: true,
-            color: effectiveFocusColor,
-            width: effectiveBorderWidth + 0.3,
-          )
+                  context: context,
+                  enabled: true,
+                  color: effectiveFocusColor,
+                  width: effectiveBorderWidth + 0.3,
+                )
               : getBorder(
-            context: context,
-            enabled: false,
-            color: Colors.transparent,
-            width: effectiveBorderWidth,
-          ),
+                  context: context,
+                  enabled: false,
+                  color: Colors.transparent,
+                  width: effectiveBorderWidth,
+                ),
 
           errorBorder: getBorder(
             context: context,
@@ -230,7 +230,7 @@ class CustomTextField extends StatelessWidget {
           isDense: true,
           contentPadding: EdgeInsets.symmetric(
             horizontal: contentPadding,
-            vertical: 1.6.h,
+            vertical: contentPaddingHeight.h,
           ),
         ),
       ),

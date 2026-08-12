@@ -79,97 +79,219 @@ class OrderTimeline extends StatelessWidget {
     return value != null && value.trim().isNotEmpty && value != "null";
   }
 
-  // ──────────────────────────────────────────────
   @override
   Widget build(BuildContext context) {
-    final List<Widget> timelineWidgets = [];
+    final List<Widget> widgets = [];
 
     void addStep({
       required IconData icon,
       required String? date,
+      required String label,
     }) {
       if (_isActive(date)) {
-        if (timelineWidgets.isNotEmpty) {
-          timelineWidgets.add(_line(active: true));
+        if (widgets.isNotEmpty) {
+          widgets.add(_verticalDivider());
         }
-        timelineWidgets.add(
-          _timelineItem(icon: icon, date: date),
+
+        widgets.add(
+          _timelineItem(
+            date: date,
+            icon: icon,
+            color: gPrimaryColor,
+            tooltip: label,
+          ),
         );
       }
     }
 
-    // 🔥 ORDER MATTERS
     addStep(
-      icon: Icons.fiber_manual_record,
+      icon: Icons.circle,
       date: createdAt,
+      label: "Created",
     );
 
     addStep(
       icon: Icons.local_shipping,
       date: shippingDeliveryDate,
+      label: "Shipping",
     );
 
     addStep(
-      icon: Icons.check_circle_outline,
+      icon: Icons.check_circle,
       date: approvedDate,
+      label: "Approved",
     );
 
     if (!isPendingList) {
       addStep(
-        icon: Icons.inventory_2_outlined,
+        icon: Icons.inventory_2,
         date: packedDate,
+        label: "Packed",
       );
 
       addStep(
         icon: Icons.local_shipping_outlined,
         date: dispatchedDate,
+        label: "Dispatched",
       );
     }
 
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: timelineWidgets,
+      children: widgets,
     );
   }
 
-  // ──────────────────────────────────────────────
   Widget _timelineItem({
-    required IconData icon,
     required String? date,
+    required IconData icon,
+    required Color color,
+    required String tooltip,
   }) {
-    final bool active = _isActive(date);
+    if (date == null || date.isEmpty || date == "null") {
+      return const SizedBox();
+    }
 
-    final Color iconColor =
-    active ? gPrimaryColor : newLightGreyColor;
+    final parsed = _parseApiDate(date);
+    if (parsed == null) return const SizedBox();
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Icon(
-          icon,
-          size: 2.h,
-          color: iconColor,
+
+        /// 🔥 ICON WITH TOOLTIP
+        Tooltip(
+          message: tooltip,
+          child: Icon(icon, color: color, size: 2.h),
         ),
-        SizedBox(width: 0.3.w),
-        SelectableText(
-          _formatDate(date),
-          style: TextStyle(
-            fontSize: fontSize10,
-            fontFamily: fontMedium,
-            color: iconColor,
-          ),
+
+        SizedBox(width: 0.5.w),
+
+        /// TEXT
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              DateFormat("dd MMM yyyy").format(parsed),
+              style: TextStyle(
+                fontSize: fontSize09,
+                fontFamily: fontMedium,
+                color: gBlackColor,
+              ),
+            ),
+            Text(
+              DateFormat("hh:mm a").format(parsed),
+              style: TextStyle(
+                fontSize: fontSize08,
+                color: gGreyColor,
+                fontFamily: fontBook,
+              ),
+            ),
+          ],
         ),
       ],
     );
   }
 
-  // ──────────────────────────────────────────────
-  Widget _line({required bool active}) {
+  Widget _verticalDivider() {
     return Container(
-      height: 2,
-      width: 2.w,
-      margin: EdgeInsets.symmetric(horizontal: 0.6.w),
-      color: active ? gPrimaryColor : newLightGreyColor,
+      height: 30,
+      width: 1,
+      margin: EdgeInsets.symmetric(horizontal: 2.w),
+      color: Colors.grey.shade300,
     );
   }
+
+  // ──────────────────────────────────────────────
+  // @override
+  // Widget build(BuildContext context) {
+  //   final List<Widget> timelineWidgets = [];
+  //
+  //   void addStep({
+  //     required IconData icon,
+  //     required String? date,
+  //   }) {
+  //     if (_isActive(date)) {
+  //       if (timelineWidgets.isNotEmpty) {
+  //         timelineWidgets.add(_line(active: true));
+  //       }
+  //       timelineWidgets.add(
+  //         _timelineItem(icon: icon, date: date),
+  //       );
+  //     }
+  //   }
+  //
+  //   // 🔥 ORDER MATTERS
+  //   addStep(
+  //     icon: Icons.fiber_manual_record,
+  //     date: createdAt,
+  //   );
+  //
+  //   addStep(
+  //     icon: Icons.local_shipping,
+  //     date: shippingDeliveryDate,
+  //   );
+  //
+  //   addStep(
+  //     icon: Icons.check_circle_outline,
+  //     date: approvedDate,
+  //   );
+  //
+  //   if (!isPendingList) {
+  //     addStep(
+  //       icon: Icons.inventory_2_outlined,
+  //       date: packedDate,
+  //     );
+  //
+  //     addStep(
+  //       icon: Icons.local_shipping_outlined,
+  //       date: dispatchedDate,
+  //     );
+  //   }
+  //
+  //   return Row(
+  //     crossAxisAlignment: CrossAxisAlignment.center,
+  //     children: timelineWidgets,
+  //   );
+  // }
+
+  // ──────────────────────────────────────────────
+  // Widget _timelineItem({
+  //   required IconData icon,
+  //   required String? date,
+  // }) {
+  //   final bool active = _isActive(date);
+  //
+  //   final Color iconColor =
+  //   active ? gPrimaryColor : newLightGreyColor;
+  //
+  //   return Row(
+  //     crossAxisAlignment: CrossAxisAlignment.center,
+  //     children: [
+  //       Icon(
+  //         icon,
+  //         size: 2.h,
+  //         color: iconColor,
+  //       ),
+  //       SizedBox(width: 0.3.w),
+  //       SelectableText(
+  //         _formatDate(date),
+  //         style: TextStyle(
+  //           fontSize: fontSize10,
+  //           fontFamily: fontMedium,
+  //           color: iconColor,
+  //         ),
+  //       ),
+  //     ],
+  //   );
+  // }
+
+  // ──────────────────────────────────────────────
+  // Widget _line({required bool active}) {
+  //   return Container(
+  //     height: 2,
+  //     width: 2.w,
+  //     margin: EdgeInsets.symmetric(horizontal: 0.6.w),
+  //     color: active ? gPrimaryColor : newLightGreyColor,
+  //   );
+  // }
 }

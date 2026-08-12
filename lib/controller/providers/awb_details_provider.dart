@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:gwc_shipping_web/dashboard_screen.dart';
+import 'package:provider/provider.dart';
 
 import '../../utils/gwc_apis.dart';
 import '../../utils/navigation_helper.dart';
 import '../../utils/network_service.dart';
 import '../model/shiprocket_auth_model/service_ability_model.dart';
+import 'custom_order_temp_providers.dart';
 
 enum LoadingType { courierPartners, updateAwb }
 
@@ -55,8 +57,9 @@ class AwbDetailsProvider extends ChangeNotifier {
 
   Future<void> updateAwb({
     required BuildContext context,
+    int? additionalId,
     required Map<String, String> details,
-    required String source, // 👈 add this
+    required String source,  bool invalidUsers = false
   }) async {
     setLoading(LoadingType.updateAwb, true);
 
@@ -71,6 +74,44 @@ class AwbDetailsProvider extends ChangeNotifier {
       );
 
       if (res["status"] == 200) {
+
+        if (invalidUsers) {
+          final Map<String, String> notesPayload = {
+            "id": source.toLowerCase() == 'additional'
+                ? additionalId.toString()
+                : (details["id"] ?? "").toString(),
+            "notes": "",
+          };
+
+          int tabIndex = 0;
+
+          switch (source.toLowerCase()) {
+            case "order":
+              tabIndex = 2;
+              break;
+
+            case "additional":
+              tabIndex = 1;
+              break;
+
+            case "custom":
+              tabIndex = 1;
+              break;
+
+            default:
+              tabIndex = 0;
+          }
+
+          await context.read<CustomOrderTempProviders>().updateNotes(
+            context: context,
+            details: notesPayload,
+            tabIndex: tabIndex,
+            from: source,
+          );
+
+          return;
+        }
+
         GwcApi().showSnackBar(
           context,
           res["message"] ?? "Submitted Successfully!"

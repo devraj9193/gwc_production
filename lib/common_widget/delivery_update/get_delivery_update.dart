@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_sizer/flutter_sizer.dart';
 import 'package:flutter_widget_from_html/flutter_widget_from_html.dart';
 import 'package:http/http.dart' as http;
-import 'package:image_network/image_network.dart';
 import 'package:intl/intl.dart';
 import '../../../controller/repository/delivery_update_repo/delivery_update_repo.dart';
 import '../../../controller/services/api_services.dart';
@@ -14,6 +13,7 @@ import '../../../utils/common_screen_widget.dart';
 import '../../../utils/constants.dart';
 import '../../../widgets/widgets.dart';
 import '../../utils/navigation_helper.dart';
+import '../../widgets/iamge_picker_widget/thumbnail_view.dart';
 
 class GetDeliveryUpdate extends StatefulWidget {
   final String userId;
@@ -88,12 +88,14 @@ class _GetDeliveryUpdateState extends State<GetDeliveryUpdate> {
           children: [
             Padding(
               padding: EdgeInsets.symmetric(horizontal: 3.w),
-              child: buildAppBar(() {
-                NavigationHelper.goBack(
-                  context,
-                  fallback: '/shipping-details',
-                );
-              },),
+              child: buildAppBar(
+                () {
+                  NavigationHelper.goBack(
+                    context,
+                    fallback: '/shipping-details',
+                  );
+                },
+              ),
             ),
             SizedBox(height: 1.h),
             Padding(
@@ -392,28 +394,11 @@ class _GetDeliveryUpdateState extends State<GetDeliveryUpdate> {
                   ],
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: ImageNetwork(
-                  image: getDeliveryUpdateDetails?.pickUpPersonSign ?? '',
+                child: ThumbnailView(
+                  context: context,
+                  imageUrl: getDeliveryUpdateDetails?.pickUpPersonSign ?? '',
                   height: 12.h,
                   width: 50.w,
-                  duration: 1000,
-                  curve: Curves.easeIn,
-                  onPointer: true,
-                  debugPrint: false,
-                  // fullScreen: false,
-                  fitAndroidIos: BoxFit.cover,
-                  fitWeb: BoxFitWeb.cover,
-                  borderRadius: BorderRadius.circular(70),
-                  onLoading: const CircularProgressIndicator(
-                    color: Colors.indigoAccent,
-                  ),
-                  onError: const Icon(
-                    Icons.error,
-                    color: Colors.red,
-                  ),
-                  onTap: () {
-                    debugPrint("©gabriel_patrick_souza");
-                  },
                 ),
               ),
               Align(

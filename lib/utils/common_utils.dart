@@ -200,3 +200,147 @@ class ValidationUtils {
     return textOnlyValidator(value, "Country");
   }
 }
+
+String getInitials(String? name) {
+  if (name == null || name.trim().isEmpty) return "?";
+
+  final parts = name.trim().split(RegExp(r'\s+'));
+
+  if (parts.length == 1) {
+    // Maheshwari -> M
+    return parts[0][0].toUpperCase();
+  } else {
+    // Menaka Devi -> MD
+    // A B C -> AB
+    return (parts[0][0] + parts[1][0]).toUpperCase();
+  }
+}
+
+class CommonDateUtils {
+  CommonDateUtils._();
+
+  // ──────────────────────────────────────────────
+  /// Parse API date WITHOUT timezone conversion
+  ///
+  /// Supported formats:
+  /// 1) 2026-01-04T19:44:17.000000Z
+  /// 2) 2026-03-03
+  /// 3) 22-Oct-2025 10:26 AM
+  /// 4) 31/01/2026
+  /// 5) 31/01/2026 18:30
+  /// 6) 08-06-2026 12:09:40
+  static DateTime? parseApiDate(String? value) {
+    if (value == null || value.trim().isEmpty || value == "null") {
+      return null;
+    }
+
+    final v = value.trim();
+
+    try {
+      return DateFormat('dd-MM-yyyy HH:mm:ss').parseStrict(v);
+    } catch (_) {}
+
+    try {
+      return DateFormat('yyyy-MM-dd').parseStrict(v);
+    } catch (_) {}
+
+    try {
+      return DateFormat('dd/MM/yyyy HH:mm').parseStrict(v);
+    } catch (_) {}
+
+    try {
+      return DateFormat('dd/MM/yyyy').parseStrict(v);
+    } catch (_) {}
+
+    try {
+      return DateFormat('dd-MMM-yyyy hh:mm a').parseStrict(v);
+    } catch (_) {}
+
+    try {
+      return DateTime.parse(v);
+    } catch (_) {}
+
+    return null;
+  }
+
+  // ──────────────────────────────────────────────
+  /// Example:
+  /// 2026-01-04T19:44:17.000000Z
+  /// → 04 Jan 2026, 07:44 PM
+  static String formatApiDate(String? value) {
+    final date = parseApiDate(value);
+    if (date == null) return 'PENDING';
+
+    final v = value ?? "";
+
+    if (!v.contains(':')) {
+      return DateFormat('dd MMM yyyy').format(date);
+    }
+
+    return DateFormat('dd MMM yyyy, hh:mm a').format(date);
+  }
+
+  // ──────────────────────────────────────────────
+  /// Example:
+  /// 08-06-2026 12:09:40
+  /// → 08 JUN 2026
+  static String formatDisplayDate(String? value) {
+    final date = parseApiDate(value);
+    if (date == null) return "-";
+
+    return DateFormat('dd MMM yyyy')
+        .format(date)
+        .toUpperCase();
+  }
+
+  // ──────────────────────────────────────────────
+  /// Example:
+  /// 08-06-2026 12:09:40
+  /// → 08 Jun 2026
+  static String formatDisplayDateNormal(String? value) {
+    final date = parseApiDate(value);
+    if (date == null) return "-";
+
+    return DateFormat('dd MMM yyyy').format(date);
+  }
+
+  // ──────────────────────────────────────────────
+  /// Example:
+  /// 08-06-2026 12:09:40
+  /// → 12:09 PM
+  static String formatTime(String? value) {
+    final date = parseApiDate(value);
+    if (date == null) return "-";
+
+    return DateFormat('hh:mm a').format(date);
+  }
+
+  // ──────────────────────────────────────────────
+  /// Convert DateTime to API format
+  /// Example:
+  /// DateTime.now() → 2026-06-08
+  static String formatToApi(DateTime? date) {
+    if (date == null) return "";
+
+    return DateFormat('yyyy-MM-dd').format(date);
+  }
+}
+
+class StatusUtils{
+  /// API -> UI
+  String formatStatusForUI(String? apiStatus) {
+    if (apiStatus == null || apiStatus.isEmpty) return "";
+
+    return apiStatus
+        .split('_')
+        .map((e) => e[0].toUpperCase() + e.substring(1))
+        .join(' ');
+  }
+
+  /// UI -> API
+  String formatStatusForApi(String? uiStatus) {
+    if (uiStatus == null || uiStatus.isEmpty) return "";
+
+    return uiStatus.toLowerCase().replaceAll(' ', '_');
+  }
+}

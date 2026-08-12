@@ -3,9 +3,9 @@ import 'package:flutter_sizer/flutter_sizer.dart';
 import 'package:gwc_shipping_web/widgets/no_data.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import '../../../common_widget/awb_popup/awb_popup.dart';
 import '../../../common_widget/list/group_divider.dart';
 import '../../../common_widget/list/group_title_row.dart';
-import '../../../common_widget/list/initial_circle_avatar.dart';
 import '../../../common_widget/button/pack_action_row.dart';
 import '../../../common_widget/list/search_and_filter.dart';
 import '../../../controller/providers/additional_orders_provider.dart';
@@ -16,12 +16,13 @@ import '../../../utils/constants.dart';
 import '../../../utils/gwc_apis.dart';
 import '../../../utils/navigation_helper.dart';
 import '../../../utils/opacity_to_alpha.dart';
+import '../../../utils/shipping_member_storage.dart';
 import '../../../widgets/common_dialog.dart';
 import '../../../widgets/common_tooltip_widget.dart';
 import '../../custom_orders_temp/widgets/notes_popup.dart';
 import '../../custom_orders_temp/widgets/order_time_line.dart';
+import '../../custom_orders_temp/widgets/update_pin_code_popup.dart';
 import '../../shipping_orders/common_screen/packed_details_dialog.dart';
-import '../order_detils_screen.dart';
 import 'additional_summary.dart';
 import 'summary_calculation.dart';
 
@@ -29,10 +30,12 @@ class ListItemsView extends StatefulWidget {
   final String? tapIndex;
   final List<AdditionalOrders> item;
   final bool isPacked;
+  final bool isIncorrectUsers;
   const ListItemsView({
     Key? key,
     required this.item,
     this.isPacked = false,
+    this.isIncorrectUsers = false,
     this.tapIndex,
   }) : super(key: key);
 
@@ -41,6 +44,8 @@ class ListItemsView extends StatefulWidget {
 }
 
 class _ListItemsViewState extends State<ListItemsView> {
+  final showPrice = ShippingMemberStorage.isShowPriceUser;
+
   @override
   Widget build(BuildContext context) {
     final searchProvider =
@@ -71,7 +76,8 @@ class _ListItemsViewState extends State<ListItemsView> {
                 context: context,
                 barrierDismissible: false,
                 builder: (_) => CommonDialog(
-                  title: "Date Range Summary",width: 50,
+                  title: "Date Range Summary",
+                  width: 50,
                   content: AdditionalSummary(item: widget.item),
                 ),
               );
@@ -118,12 +124,20 @@ class _ListItemsViewState extends State<ListItemsView> {
         final items = entry.value;
         final count = items.length;
 
+        final totalAmount = items.fold<double>(
+          0,
+          (sum, order) =>
+              sum +
+              (double.tryParse(order.totalAmount?.toString() ?? "0") ?? 0),
+        );
+
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             DateCountSummaryRow(
               date: date,
               count: entry.value.length,
+              totalAmount: showPrice ? totalAmount : 0,
               child: InkWell(
                 onTap: () {
                   showGroupedSummaryPopup(
@@ -171,6 +185,14 @@ class _ListItemsViewState extends State<ListItemsView> {
   }
 
   Widget buildMainView(AdditionalOrders data) {
+    final employeeAmount = data.employeeAmount?.toString().trim();
+
+    final isEmployeeOrder = employeeAmount != null &&
+        employeeAmount.isNotEmpty &&
+        employeeAmount.toLowerCase() != "null" &&
+        employeeAmount != "0" &&
+        employeeAmount != "0.00";
+
     return GestureDetector(
       onTap: () {
         final provider = context.read<AdditionalOrdersProvider>();
@@ -210,29 +232,154 @@ class _ListItemsViewState extends State<ListItemsView> {
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Expanded(child: buildDetailsColumn(data)),
-                  PackActionsRow(
-                    isPacking: false,
-                    isCourier: true,
-                    pinCode: data.pincode.toString(),
-                    weight: getTotalWeightInKg(data.productDetails ?? [])
-                        .toString(),
-                    onPack: () {
-                      debugPrint("Pack");
-                      buildPackedDetails(data);
-                    },
-                    onNotes: () {
-                      showDialog(
-                        context: context,
-                        barrierDismissible: false,
-                        builder: (_) =>  NotesPopup(
-                          id: data.id.toString(),
-                          name: data.name ?? '',
-                          note: data.notes ?? '',
-                          tabIndex: 0,
-                          from: "additional",
+                  Column(
+                    mainAxisAlignment: isEmployeeOrder
+                        ? MainAxisAlignment.spaceBetween
+                        : MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      if (ShippingMemberStorage.isShowPriceUser &&
+                          isEmployeeOrder) ...[
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 5),
+                          decoration: BoxDecoration(
+                            color: gSecondaryColor.withAlpha(20),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: gSecondaryColor),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.badge_rounded,
+                                size: 13,
+                                color: gSecondaryColor,
+                              ),
+                              const SizedBox(width: 10),
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    "EMPLOYEE",
+                                    style: TextStyle(
+                                      fontSize: fontSize08,
+                                      color: gSecondaryColor,
+                                      fontFamily: fontMedium,
+                                    ),
+                                  ),
+                                  Text(
+                                    "₹${data.employeeAmount}",
+                                    style: TextStyle(
+                                      fontSize: fontSize10,
+                                      fontFamily: fontBold,
+                                      color: gSecondaryColor,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
                         ),
-                      );
-                    },
+                        // Container(
+                        //   padding: const EdgeInsets.symmetric(
+                        //       horizontal: 8, vertical: 10),
+                        //   decoration: BoxDecoration(
+                        //     gradient: const LinearGradient(
+                        //         colors: [Color(0xFF1E88E5), Color(0xFF1565C0)]),
+                        //     borderRadius: BorderRadius.circular(12),
+                        //   ),
+                        //   child: Column(
+                        //     children: [
+                        //       Row(
+                        //         mainAxisSize: MainAxisSize.min,
+                        //         children: [
+                        //           const Icon(
+                        //             Icons.verified_user_rounded,
+                        //             color: Colors.white,
+                        //             size: 14,
+                        //           ),
+                        //           const SizedBox(width: 5),
+                        //           Text(
+                        //             "Employee Order",
+                        //             style: TextStyle(
+                        //               color: gWhiteColor,
+                        //               fontSize: fontSize10,
+                        //               fontFamily: fontMedium,
+                        //             ),
+                        //           ),
+                        //         ],
+                        //       ),
+                        //       Text("₹${data.totalAmount}",
+                        //           style: AllListText()
+                        //               .subHeadingText(clr: gWhiteColor)),
+                        //     ],
+                        //   ),
+                        // ),
+                        SizedBox(height: 1.5.h),
+                      ],
+                      PackActionsRow(
+                        isPacking: false,
+                        isCourier: true,
+                        pinCode: data.pincode.toString(),
+                        weight: getTotalWeightInKg(data.productDetails ?? [])
+                            .toString(),
+                        onPack: () {
+                          debugPrint("Pack");
+                          buildPackedDetails(data);
+                        },
+                        onAwb: (ShippingMemberStorage.isAnitaUser)
+                            ? () {
+                                showDialog(
+                                  context: context,
+                                  barrierDismissible: false,
+                                  builder: (_) => AwbPopup(
+                                    parentContext: context,
+                                    id: data.id.toString(),
+                                    name: data.name ?? '',
+                                    type: "additional",
+                                    invalidUsers: widget.isIncorrectUsers,
+                                  ),
+                                );
+                              }
+                            : null,
+                        onUpdatePinCode: (widget.isIncorrectUsers &&
+                                data.notes != null &&
+                                data.notes!
+                                    .toLowerCase()
+                                    .contains("invalid pincode"))
+                            ? () {
+                                showDialog(
+                                  context: context,
+                                  barrierDismissible: false,
+                                  builder: (_) => UpdatePinCodePopup(
+                                    id: data.id.toString(),
+                                    name: data.name ?? '',
+                                    note: data.notes ?? '',
+                                    pinCode: data.pincode ?? '',
+                                    tabIndex: 6,
+                                    from: "additional",
+                                    invalidUsers: widget.isIncorrectUsers,
+                                  ),
+                                );
+                              }
+                            : null,
+                        onNotes: () {
+                          showDialog(
+                            context: context,
+                            barrierDismissible: false,
+                            builder: (_) => NotesPopup(
+                              id: data.id.toString(),
+                              name: data.name ?? '',
+                              note: data.notes ?? '',
+                              tabIndex: 0,
+                              from: "additional",
+                            ),
+                          );
+                        },
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -250,6 +397,26 @@ class _ListItemsViewState extends State<ListItemsView> {
         Text(data.name ?? "", style: AllListText().headingText()),
         Text("${data.city ?? ""}, ${data.state ?? ""}.",
             style: AllListText().subHeadingText()),
+        if (showPrice)
+          RichText(
+            text: TextSpan(
+              children: [
+                TextSpan(
+                  text: "Price : ",
+                  style: AllListText().otherText().copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                ),
+                TextSpan(
+                  text: "₹${data.totalAmount}",
+                  style: AllListText().subHeadingText().copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: Colors.green,
+                      ),
+                ),
+              ],
+            ),
+          ),
         SizedBox(height: 0.5.h),
         OrderTimeline(
           createdAt: data.createdAt,
@@ -397,17 +564,14 @@ class _ListItemsViewState extends State<ListItemsView> {
   }
 
   void showGroupedSummaryPopup(
-      BuildContext context,
-      String groupedDate,
-      List<AdditionalOrders> orders,
-      ) {
-    final summary =
-    ProductCalculationHelper.mergedItemSummary(orders);
+      BuildContext context, String groupedDate, List<AdditionalOrders> orders) {
+    final summary = ProductCalculationHelper.mergedItemSummary(orders);
 
     showDialog(
       context: context,
       barrierDismissible: true,
       builder: (_) => CommonDialog(
+        width: 50,
         title: groupedDate,
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -417,7 +581,7 @@ class _ListItemsViewState extends State<ListItemsView> {
               child: Padding(
                 padding: EdgeInsets.only(bottom: 1.5.h),
                 child: SelectableText(
-                  "Total Orders : ${summary.length}",
+                  "Total Orders : ${orders.length}",
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontFamily: fontMedium,
@@ -464,10 +628,10 @@ class _ListItemsViewState extends State<ListItemsView> {
                           cells: [
                             DataCell(SelectableText(e.key)),
                             DataCell(SelectableText(
-                                e.value['qty']!.toInt().toString()
-                            )),
-                            DataCell(SelectableText(ProductCalculationHelper.formatWeight(
-                                e.value['weight']!))),
+                                e.value['qty']!.toInt().toString())),
+                            DataCell(SelectableText(
+                                ProductCalculationHelper.formatWeight(
+                                    e.value['weight']!))),
                           ],
                         );
                       }).toList(),
@@ -483,11 +647,11 @@ class _ListItemsViewState extends State<ListItemsView> {
   }
 
   void showItemSummariesPopup(
-      BuildContext context,
-      Map<String, int> itemCounts,
-      String groupedDate,
-      String count,
-      ) {
+    BuildContext context,
+    Map<String, int> itemCounts,
+    String groupedDate,
+    String count,
+  ) {
     showDialog(
       context: context,
       barrierDismissible: false,

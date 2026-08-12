@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_sizer/flutter_sizer.dart';
+import '../../notification_screen.dart';
 import '../../utils/constants.dart';
+import '../../utils/navigation_helper.dart';
 import '../../utils/opacity_to_alpha.dart';
 import '../common_divider.dart';
 
@@ -24,9 +26,7 @@ class DashboardAppBar extends StatelessWidget {
       decoration: const BoxDecoration(
         color: gWhiteColor,
         borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(8),
-          topRight: Radius.circular(8),
-        ),
+            topLeft: Radius.circular(8), topRight: Radius.circular(8)),
       ),
       child: Column(
         children: [
@@ -52,8 +52,7 @@ class DashboardAppBar extends StatelessWidget {
                       SizedBox(
                         height: 7.h,
                         child: const Image(
-                          image:
-                              AssetImage("assets/images/logo.png"),
+                          image: AssetImage("assets/images/logo.png"),
                         ),
                       ),
                     if (title != null) ...[
@@ -62,7 +61,7 @@ class DashboardAppBar extends StatelessWidget {
                         title!,
                         style: TextStyle(
                           fontSize: fontSize15,
-                          fontFamily: fontMedium,
+                          fontFamily: fontBold,
                           color: gBlackColor,
                         ),
                       ),
@@ -75,7 +74,10 @@ class DashboardAppBar extends StatelessWidget {
                   children: [
                     if (child != null) child!,
                     IconButton(
-                      onPressed: () {},
+                      onPressed: () {
+                        NavigationHelper.push(
+                            context, const NotificationScreen());
+                      },
                       icon: Icon(
                         Icons.notifications_outlined,
                         color: newBlackColor,

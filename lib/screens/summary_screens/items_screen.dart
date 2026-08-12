@@ -95,30 +95,8 @@ class _CombinedProductScreenState extends State<CombinedProductScreen>
 
   /// ITEM TABLE
   Widget _buildItemTable(List<Item>? items) {
-    if (items == null || items.isEmpty) return const SizedBox.shrink();
-
-    List<Flavours> combineFlavoursById(List<Flavours> flavours) {
-      final Map<int?, Flavours> combinedMap = {};
-
-      for (var flavour in flavours) {
-        final id = flavour.flavourId;
-        double weight = double.tryParse(flavour.weightAllDays ?? '0') ?? 0;
-
-        if (combinedMap.containsKey(id)) {
-          double existing =
-              double.tryParse(combinedMap[id]!.weightAllDays ?? '0') ?? 0;
-          combinedMap[id]!.weightAllDays = (existing + weight).toString();
-        } else {
-          combinedMap[id] = Flavours(
-            flavourId: flavour.flavourId,
-            flavourName: flavour.flavourName,
-            finalProductName: flavour.finalProductName,
-            weightAllDays: flavour.weightAllDays,
-            flavourDetails: flavour.flavourDetails,
-          );
-        }
-      }
-      return combinedMap.values.toList();
+    if (items == null || items.isEmpty) {
+      return const SizedBox.shrink();
     }
 
     return Center(
@@ -142,40 +120,46 @@ class _CombinedProductScreenState extends State<CombinedProductScreen>
                 headingTextStyle: AllListText().headingText(),
                 dividerThickness: 1,
                 columns: const [
-                  DataColumn(label: SelectableText('Meal Name')),
-                  DataColumn(label: SelectableText('Weight')),
+                  DataColumn(
+                    label: SelectableText('Meal Name'),
+                  ),
+                  DataColumn(
+                    label: SelectableText('Weight'),
+                  ),
+                  DataColumn(
+                    label: SelectableText('Count'),
+                  ),
                 ],
-                rows: [
-                  for (final item in items) ...[
-                    if (item.flavours != null && item.flavours!.isNotEmpty)
-                      ...combineFlavoursById(item.flavours!).map((f) {
-                        return DataRow(
-                          cells: [
-                            DataCell(SelectableText(
-                              f.flavourDetails?.finalProductName ??
-                                  f.flavourName ??
-                                  '',
-                              style: AllListText().subHeadingText(),
-                            )),
-                            DataCell(SelectableText(
-                              "${f.weightAllDays ?? ''} g",
-                              style: AllListText().subHeadingText(),
-                            )),
-                          ],
-                        );
-                      })
-                    else
-                      DataRow(
-                        cells: [
-                          DataCell(SelectableText(item.name ?? '',
-                              style: AllListText().subHeadingText())),
-                          DataCell(SelectableText(
-                              "${item.totalWeight ?? ''} ${item.unit ?? ''}",
-                              style: AllListText().subHeadingText())),
-                        ],
+                rows: items.map((item) {
+
+                  return DataRow(
+                    cells: [
+                      DataCell(
+                        SelectableText(
+                          (item.flavours != null &&
+                              item.flavours!.isNotEmpty &&
+                              item.flavours!.first.flavourDetails?.finalProductName != null &&
+                              item.flavours!.first.flavourDetails!.finalProductName!.isNotEmpty)
+                              ? item.flavours!.first.flavourDetails!.finalProductName!
+                              : (item.name ?? ''),
+                          style: AllListText().subHeadingText(),
+                        ),
                       ),
-                  ],
-                ],
+                      DataCell(
+                        SelectableText(
+                          "${item.totalWeight ?? ''} ${item.unit ?? ''}",
+                          style: AllListText().subHeadingText(),
+                        ),
+                      ),
+                      DataCell(
+                        SelectableText(
+                          item.count.toString(),
+                          style: AllListText().subHeadingText(),
+                        ),
+                      ),
+                    ],
+                  );
+                }).toList(),
               ),
             ),
           ),

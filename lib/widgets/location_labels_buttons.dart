@@ -24,6 +24,7 @@ class LocationLabelsButtons extends StatelessWidget {
   final VoidCallback? onAddress;
   final VoidCallback? onAwb;
   final VoidCallback? onNotes;
+  final VoidCallback? onUploadPhotos;
 
   const LocationLabelsButtons({
     super.key,
@@ -39,7 +40,7 @@ class LocationLabelsButtons extends StatelessWidget {
     required this.tabIndex,
     required this.from,
     this.onPack,
-    this.onAddress,this.onAwb,this.onNotes,
+    this.onAddress,this.onAwb,this.onNotes,this.onUploadPhotos,
   });
 
   @override
@@ -68,6 +69,13 @@ class LocationLabelsButtons extends StatelessWidget {
             icon: Icons.edit_note_outlined,
             tooltip: "Notes",
             onTap: onNotes,
+          ),],
+        if (onUploadPhotos != null)...[
+          SizedBox(width: 0.6.w),
+          CommonCircleIconButton(
+            icon: Icons.upload_file_outlined,
+            tooltip: "Upload Package Photos",
+            onTap: onUploadPhotos,
           ),],
         /// AMAZON LABEL
         if (showAmazonLabel)
@@ -110,8 +118,6 @@ class LocationLabelsButtons extends StatelessWidget {
                     );
                   },
           ),
-
-        if (showAllLabels) SizedBox(width: 0.6.w),
 
         /// ALL LABELS
         if (showAllLabels)

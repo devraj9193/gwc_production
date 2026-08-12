@@ -141,16 +141,14 @@ class _CustomOrderMonthSummaryState extends State<CustomOrderMonthSummary> {
         /// =====================================================
         /// BODY
         /// =====================================================
-        Expanded(
-          child: provider.isLoading(LoadingType.getShippingOrder)
-              ? Center(child: buildCircularIndicator())
-              : (selectedMonth == null || selectedYear == null)
-              ? _buildCenterText("Please select a month and year")
-              : filteredList.isEmpty
-              ? _buildCenterText(
-              "No Orders found in selected month and year")
-              : _buildTable(filteredList),
-        ),
+        provider.isLoading(LoadingType.getShippingOrder)
+            ? Center(child: buildCircularIndicator())
+            : (selectedMonth == null || selectedYear == null)
+            ? _buildCenterText("Please select a month and year")
+            : filteredList.isEmpty
+            ? _buildCenterText(
+            "No Orders found in selected month and year")
+            : _buildTable(filteredList),
         SizedBox(height: 1.h),
       ],
     );
@@ -178,10 +176,8 @@ class _CustomOrderMonthSummaryState extends State<CustomOrderMonthSummary> {
     return Column(
       children: [
         SizedBox(height: 2.h),
-        Expanded(
-          child: SingleChildScrollView(
-            child:  buildItemSummaryTable(itemCounts),
-          ),
+        SingleChildScrollView(
+          child:  buildItemSummaryTable(itemCounts),
         ),
       ],
     );

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_sizer/flutter_sizer.dart';
 import 'package:gwc_shipping_web/utils/constants.dart';
 import 'package:gwc_shipping_web/utils/opacity_to_alpha.dart';
-import 'packed_list_view.dart';
+import '../list_tabs/packed_list_view.dart';
 
 class GroupToggleWidget extends StatelessWidget {
   final GroupType selectedGroup;

@@ -2,15 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_sizer/flutter_sizer.dart';
 import 'package:gwc_shipping_web/common_widget/awb_popup/awb_popup.dart';
 import 'package:gwc_shipping_web/controller/model/shipping_orders_model/order_lists_model.dart';
+import 'package:gwc_shipping_web/widgets/common_divider.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../../common_widget/list/awb_copy_row.dart';
-import '../../../common_widget/list/group_divider.dart';
 import '../../../common_widget/list/group_title_row.dart';
 import '../../../common_widget/list/search_and_filter.dart';
 import '../../../controller/model/login_model/login_model.dart';
 import '../../../controller/providers/order_lists_provider.dart';
 import '../../../controller/providers/search_filter_provider.dart';
+import '../../../utils/common_screen_widget.dart';
 import '../../../utils/constants.dart';
 import '../../../utils/dialog_helper.dart';
 import '../../../utils/navigation_helper.dart';
@@ -20,9 +22,7 @@ import '../../../widgets/custom_tag_icon.dart';
 import '../../../widgets/customers_list_widgets.dart';
 import '../../../widgets/location_labels_buttons.dart';
 import '../../../widgets/no_data.dart';
-import '../../custom_orders_temp/widgets/group_toggle_widget.dart';
 import '../../custom_orders_temp/widgets/order_time_line.dart';
-import '../../custom_orders_temp/widgets/packed_list_view.dart';
 import '../common_screen/address_popup.dart';
 
 class PackedLists extends StatefulWidget {
@@ -46,11 +46,6 @@ class PackedLists extends StatefulWidget {
 }
 
 class _PackedListsState extends State<PackedLists> {
-  GroupType selectedGroup = GroupType.courier;
-
-  Map<String, List<PendingList>>? cachedGrouped;
-  GroupType? lastGroupType;
-
   final Set<String> uniqueCouriers = {};
 
   @override
@@ -73,112 +68,76 @@ class _PackedListsState extends State<PackedLists> {
   }
 
   String _getCourierName(PendingList item) {
-    final name =
-        item.orders?.isNotEmpty == true ? item.orders!.first.courierName : null;
+    if (item.orders == null || item.orders!.isEmpty) {
+      return "Courier Not Assigned";
+    }
+
+    final name = item.orders!.first.courierName;
 
     return (name == null || name.isEmpty || name == "null")
         ? "Courier Not Assigned"
         : name;
   }
 
-  /// 🔥 GROUPING (Courier / Date)
-  Map<String, List<PendingList>> getGroupedData() {
-    if (cachedGrouped != null && lastGroupType == selectedGroup) {
-      return cachedGrouped!;
-    }
+  Map<String, Map<String, List<PendingList>>> getGroupedDataFromList(
+      List<PendingList> list) {
+    final Map<String, Map<String, List<PendingList>>> grouped = {};
 
-    final Map<String, List<PendingList>> map = {};
+    for (var item in list) {
+      final packed = item.orders?.isNotEmpty == true
+          ? item.orders!.first.pickupScheduledDate
+          : null;
 
-    for (var item in widget.packedList) {
-      String key;
-
-      if (selectedGroup == GroupType.courier) {
-        key = _getCourierName(item);
+      String dateKey;
+      if (packed == null || packed.isEmpty || packed == "null") {
+        dateKey = "No Packed Date";
       } else {
-        final packed = item.orders?.isNotEmpty == true
-            ? item.orders!.first.pickupScheduledDate
-            : null;
-
-        if (packed == null || packed.isEmpty || packed == "null") {
-          key = "No Packed Date";
-        } else {
-          final date = DateTime.tryParse(packed);
-          key = date != null
-              ? "${date.day}/${date.month}/${date.year}"
-              : "Invalid Date";
-        }
+        final date = DateTime.tryParse(packed);
+        dateKey = date != null
+            ? DateFormat("dd MMM yyyy").format(date)
+            : "Invalid Date";
       }
 
-      map.putIfAbsent(key, () => []).add(item);
+      final courier = _getCourierName(item);
+
+      grouped.putIfAbsent(dateKey, () => {});
+      grouped[dateKey]!.putIfAbsent(courier, () => []);
+      grouped[dateKey]![courier]!.add(item);
     }
 
-    cachedGrouped = map;
-    lastGroupType = selectedGroup;
-
-    return map;
-  }
-
-  /// 🔥 FLATTEN
-  List<dynamic> buildFlatList(Map<String, List<PendingList>> groupedData) {
-    final List<dynamic> flatList = [];
-
-    groupedData.forEach((key, list) {
-      flatList.add({"type": "header", "key": key, "list": list});
-
-      for (var item in list) {
-        flatList.add({"type": "item", "data": item});
-      }
-
-      flatList.add({"type": "divider"});
-    });
-
-    return flatList;
+    return grouped;
   }
 
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<SearchFilterProvider<PendingList>>();
-
     final searchText = provider.searchText.toLowerCase();
-    final filteredCourier = provider.selectedCourier;
+    final selectedCourier = provider.selectedCourier;
 
-    final grouped = getGroupedData();
+    final filteredList = widget.packedList.where((item) {
+      if (selectedCourier == "All Couriers") return true;
 
-    final Map<String, List<PendingList>> filteredData = {};
+      final courier = _getCourierName(item);
+      return courier == selectedCourier;
+    }).toList();
 
-    grouped.forEach((groupKey, list) {
-      if (selectedGroup == GroupType.courier &&
-          filteredCourier != "All Couriers" &&
-          groupKey != filteredCourier) return;
-
-      if (list.isNotEmpty) {
-        filteredData[groupKey] = list;
-      }
-    });
-
-    final flatList = buildFlatList(filteredData);
+    final groupedData = getGroupedDataFromList(filteredList);
 
     final searchResults = widget.packedList
         .where((e) =>
-            (e.patient?.user?.name ?? '').toLowerCase().contains(searchText))
+        (e.patient?.user?.name ?? '')
+            .toLowerCase()
+            .contains(searchText))
         .toList();
 
     if (widget.packedList.isEmpty) return const NoData();
 
+    final sortedEntries = groupedData.entries.toList()
+      ..sort((a, b) => b.key.compareTo(a.key));
+
     return Column(
       children: [
-        SearchFilterBar<PendingList>(
-          provider: provider,
-          child: GroupToggleWidget(
-            selectedGroup: selectedGroup,
-            onChanged: (index) {
-              setState(() {
-                selectedGroup = index == 0 ? GroupType.courier : GroupType.date;
-                cachedGrouped = null;
-              });
-            },
-          ),
-        ),
+        SearchFilterBar<PendingList>(provider: provider),
         Expanded(
           child: searchText.isNotEmpty
               ? ListView.builder(
@@ -186,101 +145,110 @@ class _PackedListsState extends State<PackedLists> {
                   itemBuilder: (_, i) =>
                       _buildItem(searchResults[i], isSearch: true),
                 )
-              : ListView.builder(
-                  itemCount: flatList.length,
-                  itemBuilder: (context, index) {
-                    final item = flatList[index];
+              : ListView(
+                  children: sortedEntries.map((dateEntry) {
+                    final date = dateEntry.key;
+                    final courierMap = dateEntry.value;
 
-                    /// 🔹 HEADER
-                    if (item["type"] == "header") {
-                      final key = item["key"];
-                      final list = item["list"];
+                    final totalCount = courierMap.values
+                        .fold<int>(0, (sum, list) => sum + list.length);
 
-                      final ids = list
-                          .map((e) =>
-                              int.tryParse(e.orders?.first.shippingId ?? ''))
-                          .where((id) => id != null)
-                          .cast<int>()
-                          .toList();
-
-                      return SizedBox(
-                        width: double.infinity,
-                        child: DateCountSummaryRow(
-                          date: selectedGroup == GroupType.courier
-                              ? key.toUpperCase()
-                              : key,
-                          count: list.length,
-                          child: LocationLabelsButtons(
-                            shipmentIds: ids,
-                            showAllLabels: true,
-                            orderId: key,
-                            courier: key,
-                            tabIndex: widget.tapIndex.toString(),
-                            from: 'shipping',
-                          ),
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        /// 📅 DATE HEADER (NO EXTRA PADDING)
+                        DateCountSummaryRow(
+                          date: date,
+                          count: totalCount,
+                          textColor: gSecondaryColor,
+                          textSize: fontSize14,
+                          textFamily: fontBold,
                         ),
-                      );
-                    }
 
-                    /// 🔹 ITEM
-                    if (item["type"] == "item") {
-                      return SizedBox(
-                        width: double.infinity,
-                        child: _buildItem(item["data"]),
-                      );
-                    }
+                        /// 🚚 COURIERS
+                        ...courierMap.entries
+                            .toList()
+                            .asMap()
+                            .entries
+                            .map((entry) {
+                          final courierEntry = entry.value;
 
-                    /// 🔹 DIVIDER
-                    if (item["type"] == "divider") {
-                      return Column(
-                        children: [
-                          const CustomGroupDivider(isLastInGroup: true),
-                          SizedBox(height: 1.h),
-                        ],
-                      );
-                    }
+                          final courier = courierEntry.key;
+                          final list = courierEntry.value;
 
-                    return const SizedBox.shrink();
-                  },
+                          final ids = list
+                              .map((e) {
+                            final orders = e.orders;
+
+                            if (orders == null || orders.isEmpty) return null;
+
+                            final rawId = orders.first.shippingId;
+
+                            if (rawId == null || rawId == "null" || rawId.trim().isEmpty) {
+                              return null;
+                            }
+
+                            return int.tryParse(rawId);
+                          })
+                              .whereType<int>()   // 🔥 better than where + cast
+                              .toList();
+
+                          return Container(
+                            margin: EdgeInsets.only(
+                                bottom: 2.h, left: 2.w, right: 2.w),
+                            padding: EdgeInsets.symmetric(
+                                vertical: 2.h, horizontal:0.w),
+                            decoration: BoxDecoration(
+                              color: gWhiteColor,
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(color: Colors.grey.shade300),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: gBlackColor
+                                      .withAlpha(AlphaHelper.fromOpacity(0.04)),
+                                  blurRadius: 6,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                /// 🚚 COURIER NAME
+                                DateCountSummaryRow(
+                                  date: courier,
+                                  count: list.length,
+                                  child: LocationLabelsButtons(
+                                    shipmentIds: ids,
+                                    showAllLabels: true,
+                                    orderId: courier,
+                                    courier: courier,
+                                    tabIndex: widget.tapIndex.toString(),
+                                    from: 'shipping',
+                                  ),
+                                ),
+
+                                /// 📦 ITEMS
+                                ...list.map((item) => _buildItem(item)),
+                              ],
+                            ),
+                          );
+                        }).toList(),
+                        Padding(
+                          padding: EdgeInsets.only(bottom: 1.h),
+                          child: const CommonDivider(
+                              color: gSecondaryColor, opacity: 0.5),
+                        ),
+                      ],
+                    );
+                  }).toList(),
                 ),
         ),
       ],
     );
   }
 
-  // Widget _buildCourierGroup(MapEntry<String, List<PendingList>> entry) {
-  //   final shipmentIds = entry.value
-  //       .map((e) => int.tryParse(e.orders?.first.shippingId ?? '') ?? 0)
-  //       .toList();
-  //
-  //   return Column(
-  //     crossAxisAlignment: CrossAxisAlignment.start,
-  //     children: [
-  //       DateCountSummaryRow(
-  //         date: entry.key == ''
-  //             ? 'Courier Not Assigned'
-  //             : entry.key.toUpperCase(),
-  //         count: entry.value.length,
-  //         child: LocationLabelsButtons(
-  //           shipmentIds: shipmentIds,
-  //           showAllLabels: true,
-  //           orderId: entry.key,
-  //           courier: entry.key,
-  //           tabIndex: widget.tapIndex.toString(),
-  //           from: 'shipping',
-  //         ),
-  //       ),
-  //       ...entry.value.map(_buildItem),
-  //       const CustomGroupDivider(isLastInGroup: true),
-  //       SizedBox(height: 1.h),
-  //     ],
-  //   );
-  // }
-
-  Widget _buildItem(
-    PendingList data, {
-    bool isSearch = false,
-  }) {
+  Widget _buildItem(PendingList data, {bool isSearch = false}) {
     final user = data.patient?.user;
     final order = data.orders?.isNotEmpty == true ? data.orders!.first : null;
 
@@ -299,8 +267,8 @@ class _PackedListsState extends State<PackedLists> {
       child: Card(
         color: gWhiteColor,
         elevation: 1,
+        margin: EdgeInsets.only(left: 1.5.w,right: 1.5.w,bottom: 2.h),
         shadowColor: gBlackColor.withAlpha(AlphaHelper.fromOpacity(0.5)),
-        margin: EdgeInsets.only(left: 1.5.w, right: 1.5.h, bottom: 1.5.h),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(6),
           side: BorderSide(
@@ -311,6 +279,7 @@ class _PackedListsState extends State<PackedLists> {
         child: Padding(
           padding: EdgeInsets.symmetric(horizontal: 1.5.w, vertical: 2.h),
           child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
                 child: Column(
@@ -320,11 +289,7 @@ class _PackedListsState extends State<PackedLists> {
                       children: [
                         SelectableText(
                           user?.name ?? '',
-                          style: TextStyle(
-                            fontSize: fontSize13,
-                            color: gBlackColor,
-                            fontFamily: fontMedium,
-                          ),
+                          style: AllListText().headingText(),
                         ),
                         SizedBox(width: 0.5.w),
                         if (data.isJain == "1")
@@ -345,16 +310,21 @@ class _PackedListsState extends State<PackedLists> {
                             child: Icon(Icons.check_circle,
                                 color: gPrimaryColor, size: 2.5.h),
                           ),
-                        if (data.isRepeat == "1")
+                        if (data.isRepeat == "1") ...[
+                          SizedBox(width: 0.3.w),
                           const CustomerTagIcon(
                             icon: Icons.repeat,
                             tooltip: "Repeat Customer",
                           ),
+                        ],
                       ],
                     ),
                     if (isSearch) buildInfoRow("", order?.courierName ?? ''),
                     buildInfoRow("", order?.status ?? ''),
-                    AwbCopyRow(awb: order?.awbCode),
+                    if (order?.awbCode != null &&
+                        order?.awbCode != "null" &&
+                        order!.awbCode!.trim().isNotEmpty)
+                      AwbCopyRow(awb: order.awbCode),
                     SizedBox(height: 0.5.h),
                     OrderTimeline(
                       createdAt: "",
@@ -376,8 +346,7 @@ class _PackedListsState extends State<PackedLists> {
                         );
                       }
                     : null,
-                onAwb: (widget.userDetails?.email ==
-                        ShippingMemberStorage.adminEmail)
+                onAwb:  (ShippingMemberStorage.isAnitaUser)
                     ? widget.isReadyToDispatch
                         ? () {
                             showDialog(
@@ -387,7 +356,7 @@ class _PackedListsState extends State<PackedLists> {
                                 parentContext: context,
                                 id: data.id.toString(),
                                 name: data.patient?.user?.name ?? '',
-                                type: "order",
+                                type: "order",invalidUsers: true,
                               ),
                             );
                           }

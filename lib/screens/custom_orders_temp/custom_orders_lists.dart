@@ -14,8 +14,10 @@ import '../../utils/opacity_to_alpha.dart';
 import '../../widgets/customers_list_widgets.dart';
 import '../../widgets/widgets.dart';
 
-import 'widgets/packed_list_view.dart';
-import 'widgets/pending_list_view.dart';
+import 'list_tabs/order_search_tab.dart';
+import 'list_tabs/packed_list_view.dart';
+import 'list_tabs/partner_assigned_tab.dart';
+import 'list_tabs/pending_list_view.dart';
 
 class CustomOrdersLists extends StatefulWidget {
   final int tapIndex;
@@ -38,18 +40,18 @@ class _CustomOrdersListsState extends State<CustomOrdersLists>
   @override
   void initState() {
     super.initState();
+    print("INIT STATE CALLED");
 
     tabController = TabController(
-      length: 6,
+      length: 8,
       initialIndex: widget.tapIndex,
       vsync: this,
     );
 
     tabController.addListener(_onTabChange);
 
-    Future.microtask(() {
-      final provider = context.read<CustomOrderTempProviders>();
-      provider.fetchOrdersList();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<CustomOrderTempProviders>().fetchOrdersList();
     });
   }
 
@@ -86,6 +88,19 @@ class _CustomOrdersListsState extends State<CustomOrdersLists>
     super.dispose();
   }
 
+  int safeCount(List<CustomOrdersTempList> list) {
+    final seen = <String>{};
+
+    for (var item in list) {
+      final id = item.id?.toString() ?? "";
+      if (id.isNotEmpty) {
+        seen.add(id);
+      }
+    }
+
+    return seen.length;
+  }
+
   @override
   Widget build(BuildContext context) {
     return Consumer<CustomOrderTempProviders>(
@@ -94,30 +109,37 @@ class _CustomOrdersListsState extends State<CustomOrdersLists>
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             /// 🔹 TAB BAR
-            TabBar(
-              controller: tabController,
-              isScrollable: true,
-              tabAlignment: TabAlignment.start,
-              labelPadding: EdgeInsets.only(
-                left: 2.w,
-                right: 3.w,
-                top: 1.5.h,
-                bottom: 1.5.h,
+            Container(
+              color: gWhiteColor,
+              child: TabBar(
+                controller: tabController,
+                isScrollable: true,
+                tabAlignment: TabAlignment.start,
+                labelPadding: EdgeInsets.only(
+                  left: 2.w,
+                  right: 2.w,
+                  top: 1.5.h,
+                  bottom: 1.5.h,
+                ),
+                labelColor: tapSelectedColor,
+                unselectedLabelColor:
+                    gTextColor.withAlpha(AlphaHelper.fromOpacity(0.5)),
+                labelStyle: TabBarText().selectedText(),
+                unselectedLabelStyle: TabBarText().unSelectedText(),
+                indicatorColor: tapIndicatorColor,
+                tabs: [
+                  buildTapCount('Orders', safeCount(provider.pending)),
+                  buildTapCount('Partner Assigned', safeCount(provider.packed)),
+                  buildTapCount('Dispatched', safeCount(provider.dispatched)),
+                  buildTapCount('RTO', safeCount(provider.rto)),
+                  buildTapCount('Delivered', safeCount(provider.delivered)),
+                  buildTapCount('UnDelivered', safeCount(provider.unDelivered)),
+                  // buildTapCount('Canceled', safeCount(provider.canceled)),
+                  buildTapCount(
+                      'Incorrect users', safeCount(provider.incorrectUsers)),
+                  buildTapCount('Order Search', provider.customData.length),
+                ],
               ),
-              labelColor: tapSelectedColor,
-              unselectedLabelColor:
-                  gTextColor.withAlpha(AlphaHelper.fromOpacity(0.5)),
-              labelStyle: TabBarText().selectedText(),
-              unselectedLabelStyle: TabBarText().unSelectedText(),
-              indicatorColor: tapIndicatorColor,
-              tabs: [
-                buildTapCount('Orders', provider.pending.length),
-                buildTapCount('Partner Assigned', provider.packed.length),
-                buildTapCount('Dispatched', provider.dispatched.length),
-                buildTapCount('Delivered', provider.delivered.length),
-                buildTapCount('Canceled', provider.canceled.length),
-                buildTapCount('Incorrect users', provider.incorrectUsers.length),
-              ],
             ),
 
             /// 🔹 TAB CONTENT
@@ -126,18 +148,26 @@ class _CustomOrdersListsState extends State<CustomOrdersLists>
                   ? Center(child: buildCircularIndicator())
                   : Container(
                       color: gTapColor,
-                      child: TabBarView(
-                        controller: tabController,
-                        physics: const NeverScrollableScrollPhysics(),
-                        children: [
-                          _buildTabView(provider.pending, isPending: true),
-                          _buildTabView(provider.packed,
-                              isPartnerAssigned: true),
-                          _buildTabView(provider.dispatched),
-                          _buildTabView(provider.delivered),
-                          _buildTabView(provider.canceled),
-                          _buildTabView(provider.incorrectUsers, isPending: true,isIncorrectUsers: true),
-                        ],
+                      child: ChangeNotifierProvider(
+                        create: (_) =>
+                            SearchFilterProvider<CustomOrdersTempList>(),
+                        child: TabBarView(
+                          controller: tabController,
+                          physics: const NeverScrollableScrollPhysics(),
+                          children: [
+                            _buildTabView(provider.pending, isPending: true),
+                            _buildTabView(provider.packed,
+                                isPartnerAssigned: true),
+                            _buildTabView(provider.dispatched),
+                            _buildTabView(provider.rto),
+                            _buildTabView(provider.delivered),
+                            _buildTabView(provider.unDelivered),
+                            // _buildTabView(provider.canceled),
+                            _buildTabView(provider.incorrectUsers,
+                                isPending: true, isIncorrectUsers: true),
+                            OrderSearchTab(item: provider.customData),
+                          ],
+                        ),
                       ),
                     ),
             ),
@@ -152,22 +182,29 @@ class _CustomOrdersListsState extends State<CustomOrdersLists>
     List<CustomOrdersTempList> items, {
     bool isPending = false,
     bool isPartnerAssigned = false,
-        bool isIncorrectUsers = false,
+    bool isIncorrectUsers = false,
   }) {
-    return ChangeNotifierProvider<SearchFilterProvider<CustomOrdersTempList>>(
-      create: (_) => SearchFilterProvider<CustomOrdersTempList>(),
-      child: isPending
-          ? PendingListView(
-              item: items,
-              userDetails: widget.userDetails,
-        isIncorrectUsers: isIncorrectUsers,
-            )
-          : PackedListView(
-              item: items,
-              userDetails: widget.userDetails,
-              tapIndex: tabController.index.toString(),
-              isPartnerAssigned: isPartnerAssigned,
-            ),
-    );
+    return isPending
+        ? PendingListView(
+            item: items,
+            userDetails: widget.userDetails,
+            isIncorrectUsers: isIncorrectUsers,
+            tabIndex: widget.tapIndex.toString(),
+          )
+        : isPartnerAssigned
+            ? PartnerAssignedTab(
+                item: items,
+                userDetails: widget.userDetails,
+                tapIndex: tabController.index.toString(),
+                isPartnerAssigned: isPartnerAssigned,
+                tabIndex: widget.tapIndex.toString(),
+              )
+            : PackedListView(
+                item: items,
+                userDetails: widget.userDetails,
+                tapIndex: tabController.index.toString(),
+                isPartnerAssigned: isPartnerAssigned,
+                tabIndex: widget.tapIndex.toString(),
+              );
   }
 }

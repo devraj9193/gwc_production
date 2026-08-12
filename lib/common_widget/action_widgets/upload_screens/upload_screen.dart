@@ -8,7 +8,6 @@ import 'package:gwc_shipping_web/utils/app_config.dart';
 import 'package:gwc_shipping_web/utils/constants.dart';
 import 'package:gwc_shipping_web/utils/responsive_helper.dart';
 import 'package:gwc_shipping_web/widgets/loading_indicator.dart';
-import 'package:image_network/image_network.dart';
 import 'package:provider/provider.dart';
 
 import '../../../controller/model/upload_files_model/get_uploaded_files_model.dart';
@@ -17,7 +16,6 @@ import '../../../utils/common_screen_widget.dart';
 import '../../../utils/navigation_helper.dart';
 import '../../../widgets/iamge_picker_widget/thumbnail_view.dart';
 import '../../../widgets/widgets.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import 'widgets/selected_files_list.dart';
 
@@ -273,26 +271,11 @@ class _UploadScreenState extends State<UploadScreen> {
   }
 
   Widget buildImage(String img) {
-    return ImageNetwork(
-      image: img,
+    return  ThumbnailView(
+      context: context,
+      imageUrl: img,
       height: 25.h,
       width: 50.w,
-      duration: 1000,
-      curve: Curves.easeIn,
-      onPointer: true,
-      debugPrint: false,
-      fitAndroidIos: BoxFit.cover,
-      fitWeb: BoxFitWeb.cover,
-      borderRadius: BorderRadius.circular(10),
-      onLoading: const CircularProgressIndicator(color: Colors.indigoAccent),
-      onError: const Icon(Icons.error, color: Colors.red),
-      onTap: () async {
-        var path = img;
-        if (await launchUrl(Uri.parse(path))) {
-          throw Exception('Could not launch $path');
-        }
-        // showImage(img);
-      },
     );
   }
 
@@ -329,7 +312,7 @@ class _UploadScreenState extends State<UploadScreen> {
                   imageUrl: img,
                   width: double.infinity,
                   height: double.infinity,
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: 10,
                 );
               },
             );

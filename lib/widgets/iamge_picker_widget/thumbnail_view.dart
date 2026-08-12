@@ -14,7 +14,10 @@ class ThumbnailView extends StatelessWidget {
   final double? width;
   final double? height;
   final BoxFit fit;
-  final BorderRadius borderRadius;
+  final VoidCallback? onTap;
+  final double borderRadius;
+  final bool isHovered;
+  final bool enablePreview;
 
   const ThumbnailView({
     super.key,
@@ -24,62 +27,86 @@ class ThumbnailView extends StatelessWidget {
     this.file,
     this.width,
     this.height,
+    this.onTap,
+    this.enablePreview = true,
     this.fit = BoxFit.cover,
-    this.borderRadius = const BorderRadius.all(Radius.circular(6)),
+    this.borderRadius = 6,
+    this.isHovered = false,
   });
 
   @override
   Widget build(BuildContext context) {
     return ClipRRect(
-      borderRadius: borderRadius,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: _openPreview,
-        child: _buildImage(),
-      ),
+      borderRadius: BorderRadius.all(Radius.circular(borderRadius)),
+      child: _buildImage(),
     );
   }
 
   void _openPreview() {
-    showImagePreview(
-      context: context,
-      fileName: fileName,
-      imageUrl: imageUrl,
-      file: file,
-    );
+    debugPrint("ThumbnailView _openPreview");
+    showImagePreview(context: context, imageUrl: imageUrl);
   }
 
   Widget _buildImage() {
-    /// ✅ 1. FILE (picked image)
+    final VoidCallback? previewCallback =
+    enablePreview ? (onTap ?? _openPreview) : onTap;
+
+    /// FILE
     if (file != null) {
-      if (kIsWeb) {
-        return Image.network(
-          file!.path,
-          width: width,
-          height: height,
-          fit: fit,
-        );
-      }
-      return Image.file(
+      final image = kIsWeb
+          ? Image.network(
+        file!.path,
+        width: width,
+        height: height,
+        fit: fit,
+      )
+          : Image.file(
         File(file!.path),
         width: width,
         height: height,
         fit: fit,
       );
-    }
 
-    /// ✅ 2. NETWORK IMAGE (using webImage)
-    if (imageUrl != null && imageUrl!.isNotEmpty) {
-      return webImage(
-        imageUrl!,
-        width: width,
-        height: height,
-        fit: fit,
-        onTap: _openPreview,
+      if (previewCallback == null) return image;
+
+      return GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: previewCallback,
+        child: image,
       );
     }
 
-    /// ✅ 3. FALLBACK
+    /// NETWORK
+    if (imageUrl != null && imageUrl!.isNotEmpty) {
+      Widget image = Stack(
+        children: [
+          webImage(
+            imageUrl!,
+            width: width,
+            height: height,
+            fit: fit,
+            borderRadius: borderRadius,
+            isHovered: isHovered,
+          ),
+          Positioned.fill(
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                splashColor: Colors.transparent,
+                hoverColor: Colors.transparent,
+                highlightColor: Colors.transparent,
+                onTap: previewCallback,
+              ),
+            ),
+          ),
+        ],
+      );
+
+      if (previewCallback == null) return image;
+
+      return image;
+    }
+
     return _errorImage();
   }
 

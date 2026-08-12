@@ -60,10 +60,7 @@ class OrderListsProvider extends ChangeNotifier {
   // ==========================================================
   // 🔵 SELECTED ITEM
   // ==========================================================
-  void setSelectedItem({
-    required String id,
-    required String tabIndex,
-  }) {
+  void setSelectedItem({required String id, required String tabIndex}) {
     try {
       if (tabIndex == '5') {
         selectedItem = combinedDeliveredAndOrders.firstWhere(
@@ -86,15 +83,11 @@ class OrderListsProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  void restoreSelectedItem({
-    required String id,
-    required String tabIndex,
-  }) {
+  void restoreSelectedItem({required String id, required String tabIndex}) {
     try {
       if (tabIndex == '5') {
-        selectedItem = combinedDeliveredAndOrders.firstWhere(
-          (e) => e['patient']?.id?.toString() == id,
-        );
+        selectedItem = combinedDeliveredAndOrders
+            .firstWhere((e) => e['patient']?.id?.toString() == id);
       } else {
         selectedItem = pending
             .cast<dynamic>()
@@ -137,7 +130,7 @@ class OrderListsProvider extends ChangeNotifier {
             case 'OUT FOR PICKUP':
             case 'PICKUP EXCEPTION':
             case 'PICKUP SCHEDULED':
-            case '':
+            case 'PENDING':
               dispatch.add(user);
               break;
 
@@ -451,7 +444,7 @@ class OrderListsProvider extends ChangeNotifier {
 
     try {
       final data =
-      await NetworkService.get("${GwcApi.getUploadFilesApiUrl}/$userId");
+          await NetworkService.get("${GwcApi.getUploadFilesApiUrl}/$userId");
 
       final model = GetUploadedFilesModel.fromJson(data);
 

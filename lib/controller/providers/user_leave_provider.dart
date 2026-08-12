@@ -31,7 +31,11 @@ class UserLeaveProvider extends ChangeNotifier {
     try {
       final data = await NetworkService.get(GwcApi.getUserLeavesApiUrl);
       final model = GetUserLeaves.fromJson(data);
-      userLeaves = model.leaves ?? [];
+      userLeaves = [
+        ...(model.statusWise?.pending ?? []),
+        ...(model.statusWise?.approved ?? []),
+        ...(model.statusWise?.declined ?? []),
+      ];
     } catch (e) {
       debugPrint("Fetch Leave Error: $e");
     } finally {

@@ -17,14 +17,16 @@ class UpdatePinCodePopup extends StatefulWidget {
   final String note;
   final int tabIndex;
   final String from;
+  final bool invalidUsers;
   const UpdatePinCodePopup({
     super.key,
     required this.id,
     required this.name,
-    required this.pinCode,
+      required this.pinCode,
     required this.note,
     required this.tabIndex,
     required this.from,
+    this.invalidUsers = false,
   });
 
   @override
@@ -64,7 +66,7 @@ class _UpdatePinCodePopupState extends State<UpdatePinCodePopup> {
                       context: context,
                       details: details,
                       tabIndex: widget.tabIndex,
-                      from: widget.from,
+                      from: widget.from,invalidUsers: widget.invalidUsers,
                     );
                   },
             content: Form(

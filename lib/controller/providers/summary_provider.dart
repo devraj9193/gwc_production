@@ -30,10 +30,29 @@ class SummaryProvider extends ChangeNotifier {
   Future<void> getShipmentList(int page) async {
     _setLoading(true, LoadingType.orderList);
     try {
+
+      pending.clear();
+
       final json = await NetworkService.get("${GwcApi.ordersListApiUrl}$page");
       final model = OrdersListModel.fromJson(json);
 
       if (model.status == 200) {
+        // for (final user in model.data?.packed?.data ?? []) {
+        //   final status = user.orders?.isNotEmpty == true
+        //       ? user.orders!.first.status ?? ''
+        //       : '';
+        //
+        //   switch (status) {
+        //     case 'NEW':
+        //     case 'OUT FOR PICKUP':
+        //     case 'PICKUP EXCEPTION':
+        //     case 'PICKUP SCHEDULED':
+        //     case 'PENDING':
+        //       pending.add(user);
+        //       break;
+        //   }
+        // }
+
         pending = model.data?.pending?.data ?? [];
         notifyListeners();
       }
@@ -50,7 +69,6 @@ class SummaryProvider extends ChangeNotifier {
 
   // 🔥 New toggle with API + loading spinner
   Future<void> toggleSelectUser(int userId) async {
-
     // Start loading for this checkbox
     loadingUserIds.add(userId);
     notifyListeners();
@@ -112,14 +130,13 @@ class SummaryProvider extends ChangeNotifier {
     _setLoading(true, LoadingType.items);
 
     try {
-      final result = await NetworkService.get(
-          "${GwcApi.userOrderDetailsApiUrl}/$userId");
+      final result =
+          await NetworkService.get("${GwcApi.userOrderDetailsApiUrl}/$userId");
 
       if (result != null && result['status'] == 200) {
         final model = ShippingProductModel.fromJson(result);
 
-        userProducts[int.parse(userId)] =
-            model.data?.shippingProductList ?? [];
+        userProducts[int.parse(userId)] = model.data?.shippingProductList ?? [];
 
         _setLoading(false, LoadingType.items);
         return true; // success
@@ -137,6 +154,7 @@ class SummaryProvider extends ChangeNotifier {
   // ---------- COMBINE CATEGORY WISE ----------
   List<ShippingProductList> getCombinedCategoryWiseProducts() {
     Map<String, List<Item>> categoryMap = {};
+    Map<String, Map<int?, int>> itemCountMap = {};
 
     for (var userId in selectedUserIds) {
       final categories = userProducts[userId] ?? [];
@@ -144,37 +162,117 @@ class SummaryProvider extends ChangeNotifier {
       for (var cat in categories) {
         final catName = cat.category ?? "Others";
 
-        if (!categoryMap.containsKey(catName)) {
-          categoryMap[catName] = [];
-        }
+        categoryMap.putIfAbsent(catName, () => []);
+        itemCountMap.putIfAbsent(catName, () => {});
 
         for (var item in cat.items ?? []) {
-          final id = item.itemId;
-          double weight = double.tryParse(item.totalWeight ?? "0") ?? 0;
+          // SAME AS DETAILS SCREEN
+          if (item.flavours != null && item.flavours!.isNotEmpty) {
+            final Map<int?, Flavours> flavourMap = {};
 
-          final existing =
-          categoryMap[catName]!.where((e) => e.itemId == id).toList();
+            debugPrint(
+              "Item: ${item.name} | itemId: ${item.itemId} | weight: ${item.totalWeight}",
+            );
 
-          if (existing.isNotEmpty) {
-            final old = existing.first;
-            double oldWeight =
-                double.tryParse(old.totalWeight ?? "0") ?? 0;
-            old.totalWeight = (oldWeight + weight).toString();
+            for (final flavour in item.flavours!) {
+              final id = flavour.flavourId;
+              final weight = double.tryParse(flavour.weightAllDays ?? "0") ?? 0;
+
+              if (flavourMap.containsKey(id)) {
+                final old =
+                    double.tryParse(flavourMap[id]!.weightAllDays ?? "0") ?? 0;
+
+                flavourMap[id]!.weightAllDays = (old + weight).toString();
+              } else {
+                flavourMap[id] = Flavours(
+                  flavourId: flavour.flavourId,
+                  flavourName: flavour.flavourName,
+                  finalProductName: flavour.finalProductName,
+                  weightAllDays: flavour.weightAllDays,
+                  flavourDetails: flavour.flavourDetails,
+                );
+              }
+            }
+
+            for (final flavour in flavourMap.values) {
+              final displayName = flavour.flavourDetails?.finalProductName ??
+                  flavour.flavourName ??
+                  "";
+
+              final weight = double.tryParse(flavour.weightAllDays ?? "0") ?? 0;
+
+              final existing = categoryMap[catName]!.where((e) {
+                final name = e.name ?? "";
+
+                return name.trim().toLowerCase() ==
+                    displayName.trim().toLowerCase();
+              }).toList();
+
+              if (existing.isNotEmpty) {
+                final old = existing.first;
+
+                old.totalWeight =
+                    ((double.tryParse(old.totalWeight ?? "0") ?? 0) + weight)
+                        .toString();
+
+                old.count++;
+              } else {
+                categoryMap[catName]!.add(
+                  Item(
+                    itemId: flavour.flavourId,
+                    name: displayName,
+                    totalWeight: flavour.weightAllDays,
+                    unit: "g",
+                    count: 1,
+                  ),
+                );
+              }
+            }
           } else {
-            categoryMap[catName]!.add(Item(
-              itemId: item.itemId,
-              name: item.name,
-              totalWeight: item.totalWeight,
-              unit: item.unit,
-              flavours: item.flavours,
-            ));
+            // OLD LOGIC FOR NON-FLAVOUR ITEMS
+
+            final existing = categoryMap[catName]!
+                .where((e) => e.itemId == item.itemId)
+                .toList();
+
+            if (existing.isNotEmpty) {
+              final old = existing.first;
+
+              old.totalWeight =
+                  ((double.tryParse(old.totalWeight ?? "0") ?? 0) +
+                          (double.tryParse(item.totalWeight ?? "0") ?? 0))
+                      .toString();
+
+              old.count++;
+            } else {
+              categoryMap[catName]!.add(
+                Item(
+                  itemId: item.itemId,
+                  name: item.name,
+                  totalWeight: item.totalWeight,
+                  unit: item.unit,
+                  count: 1,
+                ),
+              );
+            }
           }
         }
       }
     }
 
+    // Debug print count
+    itemCountMap.forEach((cat, counts) {
+      print("Category : $cat");
+      counts.forEach((id, count) {
+        print("ItemId : $id Count : $count");
+      });
+    });
+
     return categoryMap.entries
-        .map((e) => ShippingProductList(category: e.key, items: e.value))
+        .map((e) => ShippingProductList(
+              category: e.key,
+              items: e.value,
+            ))
         .toList();
   }
 }

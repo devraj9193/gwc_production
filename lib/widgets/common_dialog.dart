@@ -16,6 +16,9 @@ class CommonDialog extends StatelessWidget {
   final bool isLoading;
   final Alignment alignment;
   final bool isLabel;
+  final double radius;
+  final bool centerTitle;
+
   const CommonDialog({
     super.key,
     required this.title,
@@ -29,16 +32,18 @@ class CommonDialog extends StatelessWidget {
     this.isLoading = false,
     this.alignment = Alignment.bottomRight,
     this.isLabel= false,
+    this.radius = 8,
+    this.centerTitle = false,
   });
 
   @override
   Widget build(BuildContext context) {
     return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius)),
       child: Container(
         width: width.w,
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(radius),
           color: Colors.white,
         ),
         child: Column(
@@ -48,7 +53,34 @@ class CommonDialog extends StatelessWidget {
             // ---------- TITLE ----------
             Padding(
               padding: EdgeInsets.only(top: 1.5.h, left: 2.w, right: 1.w),
-              child: Row(
+              child: centerTitle
+                  ? Stack(
+                alignment: Alignment.center,
+                children: [
+                  Center(
+                    child: Text(
+                      title,
+                      style: TextStyle(
+                        fontFamily: fontMedium,
+                        fontSize: fontSize14,
+                        color: gBlackColor,
+                      ),
+                    ),
+                  ),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: IconButton(
+                      onPressed: () => Navigator.pop(context),
+                      icon: Icon(
+                        Icons.close,
+                        color: gBlackColor,
+                        size: 3.h,
+                      ),
+                    ),
+                  ),
+                ],
+              )
+                  : Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
@@ -61,7 +93,11 @@ class CommonDialog extends StatelessWidget {
                   ),
                   IconButton(
                     onPressed: () => Navigator.pop(context),
-                    icon: Icon(Icons.close, color: gBlackColor, size: 3.h),
+                    icon: Icon(
+                      Icons.close,
+                      color: gBlackColor,
+                      size: 3.h,
+                    ),
                   ),
                 ],
               ),

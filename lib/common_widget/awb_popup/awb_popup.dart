@@ -10,11 +10,20 @@ import '../../widgets/text_field_widgets/text_field_title.dart';
 
 class AwbPopup extends StatefulWidget {
   final String? id;
+  final int? additionalId;
   final String? type;
   final String? name;
   final BuildContext parentContext;
+  final bool invalidUsers;
 
-  const AwbPopup({super.key, this.name, this.id, this.type, required this.parentContext});
+  const AwbPopup({
+    super.key,
+    this.name,
+    this.id,
+    this.type,
+    required this.parentContext,
+    this.invalidUsers = false, this.additionalId,
+  });
 
   @override
   State<AwbPopup> createState() => _AwbPopupState();
@@ -30,7 +39,8 @@ class _AwbPopupState extends State<AwbPopup> {
     "Blue Dart",
     "Delhivery",
     "Ecom Express",
-    "Amazon Shipping"
+    "Amazon Shipping",
+    "Xpresbees"
   ];
 
   @override
@@ -60,9 +70,11 @@ class _AwbPopupState extends State<AwbPopup> {
                     };
 
                     await provider.updateAwb(
-                        context: widget.parentContext,
-                        details: details,
-                        source: widget.type ?? '');
+                      context: widget.parentContext,
+                      details: details,additionalId: widget.additionalId,
+                      source: widget.type ?? '',
+                      invalidUsers: widget.invalidUsers,
+                    );
                   },
             content: Form(
               key: formKey,

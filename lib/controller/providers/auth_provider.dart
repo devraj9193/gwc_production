@@ -22,7 +22,10 @@ class AuthProvider extends ChangeNotifier {
   final passwordController = TextEditingController();
   GetUserModel? getUserModel;
 
-  bool get isRestricted => userEmail?.toLowerCase() == "hanita@gmail.com";
+  bool get isRestricted =>
+      _prefs?.getString(ShippingMemberStorage.shippingIsAdmin) == '4';
+
+  // bool get isRestricted => userEmail?.toLowerCase() == "hanita@gmail.com";
 
   AuthProvider() {
     userEmail = _prefs?.getString(ShippingMemberStorage.shippingMemberEmail);
@@ -52,8 +55,8 @@ class AuthProvider extends ChangeNotifier {
         await _handleLoginSuccess(loginModel);
 
         if (loginModel.user != null) {
-          await _prefs?.setString(
-              ShippingMemberStorage.userDetails, jsonEncode(loginModel.user?.toJson()));
+          await _prefs?.setString(ShippingMemberStorage.userDetails,
+              jsonEncode(loginModel.user?.toJson()));
         }
 
         emailController.clear();
@@ -74,9 +77,11 @@ class AuthProvider extends ChangeNotifier {
     } catch (e) {
       debugPrint("Login error: $e");
       if (e is ErrorModel && context.mounted) {
-        GwcApi().showSnackBar(context, e.message ?? "Login failed", isError: true);
+        GwcApi()
+            .showSnackBar(context, e.message ?? "Login failed", isError: true);
       } else if (context.mounted) {
-        GwcApi().showSnackBar(context, "Login failed. Please try again.", isError: true);
+        GwcApi().showSnackBar(context, "Login failed. Please try again.",
+            isError: true);
       }
     } finally {
       _setLoading(false, LoadingType.login);
@@ -100,11 +105,16 @@ class AuthProvider extends ChangeNotifier {
     final user = model.user;
     userEmail = user?.email ?? '';
 
-    _prefs?.setString(ShippingMemberStorage.shippingMemberId, user?.id?.toString() ?? '');
-    _prefs?.setString(ShippingMemberStorage.shippingMemberName, user?.name ?? '');
-    _prefs?.setString(ShippingMemberStorage.shippingMemberEmail, userEmail ?? '');
-    _prefs?.setString(ShippingMemberStorage.shippingMemberAddress, user?.uvUserId ?? '');
-    _prefs?.setString(ShippingMemberStorage.shippingIsAdmin, user?.isDoctorAdmin ?? '');
+    _prefs?.setString(
+        ShippingMemberStorage.shippingMemberId, user?.id?.toString() ?? '');
+    _prefs?.setString(
+        ShippingMemberStorage.shippingMemberName, user?.name ?? '');
+    _prefs?.setString(
+        ShippingMemberStorage.shippingMemberEmail, userEmail ?? '');
+    _prefs?.setString(
+        ShippingMemberStorage.shippingMemberAddress, user?.uvUserId ?? '');
+    _prefs?.setString(
+        ShippingMemberStorage.shippingIsAdmin, user?.isDoctorAdmin ?? '');
     _prefs?.setString('token', model.accessToken ?? '');
     _prefs?.setBool(GwcApi.isLogin, true);
 
@@ -117,9 +127,12 @@ class AuthProvider extends ChangeNotifier {
       final json = await NetworkService.get(GwcApi.getUserProfileApiUrl);
       getUserModel = GetUserModel.fromJson(json);
 
-      _prefs?.setString(ShippingMemberStorage.shippingMemberName, getUserModel?.data?.name ?? '');
-      _prefs?.setString(ShippingMemberStorage.shippingMemberProfile, getUserModel?.data?.profile ?? '');
-      _prefs?.setString(ShippingMemberStorage.shippingMemberPhone, getUserModel?.data?.phone ?? '');
+      _prefs?.setString(ShippingMemberStorage.shippingMemberName,
+          getUserModel?.data?.name ?? '');
+      _prefs?.setString(ShippingMemberStorage.shippingMemberProfile,
+          getUserModel?.data?.profile ?? '');
+      _prefs?.setString(ShippingMemberStorage.shippingMemberPhone,
+          getUserModel?.data?.phone ?? '');
     } catch (e) {
       debugPrint("Profile fetch error: $e");
     } finally {

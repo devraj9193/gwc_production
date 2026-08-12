@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../screens/profile_screens/pre_processing_screens/widgets/common_dialog.dart';
+import '../widgets/common_dialog.dart';
 
 class DialogHelper {
   static Future<void> showCommonDialog({
@@ -12,10 +12,7 @@ class DialogHelper {
     return showDialog(
       context: context,
       barrierDismissible: barrierDismissible,
-      builder: (_) => CommonDialog(
-        title: title,
-        content: content,
-      ),
+      builder: (_) => CommonDialog(title: title, content: content),
     );
   }
 }

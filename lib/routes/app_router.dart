@@ -13,6 +13,11 @@ import '../controller/providers/order_lists_provider.dart';
 import '../screens/additional_order_screens/order_detils_screen.dart';
 import '../screens/orders_screens/shipping_details_screen.dart';
 import '../screens/orders_screens/shipping_product_screen/old_shipping_product_screen.dart';
+import '../screens/profile_screens/available_couriers/available_couriers.dart';
+import '../screens/profile_screens/check_order_status_screens/order_status.dart';
+import '../screens/profile_screens/check_pincode_screens/check_pincode_screen.dart';
+import '../screens/profile_screens/leave_screen/leave_screen.dart';
+import '../screens/profile_screens/my_profile_details.dart';
 import '../screens/ship_rocket_order_list_screens/widget/all_label_view_screen.dart';
 import '../splash_screen.dart';
 import '../dashboard_screen.dart';
@@ -20,6 +25,7 @@ import '../screens/login_screens/shipping_login.dart';
 import '../common_widget/tracking/labels_screen.dart';
 import '../common_widget/tracking/welcome_letter.dart';
 import '../utils/gwc_apis.dart';
+import '../utils/shipping_member_storage.dart';
 
 const shippingTabs = {
   'approved': 0,
@@ -34,18 +40,43 @@ const additionalTabs = {
   'pending': 0,
   'packed': 1,
   'dispatched': 2,
-  'delivered': 3,
-  'canceled': 4,
+  'RTO': 3,
+  'delivered': 4,
+  'canceled': 5,
+  'Incorrect users': 6,
+  "Order Search": 7,
 };
 
 const customTabs = {
   'orders': 0,
   'partner_assigned': 1,
   'dispatched': 2,
-  'delivered': 3,
-  'canceled': 4,
-  'Incorrect users': 5,
+  'RTO': 3,
+  'delivered': 4,
+  'UnDelivered': 5,
+  // 'canceled': 6,
+  'Incorrect users': 6,
+  "Order Search": 7,
 };
+
+const productionDayTabs = {
+  'low_Stock': 0,
+  'low_stock_raw_materials': 1,
+  'production_requirements': 2,
+  'stock_approval': 3,
+};
+
+const orderSearchTabs = {
+  'Incorrect users': 0,
+  'Order Search': 1,
+};
+
+const procurementTabs = {
+  'dispatch_and_logistics': 0,
+  'grn': 1,
+};
+
+const supplyChainTabs = {'raw_materials': 0};
 
 final GoRouter appRouter = GoRouter(
   initialLocation: '/',
@@ -81,17 +112,13 @@ final GoRouter appRouter = GoRouter(
       builder: (context, state) => const ShippingLogin(),
     ),
 
-    /// Dashboard (tab + index safe on refresh)
     GoRoute(
       path: '/shipping/:tab',
       builder: (context, state) {
         final tabName = state.pathParameters['tab'] ?? 'approved';
         final tabIndex = shippingTabs[tabName] ?? 0;
 
-        return DashboardScreen(
-          index: 0, // ✅ Shipping
-          tapIndex: tabIndex,
-        );
+        return DashboardScreen(index: 0, tapIndex: tabIndex);
       },
     ),
 
@@ -101,10 +128,7 @@ final GoRouter appRouter = GoRouter(
         final tabName = state.pathParameters['tab'] ?? 'pending';
         final tabIndex = additionalTabs[tabName] ?? 0;
 
-        return DashboardScreen(
-          index: 1, // ✅ Additional
-          tapIndex: tabIndex,
-        );
+        return DashboardScreen(index: 1, tapIndex: tabIndex);
       },
     ),
 
@@ -114,40 +138,199 @@ final GoRouter appRouter = GoRouter(
         final tabName = state.pathParameters['tab'] ?? 'orders';
         final tabIndex = customTabs[tabName] ?? 0;
 
-        return DashboardScreen(
-          index: 2, // ✅ Custom
-          tapIndex: tabIndex,
-        );
+        return DashboardScreen(index: 2, tapIndex: tabIndex);
+      },
+    ),
+
+// Add this route for Order Search
+    GoRoute(
+      path: '/order-search/:tab',
+      redirect: (context, state) {
+        final userString =
+            GwcApi.preferences?.getString(ShippingMemberStorage.userDetails);
+
+        if (userString == null) return '/login';
+
+        // ✅ Only Divya user can access Order Search
+        if (ShippingMemberStorage.isDivyaUser) {
+          return null;
+        }
+
+        // ✅ For other users, redirect to default
+        return '/shipping/approved';
+      },
+      builder: (context, state) {
+        final tabName = state.pathParameters['tab'] ?? 'Incorrect users';
+
+        final tabIndex = orderSearchTabs[tabName] ?? 0;
+
+        return DashboardScreen(index: 0, tapIndex: tabIndex);
       },
     ),
 
     GoRoute(
-      path: '/repeat',
+      path: '/daily-checks',
+      redirect: (context, state) {
+        final userString =
+            GwcApi.preferences?.getString(ShippingMemberStorage.userDetails);
+
+        if (userString == null) return '/login';
+
+        if (ShippingMemberStorage.isAjayUser) {
+          return null;
+        }
+
+        return '/shipping/approved';
+      },
+      builder: (context, state) => const DashboardScreen(index: 3, tapIndex: 0),
+    ),
+
+    GoRoute(
+      path: '/products',
+      redirect: (context, state) {
+        final userString =
+            GwcApi.preferences?.getString(ShippingMemberStorage.userDetails);
+
+        if (userString == null) return '/login';
+
+        if (ShippingMemberStorage.isAjayUser) {
+          return null;
+        }
+
+        return '/shipping/approved';
+      },
+      builder: (context, state) => const DashboardScreen(index: 4, tapIndex: 0),
+    ),
+
+    GoRoute(
+      path: '/production-day/:tab',
+      redirect: (context, state) {
+        final userString =
+            GwcApi.preferences?.getString(ShippingMemberStorage.userDetails);
+
+        if (userString == null) return '/login';
+
+        if (ShippingMemberStorage.isAjayUser) {
+          return null;
+        }
+
+        return '/shipping/approved';
+      },
       builder: (context, state) {
-        return const DashboardScreen(
-          index: 3,
-          tapIndex: 0,
-        );
+        final tabName = state.pathParameters['tab'] ?? 'low_Stock';
+        final tabIndex = productionDayTabs[tabName] ?? 0;
+        return DashboardScreen(index: 5, tapIndex: tabIndex);
       },
     ),
 
     GoRoute(
-      path: '/repeat/:product',
-      builder: (context, state) {
-        final product = state.pathParameters['product'];
+      path: '/po-item-tracking',
+      redirect: (context, state) {
+        final userString =
+            GwcApi.preferences?.getString(ShippingMemberStorage.userDetails);
 
-        return DashboardScreen(
-          index: 3,
-          tapIndex: 0,
-          repeatProduct: product, // ✅ PASS DOWN
-        );
+        if (userString == null) return '/login';
+
+        if (ShippingMemberStorage.isAjayUser) {
+          return null;
+        }
+
+        return '/shipping/approved';
       },
+      builder: (context, state) => const DashboardScreen(index: 6, tapIndex: 0),
+    ),
+
+    GoRoute(
+      path: '/procurement/:tab',
+      redirect: (context, state) {
+        final userString =
+            GwcApi.preferences?.getString(ShippingMemberStorage.userDetails);
+
+        if (userString == null) return '/login';
+
+        if (ShippingMemberStorage.isAjayUser) {
+          return null;
+        }
+
+        return '/shipping/approved';
+      },
+      builder: (context, state) {
+        final tabName = state.pathParameters['tab'] ?? 'dispatch_and_logistics';
+        final tabIndex = procurementTabs[tabName] ?? 0;
+        return DashboardScreen(index: 7, tapIndex: tabIndex);
+      },
+    ),
+
+    GoRoute(
+      path: '/supply-chain/:tab',
+      redirect: (context, state) {
+        final userString =
+            GwcApi.preferences?.getString(ShippingMemberStorage.userDetails);
+
+        if (userString == null) return '/login';
+
+        if (ShippingMemberStorage.isAjayUser) {
+          return null;
+        }
+
+        return '/shipping/approved';
+      },
+      builder: (context, state) {
+        final tabName = state.pathParameters['tab'] ?? 'raw_materials';
+        final tabIndex = supplyChainTabs[tabName] ?? 0;
+        return DashboardScreen(index: 8, tapIndex: tabIndex);
+      },
+    ),
+
+    GoRoute(
+      path: '/petty-cash',
+      redirect: (context, state) {
+        final userString =
+            GwcApi.preferences?.getString(ShippingMemberStorage.userDetails);
+
+        if (userString == null) return '/login';
+
+        if (ShippingMemberStorage.isAjayUser) {
+          return null;
+        }
+
+        return '/shipping/approved';
+      },
+      builder: (context, state) => const DashboardScreen(index: 9, tapIndex: 0),
     ),
 
     GoRoute(
       path: '/profile',
+      redirect: (context, state) {
+        final userString =
+        GwcApi.preferences?.getString(ShippingMemberStorage.userDetails);
+
+        if (userString == null) return '/login';
+
+        // ✅ Divya user can access profile
+        if (ShippingMemberStorage.isDivyaUser) {
+          return null;
+        }
+
+        return null; // everyone can access profile
+      },
       builder: (context, state) {
-        return const DashboardScreen(index: 4, tapIndex: 0);
+        final userString =
+        GwcApi.preferences?.getString(ShippingMemberStorage.userDetails);
+
+        int profileIndex = 10; // default for admin/ajay
+
+        if (userString != null) {
+          if (ShippingMemberStorage.isAjayUser) {
+            profileIndex = 10;
+          } else if (ShippingMemberStorage.isDivyaUser) {
+            profileIndex = 1; // Profile is index 1 for Divya
+          } else {
+            profileIndex = 3; // Profile is index 4 for others
+          }
+        }
+
+        return DashboardScreen(index: profileIndex, tapIndex: 0);
       },
     ),
 
@@ -168,17 +351,11 @@ final GoRouter appRouter = GoRouter(
               await provider.getShipmentList(1);
             }
 
-            provider.restoreSelectedItem(
-              id: id ?? '',
-              tabIndex: tab ?? '',
-            );
+            provider.restoreSelectedItem(id: id ?? '', tabIndex: tab ?? '');
           }
         });
 
-        return ShippingDetailsScreen(
-          id: id ?? '',
-          tapIndex: tab ?? '',
-        );
+        return ShippingDetailsScreen(id: id ?? '', tapIndex: tab ?? '');
       },
     ),
 
@@ -208,6 +385,7 @@ final GoRouter appRouter = GoRouter(
           pdfUrl: qp['pdfUrl'] ?? '',
           title: qp['title'] ?? '',
           courierName: qp['courierName'] ?? '',
+          from: qp['from'] ?? '',
           tabIndex: qp['tabIndex'] ?? '',
         );
       },
@@ -323,6 +501,44 @@ final GoRouter appRouter = GoRouter(
           isNotPending: order.additionalOrderDetails != null,
         );
       },
+    ),
+
+    // ///Custom details
+    // GoRoute(
+    //   path: '/custom_details',
+    //   builder: (context, state) {
+    //     final qp = state.uri.queryParameters;
+    //     final orderId = qp['orderId'] ?? '';
+    //     final tapIndex = qp['tapIndex'];
+    //
+    //     return UploadPackagePhoto(orderId: orderId, tapIndex: tapIndex);
+    //   },
+    // ),
+
+    GoRoute(
+      path: '/my-profile',
+      builder: (context, state) => const MyProfileDetails(),
+    ),
+
+    GoRoute(
+      path: '/check-pincode',
+      builder: (context, state) => const CheckPinCodeScreen(),
+    ),
+
+    GoRoute(
+      path: '/order-status',
+      builder: (context, state) => const OrderStatusScreen(),
+    ),
+
+    GoRoute(
+      path: '/available-couriers',
+      builder: (context, state) => const AvailableCouriers(),
+    ),
+
+    GoRoute(
+      path: '/user-leaves',
+      builder: (context, state) => const LeaveScreen(),
+      // const Leaves(),
     ),
   ],
 );

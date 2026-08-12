@@ -35,7 +35,7 @@ class CourierButton extends StatelessWidget {
     debugPrint("Total Pin Code : $pinCode");
     showDialog(
       context: context,
-      barrierDismissible: false,
+      barrierDismissible: true,
       builder: (context) {
         return FutureBuilder(
           future: Provider.of<ShipRocketOrdersProvider>(context, listen: false)

@@ -36,6 +36,8 @@ class _NotesPopupState extends State<NotesPopup> {
     "Invalid Mobile Number",
     "Invalid Pincode",
     "Amount Refunded",
+    'Dispatched',
+    'Unassigned',
     "Others",
   ];
 

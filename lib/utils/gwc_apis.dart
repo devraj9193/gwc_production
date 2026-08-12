@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:gwc_shipping_web/utils/opacity_to_alpha.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'constants.dart';
@@ -104,7 +103,6 @@ class GwcApi {
   static String submitAdditionalOrdersNotesApiUrl =
       "$baseUrl/api/shippingUpdateData/saveRazorpayAdditionalOrdersNotes";
 
-
   static String packedStatusApiUrl =
       "$baseUrl/api/shippingUpdateData/postAdditionalOrders";
 
@@ -138,6 +136,12 @@ class GwcApi {
   static String updateCustomOrdersTemp =
       "$baseUrl/api/shippingUpdateData/updateCustomOrderTemp";
 
+  static String getUploadedPhotosApiUrl(String id) =>
+      "$baseUrl/api/getshippingData/getCustomOrderPackageImages";
+
+  static String submitUploadPhotosApiUrl =
+      "$baseUrl/api/shippingUpdateData/uploadCustomOrderPackageImages";
+
   static String getRepeatAnalysisProductsApiUrl =
       "$baseUrl/api/getshippingData/getCustomSpecificProductsRepeatData";
 
@@ -160,6 +164,9 @@ class GwcApi {
   static String getUserLeavesApiUrl =
       "$baseUrl/api/getshippingData/getApprovedLeaves/";
 
+  static String getUserListsApiUrl =
+      "$baseUrl/api/getshippingData/getShippingUsers";
+
   static String submitLeaveRequestApiUrl =
       "$baseUrl/api/shippingUpdateData/postLeaveRequest";
 
@@ -170,6 +177,109 @@ class GwcApi {
 
   static String awbDetailsApiUrl =
       "$baseUrl/api/shippingUpdateData/updateAwbDetails";
+
+  ///Daily check Api's
+  static String getDailyChecksApiUrl() =>
+      "$baseUrl/api/getshippingData/getProdDailyChecks";
+
+  static String addDailyChecksApiUrl() =>
+      "$baseUrl/api/shippingUpdateData/addProdDailyCheck";
+
+  /// Products Api's
+  static String getProductsApiUrl() =>
+      "$baseUrl/api/getshippingData/getMealProducts";
+
+  static String getProductsRawLinkApiUrl(String itemId) =>
+      "$baseUrl/api/shippingUpdateData/getItemRawLinkage?meal_item_id=$itemId";
+
+  /// PO Item Tracking Api's
+  static String getPurchaseOrderApiUrl() =>
+      "$baseUrl/api/shippingUpdateData/getPOByStatus";
+
+  static String poItemTrackingApiUrl() =>
+      "$baseUrl/api/shippingUpdateData/getPOQuantitySummary";
+
+  /// Procurement Api's
+  static String getPOListsApiUrl(String fromDate, String toDate) =>
+      "$baseUrl/api/shippingUpdateData/getPOList?from_date=$fromDate&to_date=$toDate";
+
+  static String getDLListApiUrl(String fromDate, String toDate) =>
+      "$baseUrl/api/getshippingData/getDispatchLogistics?from_date=$fromDate&to_date=$toDate";
+
+  static String getGRNListApiUrl(String fromDate, String toDate) =>
+      "$baseUrl/api/getshippingData/getGRN?from_date=$fromDate&to_date=$toDate";
+
+  static String createDispatchApiUrl() =>
+      "$baseUrl/api/shippingUpdateData/submitDispatchLogistics";
+
+  static String getVendorsApiUrl() =>
+      "$baseUrl/api/getshippingData/getVendorsAndLogicticList";
+
+  static String changeLogisticsStatusApiUrl() =>
+      "$baseUrl/api/shippingUpdateData/updateDispatchLogisticsStatus";
+
+  static String callVendorApiUrl() =>
+      "$baseUrl/api/shippingUpdateData/initiateProductionCall";
+
+  static String addNotesApiUrl() =>
+      "$baseUrl/api/shippingUpdateData/addDispatchNote";
+
+  static String createGrnApiUrl() =>
+      "$baseUrl/api/shippingUpdateData/submitGRN";
+
+  static String changeGrnStatusApiUrl() =>
+      "$baseUrl/api/shippingUpdateData/updateGRNStatus";
+
+  /// Supply Chain Api's
+  static String getRawMaterialsApiUrl() =>
+      "$baseUrl/api/getshippingData/getRawMaterial";
+
+  static String getRawMaterialVendorsApiUrl(String rawMaterialId) =>
+      "$baseUrl/api/getshippingData/getVendorsByRawMaterial/$rawMaterialId";
+
+  static String updateRawMaterialVendorPrimaryApiUrl() =>
+      "$baseUrl/api/shippingUpdateData/updateVendorMaterialPrimary";
+
+  /// Petty Cash Api's
+  static String getPettyCashApiUrl(String fromDate, String toDate) =>
+      "$baseUrl/api/getshippingData/getProdPettyCash?date_from=$fromDate&date_to=$toDate";
+
+  static String getPettyCashWalletBalanceApiUrl() =>
+      "$baseUrl/api/getshippingData/getWalletBalance";
+
+  static String submitPettyCashApiUrl() =>
+      "$baseUrl/api/shippingUpdateData/addProdPettyCash";
+
+  /// Production Day Api's
+  static String getLowStockApiUrl =
+      "$baseUrl/api/getshippingData/getLowStockItems";
+
+  static String getRawMaterialLowStockApiUrl =
+      "$baseUrl/api/getshippingData/getLowRawMaterialStockItems";
+
+  static String deductRawMaterialStockApiUrl =
+      "$baseUrl/api/shippingUpdateData/deductRawMaterialStock";
+
+  static String getRawMaterialStockApiUrl =
+      "$baseUrl/api/getshippingData/getRawMaterialStockLogs";
+
+  static String submitProdApiUrl =
+      "$baseUrl/api/shippingUpdateData/submitProdRequirements";
+
+  static String getProdApiUrl =
+      "$baseUrl/api/getshippingData/getProdRequirements";
+
+  static String submitMarkUsCompletedApiUrl =
+      "$baseUrl/api/shippingUpdateData/updateRequirementItemOutput";
+
+  static String submitLowRawMaterialApiUrl =
+      "$baseUrl/api/shippingUpdateData/postVendorRawPO";
+
+  static String reqItemsByStatusApiUrl =
+      "$baseUrl/api/shippingUpdateData/getRequirementItemsByStatus";
+
+  static String submitRejectApproveApiUrl =
+      "$baseUrl/api/shippingUpdateData/approveRejectRequirementItem";
 
   static String oopsMessage = "OOps ! Something went wrong.";
   static const String isLogin = "login";
@@ -191,11 +301,11 @@ class GwcApi {
   OverlayEntry? _overlayEntry;
 
   void showSnackBar(
-      BuildContext context,
-      String message, {
-        bool isError = false,
-        bool isTopRight = false,
-      }) {
+    BuildContext context,
+    String message, {
+    bool isError = false,
+    bool isTopRight = false,
+  }) {
     _overlayEntry?.remove();
     _overlayEntry = null;
 

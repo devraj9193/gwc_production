@@ -164,50 +164,48 @@ class _AdditionalSummaryState extends State<AdditionalSummary> {
             )
           ],
         ),
-        Expanded(
-          child: provider.isLoading
-              ? Center(child: buildCircularIndicator())
+        provider.isLoading
+            ? Center(child: buildCircularIndicator())
 
-              /// No date selected
-              : (fromDate == null || toDate == null)
-                  ? Center(
-                      child: SelectableText(
-                        "Please select a date range",
-                        style: TextStyle(
-                          color: gHintTextColor,
-                          fontSize: fontSize16,
-                          fontFamily: fontMedium,
-                        ),
+            /// No date selected
+            : (fromDate == null || toDate == null)
+                ? Center(
+                    child: SelectableText(
+                      "Please select a date range",
+                      style: TextStyle(
+                        color: gHintTextColor,
+                        fontSize: fontSize16,
+                        fontFamily: fontMedium,
                       ),
-                    )
+                    ),
+                  )
 
-                  /// No data found
-                  : summary.isEmpty
-                      ? Center(
-                          child: SelectableText(
-                            "No Orders found in selected date range",
-                            style: TextStyle(
-                              color: gHintTextColor,
-                              fontSize: fontSize16,
-                              fontFamily: fontMedium,
-                            ),
+                /// No data found
+                : summary.isEmpty
+                    ? Center(
+                        child: SelectableText(
+                          "No Orders found in selected date range",
+                          style: TextStyle(
+                            color: gHintTextColor,
+                            fontSize: fontSize16,
+                            fontFamily: fontMedium,
                           ),
-                        )
-
-                      /// Show filtered data
-                      : Builder(
-                          builder: (_) {
-                            return SingleChildScrollView(
-                              child: Column(
-                                children: [
-                                  SizedBox(height: 2.h),
-                                  buildItemTable(summary),
-                                ],
-                              ),
-                            );
-                          },
                         ),
-        ),
+                      )
+
+                    /// Show filtered data
+                    : Builder(
+                        builder: (_) {
+                          return SingleChildScrollView(
+                            child: Column(
+                              children: [
+                                SizedBox(height: 2.h),
+                                buildItemTable(summary),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
       ],
     );
   }

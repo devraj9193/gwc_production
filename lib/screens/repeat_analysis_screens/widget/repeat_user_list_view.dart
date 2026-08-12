@@ -59,8 +59,7 @@ class _RepeatUserListViewState extends State<RepeatUserListView> {
     final searchProvider =
         Provider.of<SearchFilterProvider<RepeatUser>>(context);
 
-    final isAdmin =
-        widget.userDetails?.email == ShippingMemberStorage.adminEmail;
+    final isAdmin = (ShippingMemberStorage.isAnitaUser);
 
     List<RepeatUser> filteredList = widget.item.where((item) {
       final searchText = searchProvider.searchText.toLowerCase();
