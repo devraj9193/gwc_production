@@ -81,8 +81,12 @@ class Items {
   String? mealItemPhoto;
   String? quantity;
   String? outputQty;
+  String? receiverOutputQty;
+  String? stockAtRequirement;
   String? wastage;
   String? unit;
+  String? receiverImage;
+  String? managerImage;
   List<String>? itemImages;
   String? approvalStatus;
   String? updatedAt;
@@ -94,8 +98,9 @@ class Items {
         this.mealItemPhoto,
         this.quantity,
         this.outputQty,
+        this.receiverOutputQty,this.stockAtRequirement,
         this.wastage,
-        this.unit,
+        this.unit,this.receiverImage,this.managerImage,
         this.itemImages,
         this.approvalStatus,
         this.updatedAt});
@@ -107,9 +112,13 @@ class Items {
     mealItemPhoto = json['meal_item_photo'].toString();
     quantity = json['quantity'].toString();
     outputQty = json['output_qty'].toString();
+    receiverOutputQty = json['reciever_output_qty'].toString();
+    stockAtRequirement = json['stock_at_requirement'].toString();
     wastage = json['wastage'].toString();
     unit = json['unit'].toString();
+    receiverImage = json['reciever_image'].toString();
     itemImages = json['item_images'].cast<String>();
+    managerImage = json['manager_image'].toString();
     approvalStatus = json['approval_status'].toString();
     updatedAt = json['updated_at'].toString();
   }
@@ -122,9 +131,13 @@ class Items {
     data['meal_item_photo'] = mealItemPhoto;
     data['quantity'] = quantity;
     data['output_qty'] = outputQty;
+    data['reciever_output_qty'] = receiverOutputQty;
+    data['stock_at_requirement'] = stockAtRequirement;
     data['wastage'] = wastage;
     data['unit'] = unit;
     data['item_images'] = itemImages;
+    data['reciever_image'] = receiverImage;
+    data['manager_image'] = managerImage;
     data['approval_status'] = approvalStatus;
     data['updated_at'] = updatedAt;
     return data;

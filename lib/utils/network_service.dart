@@ -14,11 +14,12 @@ class NetworkService {
         return "Bearer $token";
       }
     }
-    return null;  // No token available
+    return null; // No token available
   }
 
   /// GET request with optional token
-  static Future<dynamic> get(String url, {bool useToken = true,bool showResponse = true}) async {
+  static Future<dynamic> get(String url,
+      {bool useToken = true, bool showResponse = true}) async {
     try {
       debugPrint("GET TOKEN: ${getHeaderToken()}");
       debugPrint("GET URL: $url");
@@ -29,10 +30,11 @@ class NetworkService {
         if (useToken && token != null) 'Authorization': token,
       };
 
-
       final response = await http.get(Uri.parse(url), headers: headers);
 
-     if(showResponse){ debugPrint("GET Response: ${response.body}");}
+      if (showResponse) {
+        debugPrint("GET Response: ${response.body}");
+      }
 
       if (response.statusCode == 200) {
         debugPrint("GET Status: ${response.statusCode}");
@@ -45,8 +47,29 @@ class NetworkService {
     }
   }
 
+  static Future<Uint8List> getPdf(String url) async {
+    final token = getHeaderToken();
+
+    final response = await http.get(
+      Uri.parse(url),
+      headers: {
+        if (token != null) 'Authorization': token,
+        'Accept': 'application/pdf',
+      },
+    );
+
+    if (response.statusCode != 200) {
+      throw Exception(
+        'PDF request failed: ${response.statusCode}',
+      );
+    }
+
+    return response.bodyBytes;
+  }
+
   /// POST request with optional token
-  static Future<dynamic> post(String url, Map<String, dynamic> body, {bool useToken = true}) async {
+  static Future<dynamic> post(String url, Map<String, dynamic> body,
+      {bool useToken = true}) async {
     try {
       debugPrint("POST TOKEN: ${getHeaderToken()}");
       debugPrint("POST URL: $url");
@@ -69,7 +92,8 @@ class NetworkService {
 
       // Check if it was redirected
       if (streamedResponse.statusCode == 302 || streamedResponse.isRedirect) {
-        throw Exception("Received redirect (302). Check API URL or server config.");
+        throw Exception(
+            "Received redirect (302). Check API URL or server config.");
       }
 
       final response = await http.Response.fromStream(streamedResponse);

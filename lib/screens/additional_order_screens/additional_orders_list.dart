@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_sizer/flutter_sizer.dart';
-import 'package:gwc_shipping_web/screens/additional_order_screens/widgets/list_items_view.dart';
-import 'package:gwc_shipping_web/screens/additional_order_screens/widgets/packed_list_itemsView.dart';
+import 'package:gwc_shipping_web/screens/additional_order_screens/list_tabs/list_items_view.dart';
+import 'package:gwc_shipping_web/screens/additional_order_screens/list_tabs/packed_list_itemsView.dart';
 import 'package:provider/provider.dart';
 import '../../controller/model/login_model/login_model.dart';
 import '../../controller/providers/additional_orders_provider.dart';
@@ -36,18 +36,13 @@ class _AdditionalOrdersListState extends State<AdditionalOrdersList>
   void initState() {
     super.initState();
 
-    tabController = TabController(
-      length: 8,
-      initialIndex: widget.tapIndex, // ✅ IMPORTANT
-      vsync: this,
-    );
+    tabController =
+        TabController(length: 12, initialIndex: widget.tapIndex, vsync: this);
 
     String tabNameFromIndex(int index) {
       return additionalTabs.entries
-          .firstWhere(
-            (e) => e.value == index,
-            orElse: () => const MapEntry('pending', 0),
-          )
+          .firstWhere((e) => e.value == index,
+              orElse: () => const MapEntry('pending', 0))
           .key;
     }
 
@@ -69,7 +64,7 @@ class _AdditionalOrdersListState extends State<AdditionalOrdersList>
     super.didUpdateWidget(oldWidget);
 
     if (oldWidget.tapIndex != widget.tapIndex) {
-      tabController.index = widget.tapIndex; // ✅ FORCE SYNC
+      tabController.index = widget.tapIndex;
     }
   }
 
@@ -97,20 +92,26 @@ class _AdditionalOrdersListState extends State<AdditionalOrdersList>
               labelPadding: EdgeInsets.only(
                   left: 2.w, right: 3.w, top: 1.5.h, bottom: 1.5.h),
               // indicatorPadding: EdgeInsets.only(right: 25.w),
-              labelStyle: TabBarText().selectedText(),
-              unselectedLabelStyle: TabBarText().unSelectedText(),
+              labelStyle: TabBarText(context).selectedText(),
+              unselectedLabelStyle: TabBarText(context).unSelectedText(),
               indicatorColor: tapIndicatorColor,
               tabs: [
                 buildTapCount('Pending', provider.pendingListCount),
+                buildTapCount(
+                    'Manually Assigned', provider.manuallyAssignedListCount),
                 buildTapCount('Packed', provider.packedListCount),
                 buildTapCount('Dispatched', provider.dispatchedListCount),
+                buildTapCount('In Transit', provider.inTransitCount),
                 buildTapCount('RTO', provider.rtoListCount),
                 buildTapCount('Delivered', provider.deliveredListCount),
                 buildTapCount('Canceled', provider.canceledListCount),
                 buildTapCount(
                     'Incorrect users', provider.incorrectUsersListCount),
                 buildTapCount(
-                    'Order Search', provider.orders.length),
+                    'Incorrect Packed', provider.incorrectPackedListCount),
+                buildTapCount(
+                    'Recent Order', provider.resendOrdersCount),
+                buildTapCount('Order Search', provider.orders.length),
               ],
             ),
           ),
@@ -127,38 +128,60 @@ class _AdditionalOrdersListState extends State<AdditionalOrdersList>
                         children: [
                           ListItemsView(item: provider.pending, tapIndex: "0"),
                           PackedListItemsView(
-                            item: provider.packed,
+                            item: provider.manuallyAssigned,
                             isPacked: true,
                             tapIndex: "1",
                             userDetails: widget.userDetails,
                           ),
                           PackedListItemsView(
-                            item: provider.dispatched,
-                            isDispatched: true,
+                            item: provider.packed,
+                            isPacked: true,
                             tapIndex: "2",
                             userDetails: widget.userDetails,
                           ),
                           PackedListItemsView(
-                            item: provider.rto,
+                            item: provider.dispatched,
                             isDispatched: true,
                             tapIndex: "3",
                             userDetails: widget.userDetails,
                           ),
                           PackedListItemsView(
+                            item: provider.inTransit,
+                            isDispatched: true,
+                            tapIndex: "4",
+                            isRto: true,
+                            userDetails: widget.userDetails,
+                          ),
+                          PackedListItemsView(
+                            item: provider.rto,
+                            isDispatched: true,
+                            tapIndex: "5",
+                            isRto: true,
+                            userDetails: widget.userDetails,
+                          ),
+                          PackedListItemsView(
                             item: provider.delivered,
                             isDeliveredAndCancelled: true,
-                            tapIndex: "4",
+                            tapIndex: "6",
                             userDetails: widget.userDetails,
                           ),
                           PackedListItemsView(
                             item: provider.canceled,
                             isDeliveredAndCancelled: true,
-                            tapIndex: "5",
+                            tapIndex: "7",
                             userDetails: widget.userDetails,
                           ),
                           ListItemsView(
                               item: provider.incorrectUsers,
-                              tapIndex: "6",
+                              tapIndex: "8",
+                              isIncorrectUsers: true),
+                          ListItemsView(
+                              item: provider.incorrectPacked,
+                              tapIndex: "9",
+                              isIncorrectUsers: true),
+                          ListItemsView(
+                              item: provider.resendOrders,
+                              tapIndex: "10",
                               isIncorrectUsers: true),
                           OrderSearchTab(item: provider.orders),
                         ],

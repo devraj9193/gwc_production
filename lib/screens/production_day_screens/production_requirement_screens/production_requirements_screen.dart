@@ -54,14 +54,9 @@ class _ProductionRequirementsScreenState
     final isDesktop = ResponsiveHelper(context).isDesktop;
     final provider = Provider.of<ProductionDayProvider>(context);
 
-    final Map<String, List<GetProd>> rawData = selectedIndex == 0
-        ? provider.upcomingGrouped
-        : selectedIndex == 1
-            ? provider.completedGrouped
-            : <String, List<GetProd>>{};
-
-    final Map<String, List<GetProd>> filteredData =
-        selectedIndex < 2 ? _applyFilters(rawData) : <String, List<GetProd>>{};
+    final upcomingData = _applyFilters(provider.upcomingGrouped);
+    final completedData = _applyFilters(provider.completedGrouped);
+    final approvedData = _applyFilters(provider.approvedGrouped);
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -98,16 +93,24 @@ class _ProductionRequirementsScreenState
                     height: 30,
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 10),
-                      child: Text("Upcoming (${provider.upcomingCount})"),
+                      child: Text('Approved (${provider.approvedCount})'),
                     ),
                   ),
                   Tab(
                     height: 30,
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 10),
-                      child: Text("Completed (${provider.completedCount})"),
+                      child: Text('Upcoming (${provider.upcomingCount})'),
                     ),
                   ),
+                  Tab(
+                    height: 30,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      child: Text('Completed (${provider.completedCount})'),
+                    ),
+                  ),
+
                 ],
               ),
             ),
@@ -119,8 +122,9 @@ class _ProductionRequirementsScreenState
                   key: ValueKey(selectedIndex),
                   controller: _tabController,
                   children: [
-                    _buildProductionTab(isDesktop, filteredData),
-                    _buildProductionTab(isDesktop, filteredData),
+                    _buildProductionTab(isDesktop, approvedData),
+                    _buildProductionTab(isDesktop, upcomingData),
+                    _buildProductionTab(isDesktop, completedData),
                   ],
                 ),
               ),

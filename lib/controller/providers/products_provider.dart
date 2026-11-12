@@ -33,6 +33,18 @@ class ProductsProvider extends ChangeNotifier {
   List<ProductsList> productsList = [];
   Map<String, List<ProductsList>> productsByCategory = {};
 
+  List<ProductsList> get normalProducts {
+    return productsList.where((product) {
+      return product.isArchived?.trim() != '1';
+    }).toList();
+  }
+
+  List<ProductsList> get archivedProducts {
+    return productsList.where((product) {
+      return product.isArchived?.trim() == '1';
+    }).toList();
+  }
+
   Future<void> fetchProducts(BuildContext context) async {
     _setLoading(ProductsType.products, true);
 

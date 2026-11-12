@@ -10,10 +10,12 @@ import '../../../common_widget/list/search_and_filter.dart';
 import '../../../controller/model/login_model/login_model.dart';
 import '../../../controller/providers/order_lists_provider.dart';
 import '../../../controller/providers/search_filter_provider.dart';
+import '../../../utils/common_screen_widget.dart';
 import '../../../utils/constants.dart';
 import '../../../utils/dialog_helper.dart';
 import '../../../utils/navigation_helper.dart';
 import '../../../utils/opacity_to_alpha.dart';
+import '../../../utils/responsive_helper.dart';
 import '../../../utils/shipping_member_storage.dart';
 import '../../../widgets/custom_tag_icon.dart';
 import '../../../widgets/customers_list_widgets.dart';
@@ -142,6 +144,7 @@ class _RtoListState extends State<RtoList> {
       {bool isSearch = false, bool isLastInGroup = false}) {
     final orders = data.orders;
     final order = (orders != null && orders.isNotEmpty) ? orders.first : null;
+    final isDesktop = ResponsiveHelper(context).isDesktop;
 
     return GestureDetector(
       onTap: () {
@@ -186,7 +189,8 @@ class _RtoListState extends State<RtoList> {
         color: gWhiteColor,
         elevation: 1,
         shadowColor: gBlackColor.withAlpha(AlphaHelper.fromOpacity(0.5)),
-        margin: EdgeInsets.only(left: 1.5.w, right: 1.5.h, bottom: 1.5.h),
+        margin: EdgeInsets.only(left: isDesktop ? 1.5.w : 3.w,
+            right: isDesktop ? 1.5.w : 3.w,bottom: 1.5.h),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(6),
           side: BorderSide(
@@ -195,7 +199,7 @@ class _RtoListState extends State<RtoList> {
           ),
         ),
         child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: 1.5.w, vertical: 2.h),
+          padding: EdgeInsets.symmetric(horizontal: isDesktop ? 1.5.w : 2.w, vertical: 1.5.h),
           child: Row(
             children: [
               Expanded(child: buildDetails(data, order, isSearch: isSearch)),
@@ -204,11 +208,24 @@ class _RtoListState extends State<RtoList> {
                   shipmentIds: [int.parse(order.shippingId)],
                   orderId: data.id.toString(),
                   courier: order.courierName ?? '',
-                  showSingleLabel: true,
+                  showSingleLabel: false,
                   tabIndex: widget.tapIndex.toString(),
                   showTrackIcon: true,
                   from: 'shipping',
                   awb: order.awbCode,
+                  onSingleLabel: () {
+                    final uri = Uri(
+                      path: '/all_orders_label',
+                      queryParameters: {
+                        'shipmentId': order.shippingId.toString(),
+                        'title': data?.patient?.user?.name.toString(),
+                        "tabIndex": widget.tapIndex.toString(),
+                        "from": 'program',
+                      },
+                    );
+
+                    NavigationHelper.goReplace(context, uri.toString());
+                  },
                   onAddress: (widget.userDetails?.email == ShippingMemberStorage.debugAdminEmail)
                       ? () {
                     DialogHelper.showCommonDialog(

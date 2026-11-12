@@ -1,21 +1,26 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_sizer/flutter_sizer.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../controller/model/custom_orders_temp_models/get_custom_orders_temp_model.dart';
 import '../../controller/model/login_model/login_model.dart';
+import '../../controller/providers/additional_orders_provider.dart';
 import '../../controller/providers/custom_order_temp_providers.dart';
+import '../../controller/providers/order_lists_provider.dart';
 import '../../controller/providers/search_filter_provider.dart';
 import '../../routes/app_router.dart';
 import '../../utils/common_screen_widget.dart';
 import '../../utils/constants.dart';
-import '../../utils/navigation_helper.dart';
 import '../../utils/opacity_to_alpha.dart';
 import '../../widgets/customers_list_widgets.dart';
 import '../../widgets/loading_indicator.dart';
+import '../custom_orders_temp/list_tabs/packed_list_view.dart';
 import '../custom_orders_temp/list_tabs/pending_list_view.dart';
+import 'incorrect_packed_tab.dart';
 import 'incorrect_users_tab.dart';
 import 'order_search_tab.dart';
+import 'rto_tab.dart';
 
 class OrderSearchScreen extends StatefulWidget {
   final int tapIndex;
@@ -35,15 +40,24 @@ class _OrderSearchScreenState extends State<OrderSearchScreen>
   void initState() {
     super.initState();
 
+    final initialIndex = widget.tapIndex.clamp(0, 3);
+
     tabController =
-        TabController(length: 2, initialIndex: widget.tapIndex, vsync: this);
+        TabController(length: 5, initialIndex: initialIndex, vsync: this);
 
     tabController.addListener(_onTabChange);
 
     WidgetsBinding.instance.addPostFrameCallback((_) async {
+      Provider.of<OrderListsProvider>(context, listen: false)
+          .getShipmentList(1);
+
       final provider = context.read<CustomOrderTempProviders>();
 
       await provider.fetchOrdersList();
+      await provider.fetchUnApproved();
+
+      Provider.of<AdditionalOrdersProvider>(context, listen: false)
+          .getShipmentList();
 
       if (mounted) {
         setState(() {});
@@ -51,12 +65,12 @@ class _OrderSearchScreenState extends State<OrderSearchScreen>
     });
   }
 
-  // String _tabNameFromIndex(int index) {
-  //   return orderSearchTabs.entries
-  //       .firstWhere((e) => e.value == index,
-  //           orElse: () => const MapEntry('Incorrect users', 0))
-  //       .key;
-  // }
+  String _tabNameFromIndex(int index) {
+    return orderSearchTabs.entries
+        .firstWhere((e) => e.value == index,
+            orElse: () => const MapEntry('Incorrect users', 0))
+        .key;
+  }
 
   bool updatingFromRoute = false;
 
@@ -79,10 +93,9 @@ class _OrderSearchScreenState extends State<OrderSearchScreen>
       return;
     }
 
-    // NavigationHelper.goReplace(
-    //   context,
-    //   '/order-search/${_tabNameFromIndex(tabController.index)}',
-    // );
+    context.go(
+      '/order-search/${_tabNameFromIndex(tabController.index)}',
+    );
   }
 
   @override
@@ -107,11 +120,10 @@ class _OrderSearchScreenState extends State<OrderSearchScreen>
 
   @override
   Widget build(BuildContext context) {
-
     return Consumer<CustomOrderTempProviders>(
       builder: (context, provider, _) {
-
-        if (provider.isLoading(LoadingType.getShippingOrder)) {
+        if (provider.isLoading(LoadingType.getShippingOrder) ||
+            provider.isLoading(LoadingType.getUnApprovedOrder)) {
           return const Center(child: LoadingIndicator());
         }
 
@@ -126,20 +138,19 @@ class _OrderSearchScreenState extends State<OrderSearchScreen>
                 isScrollable: true,
                 tabAlignment: TabAlignment.start,
                 labelPadding: EdgeInsets.only(
-                  left: 2.w,
-                  right: 2.w,
-                  top: 1.5.h,
-                  bottom: 1.5.h,
-                ),
+                    left: 2.w, right: 2.w, top: 1.5.h, bottom: 1.5.h),
                 labelColor: tapSelectedColor,
                 unselectedLabelColor:
                     gTextColor.withAlpha(AlphaHelper.fromOpacity(0.5)),
-                labelStyle: TabBarText().selectedText(),
-                unselectedLabelStyle: TabBarText().unSelectedText(),
+                labelStyle: TabBarText(context).selectedText(),
+                unselectedLabelStyle: TabBarText(context).unSelectedText(),
                 indicatorColor: tapIndicatorColor,
                 tabs: [
-                  buildTapCount(
-                      'Incorrect users', safeCount(provider.incorrectUsers)),
+
+                  buildTapCount('Incorrect users', 0),
+                  buildTapCount('Incorrect Packed', 0),
+                  buildTapCount('RTO', 0),
+                  buildTapCount('UnApproved', provider.unApproved.length),
                   buildTapCount('Order Search', 0),
                 ],
               ),
@@ -149,21 +160,52 @@ class _OrderSearchScreenState extends State<OrderSearchScreen>
             Expanded(
               child: Container(
                 color: gTapColor,
-                child: ChangeNotifierProvider(
-                  create: (_) => SearchFilterProvider<CustomOrdersTempList>(),
-                  child: TabBarView(
-                    controller: tabController,
-                    physics: const NeverScrollableScrollPhysics(),
-                    children: [
-                      // PendingListView(
-                      //   item: provider.incorrectUsers,
-                      //   userDetails: widget.userDetails,
-                      //   isIncorrectUsers: true,
-                      // ),
-                      IncorrectUsersTab(item: provider.incorrectUsers),
-                      OrderSearchTab(item: provider.customData)
-                    ],
-                  ),
+                child: TabBarView(
+                  controller: tabController,
+                  physics: const NeverScrollableScrollPhysics(),
+                  children: [
+                    IncorrectUsersTab(userDetails: widget.userDetails),
+                    IncorrectPackedTab(userDetails: widget.userDetails),
+                    RtoTab(userDetails: widget.userDetails),
+                    // ChangeNotifierProvider<
+                    //     SearchFilterProvider<CustomOrdersTempList>>(
+                    //   create: (_) =>
+                    //       SearchFilterProvider<CustomOrdersTempList>(),
+                    //   builder: (context, _) => PendingListView(
+                    //     item: provider.incorrectUsers,
+                    //     userDetails: widget.userDetails,
+                    //     isIncorrectUsers: true,
+                    //     tabIndex: widget.tapIndex.toString(),
+                    //     hideButtons: true,
+                    //   ),
+                    // ),
+                    // IncorrectUsersTab(item: provider.incorrectUsers),
+                    // ChangeNotifierProvider<
+                    //     SearchFilterProvider<CustomOrdersTempList>>(
+                    //   create: (_) =>
+                    //       SearchFilterProvider<CustomOrdersTempList>(),
+                    //   builder: (context, _) => PendingListView(
+                    //     item: provider.incorrectPacked,
+                    //     userDetails: widget.userDetails,
+                    //     isIncorrectUsers: true,
+                    //     tabIndex: widget.tapIndex.toString(),
+                    //     hideButtons: true,
+                    //   ),
+                    // ),
+                    ChangeNotifierProvider<
+                        SearchFilterProvider<CustomOrdersTempList>>(
+                      create: (_) =>
+                          SearchFilterProvider<CustomOrdersTempList>(),
+                      builder: (context, _) => PackedListView(
+                        item: provider.unApproved,
+                        userDetails: widget.userDetails,
+                        tapIndex: tabController.index.toString(),
+                        tabIndex: widget.tapIndex.toString(),
+                        hideButtons: true,
+                      ),
+                    ),
+                    OrderSearchTab(item: provider.customData)
+                  ],
                 ),
               ),
             ),

@@ -122,7 +122,7 @@ class LeaveProvider extends ChangeNotifier {
     final picked = await showDatePicker(
       context: context,
       initialDate: today,
-      firstDate: today,
+      firstDate: DateTime(today.year - 2),
       lastDate: DateTime(today.year + 2),
     );
 

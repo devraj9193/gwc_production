@@ -5,8 +5,9 @@ import '../../utils/network_service.dart';
 import '../model/login_model/login_model.dart';
 import '../model/supply_chain_models/raw_material_models/raw_material_vendors_model.dart';
 import '../model/supply_chain_models/raw_materials_model.dart';
+import '../model/supply_chain_models/vendors_model/get_vendor_list_model.dart';
 
-enum SupplyChainLoadingType { rawMaterials, rawMaterialVendors }
+enum SupplyChainLoadingType { rawMaterials, rawMaterialVendors, vendors }
 
 class SupplyChainProvider extends ChangeNotifier {
   final pref = GwcApi.preferences;
@@ -191,4 +192,89 @@ class SupplyChainProvider extends ChangeNotifier {
       notifyListeners();
     }
   }
+
+  /// VENDORS
+  List<VendorList> vendorList = [];
+  List<CourierPartners> courierPartners = [];
+
+// Full objects (needed for Add/Edit screen)
+  List<VendorCategoriesList> vendorCategories = [];
+  List<VendorSubCategoriesList> vendorSubCategories = [];
+
+  // Dropdown selected values (NAME)
+  String selectedVendorCategory = "All Category";
+  String selectedVendorSubCategory = "All Sub Category";
+
+// ------------------- SETTERS -------------------
+  void setVendorCategory(String? value) {
+    selectedVendorCategory = value ?? "All Category";
+    notifyListeners();
+  }
+
+  void setVendorSubCategory(String? value) {
+    selectedVendorSubCategory = value ?? "All Sub Category";
+    notifyListeners();
+  }
+
+// ------------------- HELPERS -------------------
+
+// Names list → for dropdown
+  List<String> get vendorCategoryNames => [
+    "All Category",
+    ...vendorCategories.map((e) => e.categoryName).whereType<String>(),
+  ];
+
+// Selected category ID → for API
+  int? get selectedVendorCategoryId {
+    if (selectedVendorCategory == "All Category") return null;
+
+    final cat = vendorCategories.firstWhere(
+          (e) => e.categoryName == selectedVendorCategory,
+      orElse: () => VendorCategoriesList(),
+    );
+
+    return cat.id;
+  }
+
+  Future<void> fetchVendors(BuildContext context) async {
+    _setLoading(SupplyChainLoadingType.vendors, true);
+
+    try {
+      final data = await NetworkService.get(GwcApi.getVendorsApiUrl());
+
+      if (data["status"] == 200) {
+        final model = GetVendorsListModel.fromJson(data);
+        vendorList = model.data?.vendors ?? [];
+
+        final List<VendorCategoriesList> cat = model.data?.categories ?? [];
+        final List<VendorSubCategoriesList> subCat =
+            model.data?.subCategories ?? [];
+
+        vendorCategories =
+            cat.fold<List<VendorCategoriesList>>([], (list, item) {
+              if (!list.any((e) => e.id == item.id)) {
+                list.add(item);
+              }
+              return list;
+            });
+
+        vendorSubCategories =
+            subCat.fold<List<VendorSubCategoriesList>>([], (list, item) {
+              if (!list.any((e) => e.id == item.id)) {
+                list.add(item);
+              }
+              return list;
+            });
+
+        courierPartners = model.data?.courierPartners ?? [];
+      } else {
+        handleError(context, data["message"]);
+      }
+    } catch (e) {
+      handleError(context, "Error $e");
+    } finally {
+      _setLoading(SupplyChainLoadingType.vendors, false);
+    }
+  }
+
 }

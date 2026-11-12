@@ -93,7 +93,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
             ),
             Text(
-              "V.2.1.1",
+              "V.2.6.9",
               style: TextStyle(
                 color: newLightGreyColor,
                 fontFamily: fontBook,

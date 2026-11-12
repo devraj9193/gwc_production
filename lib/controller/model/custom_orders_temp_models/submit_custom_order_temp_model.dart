@@ -73,6 +73,40 @@ class Payload {
   }
 }
 
+class SubmitCustomOrdersTempPayload {
+  final int? shipmentId;
+  final String? labelUrl;
+  final String? awbCode;
+  final int? courierCompanyId;
+  final String? courierName;
+
+  SubmitCustomOrdersTempPayload({
+    this.shipmentId,
+    this.labelUrl,
+    this.awbCode,
+    this.courierCompanyId,
+    this.courierName,
+  });
+
+  factory SubmitCustomOrdersTempPayload.fromJson(
+      Map<String, dynamic> json,
+      ) {
+    return SubmitCustomOrdersTempPayload(
+      shipmentId: _toInt(json['shipment_id']),
+      labelUrl: json['label_url']?.toString(),
+      awbCode: json['awb_code']?.toString(),
+      courierCompanyId: _toInt(json['courier_company_id']),
+      courierName: json['courier_name']?.toString(),
+    );
+  }
+
+  static int? _toInt(dynamic value) {
+    if (value == null) return null;
+    if (value is int) return value;
+    return int.tryParse(value.toString());
+  }
+}
+
 // class Payload {
 //   // String? pickupLocationAdded;
 //   // String? orderCreated;

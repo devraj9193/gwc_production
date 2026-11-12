@@ -23,9 +23,7 @@ class CommonDivider extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: EdgeInsets.symmetric(
-        vertical: verticalMargin.h,
-        horizontal: horizontalMargin.w,
-      ),
+          vertical: verticalMargin.h, horizontal: horizontalMargin.w),
       child: Divider(
         thickness: thickness,
         height: thickness,

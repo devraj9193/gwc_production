@@ -38,11 +38,12 @@ class PoItemTrackingProvider extends ChangeNotifier {
     if (poNo == null) return;
 
     final selected = purchaseOrder.firstWhere(
-      (e) => e.pONo == poNo,
+          (e) => e.pONo == poNo,
     );
 
     selectedPoItem = selected;
     selectedPOId = selected.id?.toString();
+    selectedPONo = poNo; // 👈 IMPORTANT
 
     notifyListeners();
 

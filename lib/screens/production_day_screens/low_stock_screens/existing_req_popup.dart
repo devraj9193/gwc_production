@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_sizer/flutter_sizer.dart';
 
-import '../../../controller/model/low_stock_models/low_stock_model.dart';
+import '../../../controller/model/product_models/products_model.dart';
 import '../../../utils/constants.dart';
 import '../../../utils/opacity_to_alpha.dart';
 import '../../../widgets/common_divider.dart';
@@ -10,7 +10,7 @@ import '../../../widgets/table_widgets/cell_widget.dart';
 import '../../../widgets/table_widgets/common_table.dart';
 
 class ExistingReqPopup extends StatefulWidget {
-  final LowStock req;
+  final ProductsList req;
   const ExistingReqPopup({super.key, required this.req});
 
   @override

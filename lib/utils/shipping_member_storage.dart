@@ -1,9 +1,16 @@
+import 'package:flutter/material.dart';
+
 import 'gwc_apis.dart';
 
 class ShippingMemberStorage {
   static const String adminEmail = "hanita@gmail.com";
   static const String ajayEmail = "ajay@fembuddy.com";
   static const String debugAdminEmail = "vilayat@fembuddy.com";
+
+  // Debug print
+  static void logDebug(String message) {
+    debugPrint("ShippingMemberStorage: $message");
+  }
 
   static bool get isAnitaUser =>
       GwcApi.preferences?.getString(shippingIsAdmin) == "4";
@@ -20,20 +27,33 @@ class ShippingMemberStorage {
   static bool get isOtherUser =>
       GwcApi.preferences?.getString(shippingIsAdmin) == "3";
 
-  static bool get canShowExtraMenus => isAdminUser || isAjayUser;
+  static bool get isProductionProductsUser =>
+      GwcApi.preferences?.getString(shippingIsAdmin) == "7";
+
+  static bool get canShowExtraMenus => isAdminUser || isAjayUser || isOtherUser;
+
+  /// Order Summary visibility
+  static bool get canSeeOrderSummary => isShowPriceUser;
+
+  // static bool get canSeeOrderSummary =>
+  //     isShowPriceUser || isAnitaUser;
 
   /// Additional Order Price Details
   static bool get isShowPriceUser =>
       GwcApi.preferences?.getString(shippingIsAdmin) == "2";
 
-   static int get doctorAdminValue {
+  static int get doctorAdminValue {
     final val = GwcApi.preferences?.getString(shippingIsAdmin);
     return int.tryParse(val ?? "") ?? 0;
   }
 
   static bool get canSeeStockApproval =>
-      doctorAdminValue == 1 || doctorAdminValue == 3 || doctorAdminValue == 5;
-   /// Order Search Screen show phone and email
+      doctorAdminValue == 1 ||
+      doctorAdminValue == 2 ||
+      doctorAdminValue == 3 ||
+      doctorAdminValue == 5 || doctorAdminValue == 7;
+
+  /// Order Search Screen show phone and email
   static bool get canSeePhoneEmail =>
       doctorAdminValue == 2 || doctorAdminValue == 4 || doctorAdminValue == 6;
 

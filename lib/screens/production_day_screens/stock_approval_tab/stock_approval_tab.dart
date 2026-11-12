@@ -136,7 +136,7 @@ class _StockApprovalTabState extends State<StockApprovalTab>
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 10),
           child:
-              Text("Reciever rejected (${provider.receiverRejected.length})"),
+              Text("Receiver rejected (${provider.receiverRejected.length})"),
         ),
       ),
       Tab(
@@ -144,7 +144,7 @@ class _StockApprovalTabState extends State<StockApprovalTab>
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 10),
           child:
-              Text("Reciever accepted (${provider.receiverAccepted.length})"),
+              Text("Receiver accepted (${provider.receiverAccepted.length})"),
         ),
       ),
     ];
@@ -156,7 +156,7 @@ class _StockApprovalTabState extends State<StockApprovalTab>
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 10),
             child:
-                Text("Manager recieved (${provider.managerReceived.length})"),
+                Text("Manager Accepted (${provider.managerReceived.length})"),
           ),
         ),
         Tab(
@@ -340,51 +340,342 @@ class _StockApprovalTabState extends State<StockApprovalTab>
     return Map<String, List<ReqItems>>.fromEntries(sortedEntries);
   }
 
-  Widget _buildProdCard({
-    required Map<String, List<ReqItems>> groupedData,
-    required String tabStatus,
-  }) {
+  Widget _buildProdCard(
+      {required Map<String, List<ReqItems>> groupedData,
+      required String tabStatus}) {
     final entries = groupedData.entries.toList();
+    final isDesktop = ResponsiveHelper(context).isDesktop;
 
     return ListView.separated(
-      padding: EdgeInsets.symmetric(horizontal: 2.w, vertical: 1.h),
+      padding: EdgeInsets.symmetric(horizontal: 2.w, vertical: 0.5.h),
       itemCount: entries.length,
-      separatorBuilder: (_, __) => SizedBox(height: 1.5.h),
+      separatorBuilder: (_, __) => const SizedBox(height: 6),
       itemBuilder: (context, index) {
         final dateKey = entries[index].key;
         final prods = entries[index].value;
 
-        return CommonCard(
-          margin: EdgeInsets.zero,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                SafeString().formatProdDate(dateKey),
-                style: TextStyle(
-                  fontSize: fontSize12,
-                  fontFamily: fontMedium,
-                  color: Colors.blue,
-                ),
-              ),
-              SizedBox(height: 1.h),
-              ...prods.expand((prod) {
-                final items = prod.items ?? [];
-                return items.map((item) {
-                  return Padding(
-                    padding: EdgeInsets.only(bottom: 1.h),
-                    child: ApprovalCard(
-                      reqItems: item,
-                      reqId: prod.requirementId.toString(),
-                      tabStatus: tabStatus,
-                    ),
-                  );
-                });
-              }),
-            ],
-          ),
+        final totalItems =
+            prods.fold<int>(0, (sum, prod) => sum + (prod.items?.length ?? 0));
+
+        final List<Widget> cards = prods.expand((prod) {
+          return (prod.items ?? []).map(
+            (item) => ApprovalCard(
+              reqItems: item,
+              reqId: prod.requirementId.toString(),
+              tabStatus: tabStatus,
+            ),
+          );
+        }).toList();
+
+        return StatefulBuilder(
+          builder: (context, setExpandState) {
+            return _CompactDateCard(
+              date: SafeString().formatProdDate(dateKey),
+              totalItems: totalItems,
+              isDesktop: isDesktop,
+              cards: cards,
+            );
+          },
         );
       },
+    );
+  }
+
+  // Widget _buildProdCard({
+  //   required Map<String, List<ReqItems>> groupedData,
+  //   required String tabStatus,
+  // }) {
+  //   final entries = groupedData.entries.toList();
+  //   final isDesktop = ResponsiveHelper(context).isDesktop;
+  //
+  //   return ListView.separated(
+  //     padding: EdgeInsets.symmetric(horizontal: 2.w, vertical: 1.h),
+  //     itemCount: entries.length,
+  //     separatorBuilder: (_, __) => SizedBox(height: 1.5.h),
+  //     itemBuilder: (context, index) {
+  //       final dateKey = entries[index].key;
+  //       final prods = entries[index].value;
+  //
+  //       final List<Widget> cards = prods.expand((prod) {
+  //         final items = prod.items ?? [];
+  //
+  //         return items.map(
+  //               (item) => ApprovalCard(
+  //             reqItems: item,
+  //             reqId: prod.requirementId.toString(),
+  //             tabStatus: tabStatus,
+  //           ),
+  //         );
+  //       }).toList();
+  //
+  //       return CommonCard(
+  //         margin: EdgeInsets.zero,
+  //         child: Column(
+  //           crossAxisAlignment: CrossAxisAlignment.start,
+  //           children: [
+  //             Text(
+  //               SafeString().formatProdDate(dateKey),
+  //               style: TextStyle(
+  //                 fontSize: fontSize12,
+  //                 fontFamily: fontMedium,
+  //                 color: Colors.blue,
+  //               ),
+  //             ),
+  //             SizedBox(height: 1.h),
+  //
+  //             if (isDesktop)
+  //               LayoutBuilder(
+  //                 builder: (context, constraints) {
+  //                   const spacing = 12.0;
+  //                   final itemWidth = (constraints.maxWidth - spacing) / 2;
+  //
+  //                   return Wrap(
+  //                     spacing: spacing,
+  //                     runSpacing: 8,
+  //                     children: cards.map((card) {
+  //                       return SizedBox(
+  //                         width: itemWidth,
+  //                         child: card,
+  //                       );
+  //                     }).toList(),
+  //                   );
+  //                 },
+  //               )
+  //             else
+  //               ...cards.map(
+  //                     (card) => Padding(
+  //                   padding: EdgeInsets.only(bottom: 1.h),
+  //                   child: card,
+  //                 ),
+  //               ),
+  //           ],
+  //         ),
+  //       );
+  //     },
+  //   );
+  // }
+
+  // Widget _buildProdCard({
+  //   required Map<String, List<ReqItems>> groupedData,
+  //   required String tabStatus,
+  // }) {
+  //   final entries = groupedData.entries.toList();
+  //
+  //   return ListView.separated(
+  //     padding: EdgeInsets.symmetric(horizontal: 2.w, vertical: 1.h),
+  //     itemCount: entries.length,
+  //     separatorBuilder: (_, __) => SizedBox(height: 1.5.h),
+  //     itemBuilder: (context, index) {
+  //       final dateKey = entries[index].key;
+  //       final prods = entries[index].value;
+  //
+  //       return CommonCard(
+  //         margin: EdgeInsets.zero,
+  //         child: Column(
+  //           crossAxisAlignment: CrossAxisAlignment.start,
+  //           children: [
+  //             Text(
+  //               SafeString().formatProdDate(dateKey),
+  //               style: TextStyle(
+  //                 fontSize: fontSize12,
+  //                 fontFamily: fontMedium,
+  //                 color: Colors.blue,
+  //               ),
+  //             ),
+  //             SizedBox(height: 1.h),
+  //             ...prods.expand((prod) {
+  //               final items = prod.items ?? [];
+  //               return items.map((item) {
+  //                 return Padding(
+  //                   padding: EdgeInsets.only(bottom: 1.h),
+  //                   child: ApprovalCard(
+  //                     reqItems: item,
+  //                     reqId: prod.requirementId.toString(),
+  //                     tabStatus: tabStatus,
+  //                   ),
+  //                 );
+  //               });
+  //             }),
+  //           ],
+  //         ),
+  //       );
+  //     },
+  //   );
+  // }
+}
+
+class _CompactDateCard extends StatefulWidget {
+  final String date;
+  final int totalItems;
+  final bool isDesktop;
+  final List<Widget> cards;
+
+  const _CompactDateCard({
+    required this.date,
+    required this.totalItems,
+    required this.isDesktop,
+    required this.cards,
+  });
+
+  @override
+  State<_CompactDateCard> createState() => _CompactDateCardState();
+}
+
+class _CompactDateCardState extends State<_CompactDateCard>
+    with TickerProviderStateMixin {
+  bool isExpanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.symmetric(vertical: 1.h),
+      decoration: BoxDecoration(
+        color: gWhiteColor,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: borderColor.withValues(alpha: 0.6),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: gBlackColor.withValues(alpha: 0.035),
+            blurRadius: 5,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // COMPACT DATE HEADER
+          InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: () {
+              setState(() {
+                isExpanded = !isExpanded;
+              });
+            },
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 10,
+                vertical: 6,
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.calendar_month_outlined,
+                    color: gSecondaryColor,
+                    size: 15,
+                  ),
+
+                  const SizedBox(width: 6),
+
+                  Expanded(
+                    child: Text(
+                      widget.date,
+                      style: TextStyle(
+                        fontSize: fontSize10,
+                        fontFamily: fontBold,
+                        color: gSecondaryColor,
+                      ),
+                    ),
+                  ),
+
+                  // ITEM COUNT
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 7,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: gSecondaryColor.withOpacity(0.09),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.inventory_2_outlined,
+                          size: 11,
+                          color: gSecondaryColor,
+                        ),
+                        const SizedBox(width: 3),
+                        Text(
+                          '${widget.totalItems} Items',
+                          style: TextStyle(
+                            fontSize: fontSize09,
+                            fontFamily: fontMedium,
+                            color: gSecondaryColor,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(width: 6),
+
+                  AnimatedRotation(
+                    turns: isExpanded ? 0.5 : 0,
+                    duration: const Duration(milliseconds: 200),
+                    child: Icon(
+                      Icons.keyboard_arrow_down,
+                      size: 17,
+                      color: gGreyColor,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          // EXPANDED ITEMS
+          AnimatedSize(
+            duration: const Duration(milliseconds: 250),
+            curve: Curves.easeInOut,
+            alignment: Alignment.topCenter,
+            child: !isExpanded
+                ? const SizedBox(width: double.infinity)
+                : Padding(
+                    padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                       CommonDivider(),
+                        SizedBox(height: 1.h),
+                        if (widget.isDesktop)
+                          LayoutBuilder(
+                            builder: (context, constraints) {
+                              const spacing = 12.0;
+
+                              final itemWidth =
+                                  (constraints.maxWidth - spacing) / 2;
+
+                              return Wrap(
+                                spacing: spacing,
+                                runSpacing: 8,
+                                children: widget.cards.map((card) {
+                                  return SizedBox(
+                                    width: itemWidth,
+                                    child: card,
+                                  );
+                                }).toList(),
+                              );
+                            },
+                          )
+                        else
+                          ...widget.cards.map(
+                            (card) => Padding(
+                              padding: const EdgeInsets.only(
+                                bottom: 6,
+                              ),
+                              child: card,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+          ),
+        ],
+      ),
     );
   }
 }

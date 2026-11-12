@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_sizer/flutter_sizer.dart';
+import 'package:gwc_shipping_web/utils/responsive_helper.dart';
 import '../../utils/constants.dart';
 import '../../utils/opacity_to_alpha.dart';
 import '../common_divider.dart';
@@ -49,6 +50,7 @@ class CommonAppBarWidget extends StatelessWidget
 
   @override
   Widget build(BuildContext context) {
+    final isDesktop = ResponsiveHelper(context).isDesktop;
     return PreferredSize(
       preferredSize: Size.fromHeight(appBarHeight.h),
       child: AppBar(
@@ -66,7 +68,7 @@ class CommonAppBarWidget extends StatelessWidget
                   SizedBox(width: 1.5.w),
                   InkWell(
                     onTap: onDrawerTap,
-                    child: Icon(Icons.menu, color: gBlackColor, size: 4.h),
+                    child: Icon(Icons.menu, color: gBlackColor, size: isDesktop ? 3.5.h : 2.5.h),
                   ),
                 ],
                 if (showBack)
@@ -83,7 +85,7 @@ class CommonAppBarWidget extends StatelessWidget
                       child: Icon(
                         Icons.arrow_back_ios_sharp,
                         color: backIconColor ?? gBlackColor,
-                        size: 3.h,
+                        size: isDesktop ? 3.h : 2.5.h,
                       ),
                     ),
                   ),
@@ -95,8 +97,8 @@ class CommonAppBarWidget extends StatelessWidget
                       maxLines: 2,
                       style: TextStyle(
                         color: gBlackColor,
-                        fontSize: titleFontSize ?? fontSize14,
-                        fontFamily: fontMedium,
+                        fontSize: titleFontSize ?? fontSize13,
+                        fontFamily: fontBold,
                       ),
                     ),
                   )
@@ -105,7 +107,7 @@ class CommonAppBarWidget extends StatelessWidget
                     padding: EdgeInsets.only(left: 0.w),
                     child: Image.asset(
                       "assets/images/logo.png",
-                      height: 7.h,
+                      height: isDesktop ? 6.h : 5.h,
                     ),
                   ),
               ],

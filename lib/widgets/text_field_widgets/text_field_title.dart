@@ -30,7 +30,7 @@ class LabelWidget extends StatelessWidget {
         style: TextStyle(
           color: clr,
           fontFamily: fontMedium,
-          fontSize: size ?? fontSize12,
+          fontSize: size ?? fontSize10,
         ),
         children: isRequired
             ? const [

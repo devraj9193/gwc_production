@@ -4,10 +4,13 @@ import 'package:flutter_sizer/flutter_sizer.dart';
 import '../../../controller/model/additional_order_models/get_additional_order_model.dart';
 import '../../../utils/common_screen_widget.dart';
 import '../../../utils/constants.dart';
+import '../../../widgets/table_widgets/common_table.dart';
 
 class ProductDetails extends StatefulWidget {
   final AdditionalOrders item;
-  const ProductDetails({Key? key,
+
+  const ProductDetails({
+    Key? key,
     required this.item,
   }) : super(key: key);
 
@@ -16,123 +19,97 @@ class ProductDetails extends StatefulWidget {
 }
 
 class _ProductDetailsState extends State<ProductDetails> {
-  // List<Map<String, dynamic>> products = [];
-  //
-  // @override
-  // void initState() {
-  //   super.initState();
-  //   List<dynamic> productList = jsonDecode(widget.item.productDetails ?? '');
-  //   products = List<Map<String, dynamic>>.from(productList);
-  //
-  //   print(products);
-  // }
-
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Container(
-        // width: double.maxFinite,
-        margin: EdgeInsets.symmetric(vertical: 4.h, horizontal: 4.w),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: gBlackColor.withOpacity(0.3), width: 1),
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final isMobile = screenWidth < 600;
+    final products = widget.item.productDetails ?? [];
+
+    if (products.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    final rows = products.map((product) {
+      final flavorName = product.flavorName?.trim() ?? '';
+
+      final mealName = flavorName.isNotEmpty &&
+          flavorName.toLowerCase() != 'null'
+          ? flavorName
+          : product.itemName ?? '';
+
+      final weight = product.itemWeight?.trim() ?? '';
+      final unit = product.itemUnit?.trim() ?? '';
+      final servings = product.itemServings?.trim() ?? '';
+
+      final weightParts = <String>[];
+
+      if (weight.isNotEmpty && weight.toLowerCase() != 'null') {
+        weightParts.add(
+          unit.isNotEmpty && unit.toLowerCase() != 'null'
+              ? '$weight $unit'
+              : weight,
+        );
+      }
+
+      if (servings.isNotEmpty && servings.toLowerCase() != 'null') {
+        weightParts.add(servings);
+      }
+
+      return <Widget>[
+        Text(
+          mealName,
+          maxLines: isMobile ? 2 : 3,
+          overflow: TextOverflow.ellipsis,
+          style: AllListText().otherText().copyWith(
+            fontSize: isMobile ? 11 : null,
+          ),
         ),
-        child: DataTable(
-          columnSpacing: 5.w,
-          headingTextStyle: AllListText().headingText(),
-          headingRowHeight: 7.h,
-          dataRowMaxHeight: 7.h,
-          dataRowMinHeight: 5.h,
-          horizontalMargin: 7.w,
-          showCheckboxColumn: false,
-          columns: const <DataColumn>[
-            DataColumn(label: Text('Meal Name')),
-            DataColumn(label: Text('Quantity')),
-            DataColumn(label: Text('Weight')),
-          ],
-          rows: List.generate(widget.item.productDetails!.length, (index) {
-            ProductDetail products = widget.item.productDetails![index];
-            return DataRow(
-              // selected: selectedShoppingList.contains(shoppingList[index]),
-              // onSelectChanged: (isSelected) {
-              //   setState(() {
-              //     final isAdding = isSelected != null && isSelected;
-              //     isAdding
-              //         ? selectedShoppingList.add(shoppingList[index])
-              //         : selectedShoppingList.remove(shoppingList[index]);
-              //   });
-              // },
-              // color: WidgetStateColor.resolveWith((states) {
-              //   return selectedShoppingList.contains(shoppingList[index])
-              //       ? kNumberCircleGreen
-              //       : Colors.transparent; //make tha magic!
-              // }),
-              cells: [
-                DataCell(
-                  Text(
-                    (products.flavorName != null &&
-                        products.flavorName!.trim().isNotEmpty &&
-                        products.flavorName!.toLowerCase() != "null")
-                        ? products.flavorName!
-                        : (products.itemName ?? ''),
-                    style: AllListText().otherText(),
-                  ),
-                ),
-                DataCell(
-                  Container(
-                    alignment: Alignment.center,
-                    child: Center(
-                      child: Text(
-                        products.itemQty ?? '',
-                        // products[index]['item_qty'].toString(),
-                        maxLines: 3,
-                        textAlign: TextAlign.start,
-                        overflow: TextOverflow.ellipsis,
-                        style: AllListText().otherText(),
-                      ),
-                    ),
-                  ),
-                  placeholder: true,
-                ),
-                DataCell(
-                  Builder(
-                    builder: (_) {
-                      final parts = <String>[];
+        Center(
+          child: Text(
+            product.itemQty ?? '',
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: AllListText().otherText().copyWith(
+              fontSize: isMobile ? 11 : null,
+            ),
+          ),
+        ),
+        Text(
+          weightParts.isEmpty ? '-' : weightParts.join(' | '),
+          maxLines: 3,
+          overflow: TextOverflow.ellipsis,
+          style: AllListText().otherText().copyWith(
+            fontSize: isMobile ? 10 : null,
+            height: 1.25,
+          ),
+        ),
+      ];
+    }).toList();
 
-                      if (products.itemWeight != null &&
-                          products.itemWeight!.trim().isNotEmpty &&
-                          products.itemWeight!.toLowerCase() != "null") {
-                        String weight = products.itemWeight!;
+    final rowHeight = isMobile ? 52.0 : 56.0;
 
-                        if (products.itemUnit != null &&
-                            products.itemUnit!.trim().isNotEmpty &&
-                            products.itemUnit!.toLowerCase() != "null") {
-                          weight += " ${products.itemUnit!}";
-                        }
-
-                        parts.add(weight);
-                      }
-
-                      if (products.itemServings != null &&
-                          products.itemServings!.trim().isNotEmpty &&
-                          products.itemServings!.toLowerCase() != "null") {
-                        parts.add("${products.itemServings}");
-                      }
-
-                      if (parts.isEmpty) {
-                        return const SizedBox();
-                      }
-
-                      return Text(
-                        parts.join("  |  "),
-                        style: AllListText().otherText(),
-                      );
-                    },
-                  ),
-                ),
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: 1.w,vertical: 2.h),
+      child: Center(
+        child: IntrinsicWidth(
+          child:  SizedBox.expand(
+            child: CommonTable(
+              headers: const [
+                'Meal Name',
+                'Qty',
+                'Weight',
               ],
-            );
-          }),
+              rows: rows,
+              columnWidths: isMobile
+                  ? const [150, 80, 140]
+                  : const [300, 100, 250],
+              rowHeight: rowHeight,
+              headerColor: gBgColor,
+              border: false,
+              hasBottomRadius: true,
+            ),
+          ),
         ),
       ),
     );

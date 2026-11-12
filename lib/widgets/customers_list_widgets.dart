@@ -17,11 +17,9 @@ buildTapCount(String title, int count) {
       count == 0
           ? const SizedBox()
           : Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6,vertical: 4),
-              decoration: BoxDecoration(
-                color: kNumberCircleRed,
-                borderRadius: BorderRadius.circular(16),
-              ),
+              padding: const EdgeInsets.all(6),
+              decoration: const BoxDecoration(
+                  color: kNumberCircleRed, shape: BoxShape.circle),
               child: Text(
                 count.toString(),
                 style: TextStyle(

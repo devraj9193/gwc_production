@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_sizer/flutter_sizer.dart';
+import 'package:gwc_shipping_web/utils/responsive_helper.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../controller/model/po_item_tracking_model/purchase_order_model.dart';
@@ -36,12 +38,39 @@ class _PoItemTrackingState extends State<PoItemTracking> {
 
   @override
   Widget build(BuildContext context) {
+    final isDesktop = ResponsiveHelper(context).isDesktop;
     return Consumer<PoItemTrackingProvider>(
       builder: (context, provider, child) {
         final ordered = provider.poTrackingModel?.orderedItems ?? [];
         final dispatched = provider.poTrackingModel?.dispatchedItems ?? [];
         final received = provider.poTrackingModel?.receivedItems ?? [];
         final qc = provider.poTrackingModel?.qcItems ?? [];
+
+        final Map<String, List<DropdownGroupItem>> groupedPOs = {};
+
+        for (final e in provider.purchaseOrder) {
+          final po = e.pONo ?? "";
+          final vendor = e.vendor?.vendorName ?? "Unknown Vendor";
+
+          if (po.isEmpty) continue;
+
+          final date = e.createdAt != null
+              ? DateFormat('d MMM yyyy')
+                  .format(DateTime.parse(e.createdAt!).toLocal())
+                  .toUpperCase()
+              : "";
+
+          final displayPO = date.isNotEmpty ? "$po - $date" : po;
+
+          groupedPOs.putIfAbsent(vendor, () => []);
+
+          groupedPOs[vendor]!.add(
+            DropdownGroupItem(
+              value: po, // 👈 only PO number
+              label: displayPO, // 👈 PO + date shown
+            ),
+          );
+        }
 
         return Container(
           width: double.maxFinite,
@@ -56,10 +85,8 @@ class _PoItemTrackingState extends State<PoItemTracking> {
                   children: [
                     /// PURCHASE ORDER DROPDOWN
                     Padding(
-                      padding: EdgeInsets.symmetric(
-                        vertical: 2.h,
-                        horizontal: 2.w,
-                      ),
+                      padding:
+                          EdgeInsets.symmetric(vertical: 2.h, horizontal: 2.w),
                       child: LabelWidget(
                         text: 'Select Purchase Order',
                         isRequired: true,
@@ -67,22 +94,16 @@ class _PoItemTrackingState extends State<PoItemTracking> {
                           label: "Select Purchase Order",
                           isFullBorder: true,
                           enableSearch: true,
-                          fullWidth: 30.w,
+                          contentPaddingHeight: isDesktop?2: 1.5,
+                          fullWidth: isDesktop ? 30.w : 60.w,
                           showCheckIcon: false,
+                          groupBy: true, // 👈 IMPORTANT
                           value: provider.selectedPONo,
-                          priority: provider.purchaseOrder
-                              .map((e) {
-                                final po = e.pONo ?? "";
-                                final vendor = e.vendor?.vendorName ?? "";
-                                return "$po - $vendor";
-                              })
-                              .where((e) => e.isNotEmpty)
-                              .toList(),
+                          groupedItems: groupedPOs,
                           onChanged: (val) async {
                             if (val == null) return;
 
-                            await provider.selectPO(
-                                context, val.split(" - ").first);
+                            await provider.selectPO(context, val);
                           },
                         ),
                       ),
@@ -91,10 +112,10 @@ class _PoItemTrackingState extends State<PoItemTracking> {
                     /// BODY
                     Expanded(
                       child: provider.isLoading(LoadingType.poItemTracking)
-                          ? Center(child: const LoadingIndicator())
+                          ? const Center(child: LoadingIndicator())
                           : (provider.poTrackingModel == null &&
                                   provider.selectedPoItem == null)
-                              ? emptyState()
+                              ? emptyState(isDesktop)
                               : SingleChildScrollView(
                                   padding: EdgeInsets.symmetric(
                                       horizontal: 2.w, vertical: 1.h),
@@ -122,11 +143,11 @@ class _PoItemTrackingState extends State<PoItemTracking> {
     );
   }
 
-  Widget emptyState() {
+  Widget emptyState(bool isDesktop) {
     return Center(
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 500),
-        width: 35.w,
+        width: isDesktop ? 35.w : 90.w,
         padding: EdgeInsets.all(3.h),
         decoration: BoxDecoration(
           gradient: LinearGradient(

@@ -1,18 +1,35 @@
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
-import 'package:gwc_shipping_web/utils/navigation_helper.dart';
-import '../../common_widget/tracking/labels_screen.dart';
+
+import '../../utils/navigation_helper.dart';
 import '../model/shiprocket_auth_model/label_model.dart';
 import '../model/shiprocket_auth_model/service_ability_model.dart';
 import '../model/shiprocket_auth_model/ship_rocket_order_list_model.dart';
-import '../../screens/ship_rocket_order_list_screens/widget/all_label_view_screen.dart';
 import '../../utils/gwc_apis.dart';
 import '../../utils/network_service.dart';
 
-enum LoadingType { getShippingOrder, getCourier }
+class LabelPdfStore {
+  static final Map<String, Uint8List> _pdfs = {};
+
+  static void store(String id, Uint8List bytes) {
+    _pdfs[id] = bytes;
+  }
+
+  static Uint8List? get(String id) {
+    return _pdfs[id];
+  }
+
+  static void remove(String id) {
+    _pdfs.remove(id);
+  }
+}
+
+enum LoadingType { getShippingOrder, getCourier, allOrdersLabelLoading }
 
 class ShipRocketOrdersProvider extends ChangeNotifier {
   bool isShippingLoading = false;
   bool isCourierPacking = false;
+  bool isAllOrdersLabelLoading = false;
   Map<String, bool> isLabelLoadingMap = {};
 
   /// for get label ///
@@ -132,6 +149,43 @@ class ShipRocketOrdersProvider extends ChangeNotifier {
   }
 
   /// Fetch shipping label for given shipment
+  Future<void> fetchLabel(
+      {required BuildContext context,required String type, required String orderId}) async {
+    _setLoading(true, type: LoadingType.allOrdersLabelLoading);
+
+    try {
+      final pdfApiUrl = GwcApi.getLabelPdfApiUrl(type,orderId);
+
+      debugPrint('LABEL URL $pdfApiUrl');
+
+      final Uint8List bytes = await NetworkService.getPdf(pdfApiUrl);
+
+      if (bytes.isEmpty) {
+        throw Exception('PDF response is empty');
+      }
+
+      LabelPdfStore.store(orderId, bytes);
+
+      debugPrint('PDF stored for order $orderId: ${bytes.length} bytes');
+    } catch (e, stackTrace) {
+      debugPrint('Error fetching PDF: $e');
+      debugPrintStack(stackTrace: stackTrace);
+
+      if (context.mounted) {
+        GwcApi().showSnackBar(
+          context,
+          'Failed to load label',
+          isError: true,
+        );
+      }
+
+      // Rethrow so AllOrdersLabel can show its error state.
+      rethrow;
+    } finally {
+      _setLoading(false, type: LoadingType.allOrdersLabelLoading);
+    }
+  }
+
   Future<void> fetchLabels({
     required BuildContext context,
     required List<int> shipmentId,
@@ -166,6 +220,7 @@ class ShipRocketOrdersProvider extends ChangeNotifier {
           return;
         }
 
+        // if (isAllLabel) {
         final uri = Uri(
           path: isAllLabel ? '/all_labels' : '/labels',
           queryParameters: {
@@ -179,6 +234,14 @@ class ShipRocketOrdersProvider extends ChangeNotifier {
 
         /// ✅ WEB SAFE NAVIGATION
         NavigationHelper.goReplace(context, uri.toString());
+        // } else {
+        //   if (await canLaunchUrl(Uri.parse(path))) {
+        //     launch(path);
+        //   } else {
+        //     // can't launch url, there is some error
+        //     throw "Could not launch ${data.labelUrl}";
+        //   }
+        // }
       }
     } catch (e) {
       debugPrint("Error fetching label: $e");
@@ -196,6 +259,9 @@ class ShipRocketOrdersProvider extends ChangeNotifier {
         break;
       case LoadingType.getCourier:
         isCourierPacking = value;
+        break;
+      case LoadingType.allOrdersLabelLoading:
+        isAllOrdersLabelLoading = value;
         break;
     }
     notifyListeners();

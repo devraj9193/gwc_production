@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../../controller/providers/search_filter_provider.dart';
 import '../../utils/constants.dart';
+import '../../utils/responsive_helper.dart';
 import '../../widgets/common_search_bar.dart';
 import '../../widgets/text_field_widgets/common_drop_down.dart';
 import '../button/common_circle_icon_button.dart';
@@ -23,7 +24,8 @@ class SearchFilterBar<T> extends StatelessWidget {
     required this.provider,
     this.isPending = false,
     this.showStatusFilter = false,
-    this.isOnSummary,this.isMonthSummary,
+    this.isOnSummary,
+    this.isMonthSummary,
     this.child,
     this.itemNameFilter = false,
     this.onSearchClose,
@@ -42,10 +44,10 @@ class SearchFilterBar<T> extends StatelessWidget {
           Expanded(
             child: provider.isSearchMode
                 ? CommonSearchBar(
-              controller: provider.searchController,
-              autoFocus: true,
-              onClear: provider.searchController.clear,
-            )
+                    controller: provider.searchController,
+                    autoFocus: true,
+                    onClear: provider.searchController.clear,
+                  )
                 : _normalView(context),
           ),
 
@@ -68,22 +70,21 @@ class SearchFilterBar<T> extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         isPending ? _dateText() : const SizedBox(),
-
         isPending
             ? _pendingActions(context)
             : Row(
-          children: [
-            if (child != null) ...[
-              child!,
-              SizedBox(width: 1.w),
-            ],
-            _courierDropdown(context),
-            if (showStatusFilter) ...[
-              SizedBox(width: 1.w),
-              _statusDropdown(context),
-            ],
-          ],
-        ),
+                children: [
+                  if (child != null) ...[
+                    child!,
+                    SizedBox(width: 1.w),
+                  ],
+                  _courierDropdown(context),
+                  if (showStatusFilter) ...[
+                    SizedBox(width: 1.w),
+                    _statusDropdown(context),
+                  ],
+                ],
+              ),
       ],
     );
   }
@@ -93,8 +94,8 @@ class SearchFilterBar<T> extends StatelessWidget {
       provider.selectedDate == null
           ? ''
           : DateFormat('dd MMM yyyy').format(
-        provider.selectedDate!,
-      ),
+              provider.selectedDate!,
+            ),
       style: _textStyle(),
     );
   }
@@ -114,7 +115,6 @@ class SearchFilterBar<T> extends StatelessWidget {
           _itemNameDropdown(context),
           SizedBox(width: 1.w),
         ],
-
         if (isMonthSummary != null) ...[
           CommonCircleIconButton(
             icon: Icons.summarize,
@@ -123,7 +123,6 @@ class SearchFilterBar<T> extends StatelessWidget {
           ),
           SizedBox(width: 1.w),
         ],
-
         if (isOnSummary != null) ...[
           CommonCircleIconButton(
             icon: Icons.summarize_outlined,
@@ -132,7 +131,6 @@ class SearchFilterBar<T> extends StatelessWidget {
           ),
           SizedBox(width: 1.w),
         ],
-
         CommonCircleIconButton(
           icon: Icons.date_range_outlined,
           tooltip: "Date Filter",
@@ -154,52 +152,53 @@ class SearchFilterBar<T> extends StatelessWidget {
   }
 
   Widget _courierDropdown(BuildContext context) {
-    return SizedBox(
-      width: MediaQuery.of(context).size.shortestSide < 600 ? 30.w : 20.w,
-      child: CommonDropdown(
-        label: '',
-        value: provider.selectedCourier,
-        priority: provider.courierNames,
-        showCheckIcon: false,
-        isFullBorder: true,
-        onChanged: (v) =>
-        v != null ? provider.setSelectedCourier(v) : null,
-      ),
+    final isDesktop = ResponsiveHelper(context).isDesktop;
+
+    return CommonDropdown(
+      fullWidth: isDesktop ? 25.w : 40.w,
+      label: '',
+      value: provider.selectedCourier,
+      contentPaddingHeight: isDesktop ? 1.5 : 0.6,
+      priority: provider.courierNames,
+      showCheckIcon: false,
+      isFullBorder: true,
+      onChanged: (v) => v != null ? provider.setSelectedCourier(v) : null,
     );
   }
 
   Widget _statusDropdown(BuildContext context) {
-    return SizedBox(
-      width: MediaQuery.of(context).size.shortestSide < 600 ? 30.w : 15.w,
-      child: CommonDropdown(
-        label: '',
-        value: provider.selectedStatus,
-        priority: provider.statusNames,
-        showCheckIcon: false,
-        isFullBorder: true,
-        onChanged: (v) => v != null ? provider.setStatus(v) : null,
-      ),
+    final isDesktop = ResponsiveHelper(context).isDesktop;
+
+    return CommonDropdown(
+      fullWidth: isDesktop ? 25.w : 40.w,
+      label: '',
+      contentPaddingHeight: isDesktop ? 1.5 : 0.6,
+      value: provider.selectedStatus,
+      priority: provider.statusNames,
+      showCheckIcon: false,
+      isFullBorder: true,
+      onChanged: (v) => v != null ? provider.setStatus(v) : null,
     );
   }
 
   Widget _itemNameDropdown(BuildContext context) {
-    return SizedBox(
-      width: MediaQuery.of(context).size.shortestSide < 600 ? 30.w : 15.w,
-      child: CommonDropdown(
-        label: '',
-        value: provider.selectedItemName,
-        priority: provider.itemNames,
-        showCheckIcon: false,
-        isFullBorder: true,
-        onChanged: (v) =>
-        v != null ? provider.setSelectedItemName(v) : null,
-      ),
+    final isDesktop = ResponsiveHelper(context).isDesktop;
+
+    return CommonDropdown(
+      fullWidth: isDesktop ? 25.w : 40.w,
+      label: '',
+      contentPaddingHeight: isDesktop ? 1.5 : 0.6,
+      value: provider.selectedItemName,
+      priority: provider.itemNames,
+      showCheckIcon: false,
+      isFullBorder: true,
+      onChanged: (v) => v != null ? provider.setSelectedItemName(v) : null,
     );
   }
 
   TextStyle _textStyle() {
     return TextStyle(
-      fontSize: fontSize13,
+      fontSize: fontSize11,
       fontFamily: fontMedium,
       color: gBlackColor,
     );

@@ -42,20 +42,34 @@ class ProductsList {
   String? howToPrepare;
   String? cookingTime;
   String? subtitle;
+  String? isArchived;
   String? itemPhoto;
+  String? categoryName;
+  String? weightTypeName;
+  String? currentStockUnitName;
+  String? thresholdQty;
+  String? status;
+  ExistingRequirement? existingRequirement;
   List<FlavoursDetails>? flavoursDetails;
   Category? category;
   WeightType? weightType;
+  WeightType? currentStockUnit;
   List<Ingredient>? ingredient;
   List<Variation>? variation;
   List<Faq>? faq;
   String? benefits;
 
+  String? inputKg;
+  String? outputKg;
+  String? ratio;
+  String? yieldPercent;
+
   ProductsList({
     this.id,
     this.name,
     this.mealTypeName,
-    this.categoryId,this.currentStock,
+    this.categoryId,
+    this.currentStock,
     this.weightTypeId,
     this.mealCategoryId,
     this.price,
@@ -65,12 +79,24 @@ class ProductsList {
     this.cookingTime,
     this.subtitle,
     this.itemPhoto,
+    this.isArchived,
     this.flavoursDetails,
     this.category,
     this.weightType,
+    this.currentStockUnit,
     this.variation,
     this.ingredient,
     this.benefits,
+    this.categoryName,
+    this.weightTypeName,this.currentStockUnitName,
+    this.thresholdQty,
+    this.status,
+    this.existingRequirement,
+
+    this.inputKg,
+    this.outputKg,
+    this.ratio,
+    this.yieldPercent,
   });
 
   ProductsList.fromJson(Map<String, dynamic> json) {
@@ -87,17 +113,18 @@ class ProductsList {
     cookingTime = json['cooking_time'].toString();
     subtitle = json['subtitle'].toString();
     itemPhoto = json['item_photo'].toString();
+    isArchived = json['is_archieved'].toString();
     if (json['flavours_details'] != null) {
       flavoursDetails = <FlavoursDetails>[];
       json['flavours_details'].forEach((v) {
         flavoursDetails!.add(FlavoursDetails.fromJson(v));
       });
     }
-    category =
-        json['category'] != null ? Category.fromJson(json['category']) : null;
-    weightType = json['weight_type'] != null
-        ? WeightType.fromJson(json['weight_type'])
-        : null;
+    // category =
+    // json['category'] != null ? Category.fromJson(json['category']) : null;
+    // weightType = json['weight_type'] != null
+    //     ? WeightType.fromJson(json['weight_type'])
+    //     : null;
     ingredient = json["ingredient"] != null
         ? (jsonDecode(json["ingredient"]) as List)
             .map((item) => Ingredient.fromJson(item))
@@ -114,6 +141,39 @@ class ProductsList {
             .toList()
         : [];
     benefits = json['benefits'].toString();
+
+    category = json['category'] is Map<String, dynamic>
+        ? Category.fromJson(json['category'])
+        : null;
+
+    weightType = json['weight_type'] is Map<String, dynamic>
+        ? WeightType.fromJson(json['weight_type'])
+        : null;
+
+    currentStockUnit = json['current_stock_unit'] is Map<String, dynamic>
+        ? WeightType.fromJson(json['current_stock_unit'])
+        : null;
+    categoryName = json['category'] is String
+        ? json['category']
+        : json['category_name']?.toString();
+
+    weightTypeName = json['weight_unit'] is String
+        ? json['weight_unit']
+        : json['weight_type_name']?.toString();
+
+    currentStockUnitName = json['current_stock_unit'] is String
+    ? json['current_stock_unit'] : json['current_stock_unit']?.toString();
+
+    thresholdQty = json['threshold_qty'].toString();
+    status = json['status'].toString();
+    existingRequirement = json['existing_requirement'] != null
+        ? ExistingRequirement.fromJson(json['existing_requirement'])
+        : null;
+
+    inputKg = json['input_kg']?.toString();
+    outputKg = json['output_kg']?.toString();
+    ratio = json['ratio']?.toString();
+    yieldPercent = json['yield_percent']?.toString();
   }
 
   Map<String, dynamic> toJson() {
@@ -131,6 +191,7 @@ class ProductsList {
     data['cooking_time'] = cookingTime;
     data['subtitle'] = subtitle;
     data['item_photo'] = itemPhoto;
+    data['is_archieved'] = isArchived;
     if (flavoursDetails != null) {
       data['flavours_details'] =
           flavoursDetails!.map((v) => v.toJson()).toList();
@@ -141,11 +202,61 @@ class ProductsList {
     if (weightType != null) {
       data['weight_type'] = weightType!.toJson();
     }
-    data["ingredient"] = jsonEncode(ingredient?.map((e) => e.toJson()).toList());
+
+    if(currentStockUnit != null){
+      data['current_stock_unit'] = currentStockUnit!.toJson();
+    }
+    data["ingredient"] =
+        jsonEncode(ingredient?.map((e) => e.toJson()).toList());
     data["variation"] = jsonEncode(variation?.map((e) => e.toJson()).toList());
     data["faq"] = jsonEncode(faq?.map((e) => e.toJson()).toList());
     data['benefits'] = benefits;
+
+    data['category'] = categoryName;
+    data['weight_unit'] = weightTypeName;
+    data['current_stock_unit'] = currentStockUnitName;
+    data['threshold_qty'] = thresholdQty;
+    data['status'] = status;
+    if (existingRequirement != null) {
+      data['existing_requirement'] = existingRequirement!.toJson();
+    }
+
+    data['input_kg'] = inputKg;
+    data['output_kg'] = outputKg;
+    data['ratio'] = ratio;
+    data['yield_percent'] = yieldPercent;
+
     return data;
+  }
+
+  String? get displayCategoryName {
+    if (categoryName != null &&
+        categoryName!.trim().isNotEmpty &&
+        categoryName!.toLowerCase() != 'null') {
+      return categoryName;
+    }
+
+    return category?.name;
+  }
+
+  String? get displayWeightTypeName {
+    if (weightTypeName != null &&
+        weightTypeName!.trim().isNotEmpty &&
+        weightTypeName!.toLowerCase() != 'null') {
+      return weightTypeName;
+    }
+
+    return weightType?.unit;
+  }
+
+  String? get displayCurrentStockUnitName {
+    if (currentStockUnitName != null &&
+        currentStockUnitName!.trim().isNotEmpty &&
+        currentStockUnitName!.toLowerCase() != 'null') {
+      return currentStockUnitName;
+    }
+
+    return currentStockUnit?.unit;
   }
 }
 
@@ -315,6 +426,92 @@ class Faq {
     final Map<String, dynamic> data = <String, dynamic>{};
     data['faq_question'] = faqQuestion;
     data['faq_answer'] = faqAnswer;
+    return data;
+  }
+}
+
+class ExistingRequirement {
+  int? requirementItemId;
+  int? requirementId;
+  Requirement? requirement;
+  String? quantityRequired;
+  String? outputQty;
+  int? unitId;
+  String? unitName;
+  String? createdAt;
+
+  ExistingRequirement(
+      {this.requirementItemId,
+      this.requirementId,
+      this.requirement,
+      this.quantityRequired,
+      this.outputQty,
+      this.unitId,
+      this.unitName,
+      this.createdAt});
+
+  ExistingRequirement.fromJson(Map<String, dynamic> json) {
+    requirementItemId = json['requirement_item_id'];
+    requirementId = json['requirement_id'];
+    requirement = json['requirement'] != null
+        ? Requirement.fromJson(json['requirement'])
+        : null;
+    quantityRequired = json['quantity_required'].toString();
+    outputQty = json['output_qty'].toString();
+    unitId = json['unit_id'];
+    unitName = json['unit_name'].toString();
+    createdAt = json['created_at'].toString();
+  }
+
+  Map<String, dynamic> toJson() {
+    final Map<String, dynamic> data = <String, dynamic>{};
+    data['requirement_item_id'] = requirementItemId;
+    data['requirement_id'] = requirementId;
+    if (requirement != null) {
+      data['requirement'] = requirement!.toJson();
+    }
+    data['quantity_required'] = quantityRequired;
+    data['output_qty'] = outputQty;
+    data['unit_id'] = unitId;
+    data['unit_name'] = unitName;
+    data['created_at'] = createdAt;
+    return data;
+  }
+}
+
+class Requirement {
+  int? id;
+  String? prodDate;
+  String? totalCost;
+  String? calculationStatus;
+  String? calculatedAt;
+  String? addedByName;
+
+  Requirement(
+      {this.id,
+      this.prodDate,
+      this.totalCost,
+      this.calculationStatus,
+      this.calculatedAt,
+      this.addedByName});
+
+  Requirement.fromJson(Map<String, dynamic> json) {
+    id = json['id'];
+    prodDate = json['prod_date'].toString();
+    totalCost = json['total_cost'].toString();
+    calculationStatus = json['calculation_status'].toString();
+    calculatedAt = json['calculated_at'].toString();
+    addedByName = json['added_by_name'].toString();
+  }
+
+  Map<String, dynamic> toJson() {
+    final Map<String, dynamic> data = <String, dynamic>{};
+    data['id'] = id;
+    data['prod_date'] = prodDate;
+    data['total_cost'] = totalCost;
+    data['calculation_status'] = calculationStatus;
+    data['calculated_at'] = calculatedAt;
+    data['added_by_name'] = addedByName;
     return data;
   }
 }

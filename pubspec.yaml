@@ -14,6 +14,8 @@ dependencies:
   # UI
   cupertino_icons: ^1.0.2
 
+  google_fonts: ^6.3.2
+
   responsive_builder: ^0.7.1
   dropdown_button2: ^2.3.9
   horizontal_data_table: ^4.3.3
@@ -41,10 +43,6 @@ dependencies:
   go_router: ^14.2.0
   rxdart: ^0.27.7
 
-  # File, PDF & Image
-  printing: any
-#  pdf: any
-#  pdfx: any
   path_provider: any
   file_picker: ^8.1.7
   image_picker: any
@@ -70,6 +68,13 @@ dependencies:
   expandable_text: ^2.3.0
 
   marquee: ^2.3.0
+
+  pdf: ^3.11.3
+  printing: ^5.14.2
+  excel: ^4.0.6
+  file_saver: ^0.4.0
+
+  pdfx: ^2.8.0
 
 dev_dependencies:
   flutter_test:

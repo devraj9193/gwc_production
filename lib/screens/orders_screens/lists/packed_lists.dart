@@ -17,6 +17,7 @@ import '../../../utils/constants.dart';
 import '../../../utils/dialog_helper.dart';
 import '../../../utils/navigation_helper.dart';
 import '../../../utils/opacity_to_alpha.dart';
+import '../../../utils/responsive_helper.dart';
 import '../../../utils/shipping_member_storage.dart';
 import '../../../widgets/custom_tag_icon.dart';
 import '../../../widgets/customers_list_widgets.dart';
@@ -32,6 +33,7 @@ class PackedLists extends StatefulWidget {
 
   final bool isPacked;
   final bool isReadyToDispatch;
+  final bool hideButtons;
   const PackedLists({
     super.key,
     required this.packedList,
@@ -39,6 +41,7 @@ class PackedLists extends StatefulWidget {
     this.userDetails,
     this.tapIndex,
     this.isReadyToDispatch = false,
+    this.hideButtons = false,
   });
 
   @override
@@ -125,9 +128,7 @@ class _PackedListsState extends State<PackedLists> {
 
     final searchResults = widget.packedList
         .where((e) =>
-        (e.patient?.user?.name ?? '')
-            .toLowerCase()
-            .contains(searchText))
+            (e.patient?.user?.name ?? '').toLowerCase().contains(searchText))
         .toList();
 
     if (widget.packedList.isEmpty) return const NoData();
@@ -178,26 +179,29 @@ class _PackedListsState extends State<PackedLists> {
 
                           final ids = list
                               .map((e) {
-                            final orders = e.orders;
+                                final orders = e.orders;
 
-                            if (orders == null || orders.isEmpty) return null;
+                                if (orders == null || orders.isEmpty)
+                                  return null;
 
-                            final rawId = orders.first.shippingId;
+                                final rawId = orders.first.shippingId;
 
-                            if (rawId == null || rawId == "null" || rawId.trim().isEmpty) {
-                              return null;
-                            }
+                                if (rawId == null ||
+                                    rawId == "null" ||
+                                    rawId.trim().isEmpty) {
+                                  return null;
+                                }
 
-                            return int.tryParse(rawId);
-                          })
-                              .whereType<int>()   // 🔥 better than where + cast
+                                return int.tryParse(rawId);
+                              })
+                              .whereType<int>() // 🔥 better than where + cast
                               .toList();
 
                           return Container(
                             margin: EdgeInsets.only(
                                 bottom: 2.h, left: 2.w, right: 2.w),
                             padding: EdgeInsets.symmetric(
-                                vertical: 2.h, horizontal:0.w),
+                                vertical: 2.h, horizontal: 0.w),
                             decoration: BoxDecoration(
                               color: gWhiteColor,
                               borderRadius: BorderRadius.circular(14),
@@ -218,14 +222,16 @@ class _PackedListsState extends State<PackedLists> {
                                 DateCountSummaryRow(
                                   date: courier,
                                   count: list.length,
-                                  child: LocationLabelsButtons(
-                                    shipmentIds: ids,
-                                    showAllLabels: true,
-                                    orderId: courier,
-                                    courier: courier,
-                                    tabIndex: widget.tapIndex.toString(),
-                                    from: 'shipping',
-                                  ),
+                                  child: widget.hideButtons
+                                      ? const SizedBox()
+                                      : LocationLabelsButtons(
+                                          shipmentIds: ids,
+                                          showAllLabels: true,
+                                          orderId: courier,
+                                          courier: courier,
+                                          tabIndex: widget.tapIndex.toString(),
+                                          from: 'shipping',
+                                        ),
                                 ),
 
                                 /// 📦 ITEMS
@@ -251,6 +257,7 @@ class _PackedListsState extends State<PackedLists> {
   Widget _buildItem(PendingList data, {bool isSearch = false}) {
     final user = data.patient?.user;
     final order = data.orders?.isNotEmpty == true ? data.orders!.first : null;
+    final isDesktop = ResponsiveHelper(context).isDesktop;
 
     return GestureDetector(
       onTap: () {
@@ -267,7 +274,8 @@ class _PackedListsState extends State<PackedLists> {
       child: Card(
         color: gWhiteColor,
         elevation: 1,
-        margin: EdgeInsets.only(left: 1.5.w,right: 1.5.w,bottom: 2.h),
+        margin: EdgeInsets.only(left: isDesktop ? 1.5.w : 3.w,
+            right: isDesktop ? 1.5.w : 3.w,bottom: 1.5.h),
         shadowColor: gBlackColor.withAlpha(AlphaHelper.fromOpacity(0.5)),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(6),
@@ -277,7 +285,7 @@ class _PackedListsState extends State<PackedLists> {
           ),
         ),
         child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: 1.5.w, vertical: 2.h),
+          padding: EdgeInsets.symmetric(horizontal: isDesktop ? 1.5.w : 2.w, vertical: 1.5.h),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -335,42 +343,58 @@ class _PackedListsState extends State<PackedLists> {
                   ],
                 ),
               ),
-              LocationLabelsButtons(
-                onAddress: (widget.userDetails?.email ==
-                        ShippingMemberStorage.debugAdminEmail)
-                    ? () {
-                        DialogHelper.showCommonDialog(
-                          context: context,
-                          title: "Address",
-                          content: AddressPopup(pending: data),
-                        );
-                      }
-                    : null,
-                onAwb:  (ShippingMemberStorage.isAnitaUser)
-                    ? widget.isReadyToDispatch
-                        ? () {
-                            showDialog(
-                              context: context,
-                              barrierDismissible: false,
-                              builder: (_) => AwbPopup(
-                                parentContext: context,
-                                id: data.id.toString(),
-                                name: data.patient?.user?.name ?? '',
-                                type: "order",invalidUsers: true,
-                              ),
-                            );
-                          }
-                        : null
-                    : null,
-                shipmentIds: [int.tryParse(order?.shippingId ?? '') ?? 0],
-                orderId: data.id.toString(),
-                courier: order?.courierName ?? '',
-                awb: order?.awbCode,
-                showSingleLabel: true,
-                showTrackIcon: true,
-                tabIndex: widget.tapIndex.toString(),
-                from: 'shipping',
-              ),
+              if (widget.hideButtons)
+                const SizedBox()
+              else
+                LocationLabelsButtons(
+                  onAddress: (widget.userDetails?.email ==
+                          ShippingMemberStorage.debugAdminEmail)
+                      ? () {
+                          DialogHelper.showCommonDialog(
+                            context: context,
+                            title: "Address",
+                            content: AddressPopup(pending: data),
+                          );
+                        }
+                      : null,
+                  onAwb: (ShippingMemberStorage.isAnitaUser)
+                      ? widget.isReadyToDispatch
+                          ? () {
+                              showDialog(
+                                context: context,
+                                barrierDismissible: false,
+                                builder: (_) => AwbPopup(
+                                  parentContext: context,
+                                  id: data.id.toString(),
+                                  name: data.patient?.user?.name ?? '',
+                                  type: "order",
+                                  invalidUsers: true,
+                                ),
+                              );
+                            }
+                          : null
+                      : null,
+                  shipmentIds: [int.tryParse(order?.shippingId ?? '') ?? 0],
+                  orderId: data.id.toString(),
+                  onSingleLabel: () {
+                    final uri = Uri(
+                      path: '/all_orders_label',
+                      queryParameters: {
+                        'shipmentId': data.orders?.first.shippingId.toString(),
+                        'title': user?.name.toString(),
+                        "tabIndex": widget.tapIndex.toString(),
+                        "from": 'program',
+                      },
+                    );
+
+                    NavigationHelper.goReplace(context, uri.toString());
+                  },
+                  courier: order?.courierName ?? '',
+                  awb: order?.awbCode,
+                  showTrackIcon: true,
+                  tabIndex: widget.tapIndex.toString(),
+                  from: 'shipping',
+                ),
             ],
           ),
         ),

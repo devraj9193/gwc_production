@@ -4,11 +4,12 @@ import 'dart:developer';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../common_widget/button/pack_response_dialog.dart';
 import '../../dashboard_screen.dart';
 import '../../routes/app_router.dart';
-import '../../screens/ship_rocket_order_list_screens/widget/weight_calculation_data.dart';
+import '../../screens/custom_orders_temp/widgets/weight_calculation_data.dart';
 import '../../utils/common_utils.dart';
 import '../../utils/gwc_apis.dart';
 import '../../utils/navigation_helper.dart';
@@ -22,6 +23,7 @@ import '../model/shiprocket_auth_model/service_ability_model.dart';
 
 enum LoadingType {
   getShippingOrder,
+  getUnApprovedOrder,
   getPreviousOrder,
   getCourier,
   updateOrder,
@@ -29,6 +31,7 @@ enum LoadingType {
   updatePinCode,
   getUploadedPhotos,
   addUploadPhotos,
+  uploadPdf,
 }
 
 class CustomOrderTempProviders extends ChangeNotifier {
@@ -61,12 +64,15 @@ class CustomOrderTempProviders extends ChangeNotifier {
 
   List<CustomOrdersTempList> pending = [];
   List<CustomOrdersTempList> packed = [];
+  List<CustomOrdersTempList> manuallyAssigned = [];
   List<CustomOrdersTempList> dispatched = [];
   List<CustomOrdersTempList> rto = [];
   List<CustomOrdersTempList> delivered = [];
   List<CustomOrdersTempList> unDelivered = [];
-  // List<CustomOrdersTempList> canceled = [];
+  List<CustomOrdersTempList> unApproved = [];
   List<CustomOrdersTempList> incorrectUsers = [];
+  List<CustomOrdersTempList> incorrectPacked = [];
+  List<CustomOrdersTempList> resendOrder = [];
 
   /// 🔑 Selected order (navigation + refresh safe)
   CustomOrdersTempList? selectedOrder;
@@ -88,54 +94,507 @@ class CustomOrderTempProviders extends ChangeNotifier {
         customData = model.data ?? [];
 
         for (final order in customData) {
-          final status = (order.status ?? '').toUpperCase();
-          final notes = order.notes?.trim();
+          final status = (order.status ?? '').trim().toUpperCase();
+          final notes = (order.notes ?? '').trim();
 
-          /// ✅ Incorrect Users (highest priority)
-          if (notes != null && notes.isNotEmpty && notes != "null") {
-            incorrectUsers.add(order);
-            continue; // Skip to next order
+          // 🚚 Manually Assigned Packed Orders
+          if (notes.isNotEmpty &&
+              notes.toLowerCase().contains('manually assigned') &&
+              (status == "1" || _isPackedStatus(status))) {
+            manuallyAssigned.add(order);
+            continue;
           }
 
-          /// ✅ Pending (empty status)
-          if (status.isEmpty || status == 'NULL') {
-            pending.add(order);
-            continue; // Skip to next order
+          if (notes.isNotEmpty &&
+              notes.toLowerCase().contains('resend order')) {
+            resendOrder.add(order);
+            continue;
           }
 
-          /// ✅ Packed (only these statuses)
+          // 🔴 Incorrect Users
+          // Notes exists + status is empty / NULL
+          if (notes.isNotEmpty && notes.toLowerCase() != 'null') {
+            if (status == 'NULL' || status.isEmpty) {
+              incorrectUsers.add(order);
+              continue;
+            }
+
+            // 🔴 Incorrect Packed
+            // Notes exists + ONLY status == 1
+            if (status == '1') {
+              incorrectPacked.add(order);
+              continue;
+            }
+          }
+
+          // 📦 Normal Packed
           if (status == "1" || _isPackedStatus(status)) {
             packed.add(order);
-            continue; // Skip to next order
+            continue;
           }
 
-          /// ✅ Delivered
+          // ⏳ Pending
+          if (status.isEmpty || status == 'NULL') {
+            pending.add(order);
+            continue;
+          }
+
+          // 🚚 Delivered
           if (status == "DELIVERED") {
             delivered.add(order);
-            continue; // Skip to next order
+            continue;
           }
 
-          /// ✅ Undelivered
+          // 🚫 Undelivered
           if (status == "UNDELIVERED") {
             unDelivered.add(order);
-            continue; // Skip to next order
+            continue;
           }
 
-          /// ✅ RTO
+          // 🔄 RTO
           if (status.contains("RTO")) {
             rto.add(order);
-            continue; // Skip to next order
+            continue;
           }
 
-          /// ✅ Dispatched (default fallback)
+          // 🚚 Dispatched
           dispatched.add(order);
         }
+
+        // for (final order in customData) {
+        //   final status = (order.status ?? '').trim().toUpperCase();
+        //   final notes = (order.notes ?? '').trim();
+        //
+        //   // 🚚 Manually Assigned Packed Orders
+        //   if (notes.isNotEmpty &&
+        //       notes.toLowerCase().contains('manually assigned') &&
+        //       (status == "1" || _isPackedStatus(status))) {
+        //     manuallyAssigned.add(order);
+        //     continue;
+        //   }
+        //
+        //   // 🔴 Incorrect Users / Incorrect Packed
+        //   if (notes.isNotEmpty && notes.toLowerCase() != 'null') {
+        //     if (status == 'NULL' || status.isEmpty) {
+        //       incorrectUsers.add(order);
+        //     } else {
+        //       incorrectPacked.add(order);
+        //     }
+        //
+        //     continue;
+        //   }
+        //
+        //   // 🔴 Incorrect Users / Incorrect Packed
+        //   // if (notes.isNotEmpty && notes.toLowerCase() != 'null') {
+        //   //   // ❌ Incorrect Users
+        //   //   if (status == 'NULL' || status.isEmpty) {
+        //   //     incorrectUsers.add(order);
+        //   //     continue;
+        //   //   }
+        //   //
+        //   //   // 📦 Incorrect Packed
+        //   //   // ONLY notes not empty + status == 1
+        //   //   if (status == '1') {
+        //   //     incorrectPacked.add(order);
+        //   //     continue;
+        //   //   }
+        //   // }
+        //
+        //   // 📦 Normal Packed
+        //   if (status == "1" || _isPackedStatus(status)) {
+        //     packed.add(order);
+        //     continue;
+        //   }
+        //
+        //   /// ✅ Pending (empty status)
+        //   if (status.isEmpty || status == 'NULL') {
+        //     pending.add(order);
+        //     continue; // Skip to next order
+        //   }
+        //
+        //   /// ✅ Packed (only these statuses)
+        //   if (status == "1" || _isPackedStatus(status)) {
+        //     packed.add(order);
+        //     continue; // Skip to next order
+        //   }
+        //
+        //   /// ✅ Delivered
+        //   if (status == "DELIVERED") {
+        //     delivered.add(order);
+        //     continue; // Skip to next order
+        //   }
+        //
+        //   /// ✅ Undelivered
+        //   if (status == "UNDELIVERED") {
+        //     unDelivered.add(order);
+        //     continue; // Skip to next order
+        //   }
+        //
+        //   /// ✅ RTO
+        //   if (status.contains("RTO")) {
+        //     rto.add(order);
+        //     continue; // Skip to next order
+        //   }
+        //
+        //   /// ✅ Dispatched (default fallback)
+        //   dispatched.add(order);
+        // }
       }
     } catch (e) {
       debugPrint("fetchOrdersList error: $e");
     } finally {
       setLoading(false, LoadingType.getShippingOrder);
     }
+  }
+
+  Future<void> fetchUnApproved() async {
+    setLoading(true, LoadingType.getUnApprovedOrder);
+
+    unApproved.clear();
+
+    try {
+      final data =
+          await NetworkService.get(GwcApi.getCustomUnApprovedOrderApiUrl);
+
+      debugPrint('========== UNAPPROVED API DEBUG ==========');
+      debugPrint('API URL: ${GwcApi.getCustomUnApprovedOrderApiUrl}');
+      debugPrint('Response type: ${data.runtimeType}');
+      debugPrint('Raw response: $data');
+
+      if (data is Map) {
+        debugPrint('Response keys: ${data.keys.toList()}');
+        debugPrint('success value: ${data['success']}');
+        debugPrint('success type: ${data['success'].runtimeType}');
+        debugPrint('data field: ${data['data']}');
+        debugPrint('data field type: ${data['data'].runtimeType}');
+
+        if (data['success'] == true) {
+          final model = GetCustomOrdersTempModel.fromJson(
+            Map<String, dynamic>.from(data),
+          );
+
+          unApproved = model.data ?? [];
+        }
+      }
+
+      debugPrint('Parsed UnApproved length: ${unApproved.length}');
+      debugPrint('==========================================');
+    } catch (e, stackTrace) {
+      debugPrint('fetchUnApproved error: $e');
+      debugPrintStack(stackTrace: stackTrace);
+    } finally {
+      setLoading(false, LoadingType.getUnApprovedOrder);
+    }
+  }
+
+  // ==========================================================
+  // ORDER SUMMARY
+  // ==========================================================
+
+  DateTime? _parseOrderDate(String? value) {
+    if (value == null || value.isEmpty || value == "null") {
+      return null;
+    }
+
+    try {
+      return DateTime.parse(value).toLocal();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// DAY WISE SUMMARY
+  List<DailyOrderSummary> getMonthlyOrderSummary(DateTime month) {
+    final Map<String, DailyOrderSummary> grouped = {};
+
+    for (final order in customData) {
+      final date = _parseOrderDate(order.createdAt);
+
+      if (date == null) continue;
+
+      if (date.year != month.year || date.month != month.month) {
+        continue;
+      }
+
+      final key =
+          "${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}";
+
+      final summary = grouped.putIfAbsent(
+        key,
+        () => DailyOrderSummary(
+          date: DateTime(
+            date.year,
+            date.month,
+            date.day,
+          ),
+        ),
+      );
+
+      // One CustomOrdersTempList = one order
+      summary.orderCount++;
+
+      // Custom order is one item/order
+      summary.totalQuantity++;
+
+      // Use adjusted price when available,
+      // otherwise use normal price.
+      final amount = double.tryParse(
+            order.adjustedPrice ?? '',
+          ) ??
+          double.tryParse(
+            order.price ?? '',
+          ) ??
+          0;
+
+      summary.totalAmount += amount;
+    }
+
+    final result = grouped.values.toList();
+
+    result.sort(
+      (a, b) => b.date.compareTo(a.date),
+    );
+
+    return result;
+  }
+
+  /// ==========================================================
+  /// YEAR WISE SUMMARY
+  /// ==========================================================
+  List<MonthlyOrderSummary> getYearlyOrderSummary(int year) {
+    final Map<int, MonthlyOrderSummary> grouped = {};
+
+    for (final order in customData) {
+      final date = _parseOrderDate(order.createdAt);
+
+      if (date == null || date.year != year) {
+        continue;
+      }
+
+      final summary = grouped.putIfAbsent(
+        date.month,
+        () => MonthlyOrderSummary(
+          month: DateTime(year, date.month),
+        ),
+      );
+
+      // One custom order = one order
+      summary.orderCount++;
+
+      // One custom order = one item
+      summary.totalQuantity++;
+
+      // Adjusted price first, normal price fallback
+      final amount = double.tryParse(
+            order.adjustedPrice ?? '',
+          ) ??
+          double.tryParse(
+            order.price ?? '',
+          ) ??
+          0;
+
+      summary.totalAmount += amount;
+    }
+
+    final result = grouped.values.toList();
+
+    result.sort(
+      (a, b) => a.month.compareTo(b.month),
+    );
+
+    return result;
+  }
+
+  /// ITEM WISE SUMMARY FOR A PARTICULAR DATE
+  List<ItemOrderSummary> getItemSummaryForDate(DateTime selectedDate) {
+    final Map<String, ItemOrderSummary> grouped = {};
+
+    for (final order in customData) {
+      final date = _parseOrderDate(order.createdAt);
+
+      if (date == null) continue;
+
+      if (date.year != selectedDate.year ||
+          date.month != selectedDate.month ||
+          date.day != selectedDate.day) {
+        continue;
+      }
+
+      final itemName = (order.itemName ?? 'Unknown Item').trim();
+
+      final key = itemName.isEmpty ? 'Unknown Item' : itemName;
+
+      final item = grouped.putIfAbsent(
+        key,
+        () => ItemOrderSummary(
+          itemName: key,
+        ),
+      );
+
+      // One custom order = one item
+      item.quantity++;
+
+      final amount = double.tryParse(
+            order.adjustedPrice ?? '',
+          ) ??
+          double.tryParse(
+            order.price ?? '',
+          ) ??
+          0;
+
+      item.totalAmount += amount;
+    }
+
+    final result = grouped.values.toList();
+
+    result.sort(
+      (a, b) => b.totalAmount.compareTo(a.totalAmount),
+    );
+
+    return result;
+  }
+
+  // ==========================================================
+  // PRODUCT WISE SUMMARY
+  // ==========================================================
+
+  /// PRODUCT WISE SUMMARY FOR SELECTED MONTH
+  List<ProductOrderSummary> getMonthlyProductSummary(DateTime month) {
+    final Map<String, ProductOrderSummary> grouped = {};
+
+    for (final order in customData) {
+      final date = _parseOrderDate(order.createdAt);
+
+      if (date == null) continue;
+
+      // Only selected month
+      if (date.year != month.year || date.month != month.month) {
+        continue;
+      }
+
+      final itemName = (order.itemName ?? 'Unknown Item').trim();
+
+      if (itemName.isEmpty) continue;
+
+      /*
+     * CustomOrdersTempList has itemOptions.
+     *
+     * We keep it as the flavor/details value because
+     * Custom Orders does not have a separate flavorName field.
+     */
+      final flavorName = (order.itemOptions == null ||
+              order.itemOptions!.isEmpty ||
+              order.itemOptions == 'null')
+          ? null
+          : order.itemOptions;
+
+      final key = flavorName == null || flavorName.isEmpty
+          ? itemName
+          : '$itemName|$flavorName';
+
+      final product = grouped.putIfAbsent(
+        key,
+        () => ProductOrderSummary(
+          itemName: itemName,
+          flavorName: flavorName,
+        ),
+      );
+
+      // One CustomOrdersTempList = one quantity
+      product.totalQuantity++;
+
+      final amount = double.tryParse(
+            order.adjustedPrice ?? '',
+          ) ??
+          double.tryParse(
+            order.price ?? '',
+          ) ??
+          0;
+
+      product.totalAmount += amount;
+    }
+
+    final result = grouped.values.toList();
+
+    // Highest quantity first
+    result.sort(
+      (a, b) => b.totalQuantity.compareTo(a.totalQuantity),
+    );
+
+    return result;
+  }
+
+  /// DAILY BREAKDOWN FOR A PRODUCT
+  List<ProductDailySummary> getProductDailySummary(
+    DateTime month,
+    String itemName,
+    String? flavorName,
+  ) {
+    final Map<String, ProductDailySummary> grouped = {};
+
+    for (final order in customData) {
+      final date = _parseOrderDate(order.createdAt);
+
+      if (date == null) continue;
+
+      // Selected month
+      if (date.year != month.year || date.month != month.month) {
+        continue;
+      }
+
+      // Product match
+      final orderItemName = (order.itemName ?? 'Unknown Item').trim();
+
+      if (orderItemName != itemName) {
+        continue;
+      }
+
+      // Same itemOptions/flavor
+      final orderFlavorName = (order.itemOptions == null ||
+              order.itemOptions!.isEmpty ||
+              order.itemOptions == 'null')
+          ? null
+          : order.itemOptions;
+
+      if (orderFlavorName != flavorName) {
+        continue;
+      }
+
+      final key =
+          "${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}";
+
+      final daily = grouped.putIfAbsent(
+        key,
+        () => ProductDailySummary(
+          date: DateTime(
+            date.year,
+            date.month,
+            date.day,
+          ),
+        ),
+      );
+
+      // One custom order = one quantity
+      daily.quantity++;
+
+      final amount = double.tryParse(
+            order.adjustedPrice ?? '',
+          ) ??
+          double.tryParse(
+            order.price ?? '',
+          ) ??
+          0;
+
+      daily.totalAmount += amount;
+    }
+
+    final result = grouped.values.toList();
+
+    result.sort(
+      (a, b) => a.date.compareTo(b.date),
+    );
+
+    return result;
   }
 
   /* ------------------------------------------------------------------
@@ -176,12 +635,14 @@ class CustomOrderTempProviders extends ChangeNotifier {
     customData.clear();
     pending.clear();
     packed.clear();
+    manuallyAssigned.clear();
     dispatched.clear();
     rto.clear();
-    // canceled.clear();
     delivered.clear();
     unDelivered.clear();
     incorrectUsers.clear();
+    incorrectPacked.clear();
+    resendOrder.clear();
   }
 
   bool _isPackedStatus(String status) {
@@ -223,56 +684,140 @@ class CustomOrderTempProviders extends ChangeNotifier {
   }
 
   /// 📦 Generate courier pickup
+
   bool _isPreferredCourier(String name) {
-    final n = name.toLowerCase();
+    final n = name.toLowerCase().trim();
+
     return n.contains('xpressbees advantage') ||
         n.contains('amazon') ||
         n.contains('delhivery') ||
-        n.contains('blue dart');
+        n.contains('blue dart') ||
+        n.contains('xpressbees');
   }
 
-  int _courierPriority(String name) {
-    final n = name.toLowerCase();
+  String? _getCourierId(ServiceAbility? serviceAbility) {
+    if (serviceAbility == null) {
+      return null;
+    }
 
-    if (n.contains('xpressbees advantage')) return 1;
-    if (n.contains('amazon')) return 2;
-    if (n.contains('delhivery')) return 3;
-    if (n.contains('blue dart')) return 4;
+    // 1. First priority: recommended courier ID
+    final recommendedId =
+        serviceAbility.recommendedCourierCompanyId?.toString().trim();
 
-    return 999;
+    if (recommendedId != null &&
+        recommendedId.isNotEmpty &&
+        recommendedId != 'null') {
+      debugPrint("Using recommended courier ID: $recommendedId");
+      return recommendedId;
+    }
+
+    // 2. Get all available courier partners
+    final couriers = serviceAbility.availableCourierCompanies;
+
+    if (couriers.isEmpty) {
+      debugPrint("No available courier partners found.");
+      return null;
+    }
+
+    // 3. Check couriers one by one
+    for (int i = 0; i < couriers.length; i++) {
+      final courier = couriers[i];
+
+      final courierName = (courier.courierName ?? '').trim();
+      final courierNameLower = courierName.toLowerCase();
+
+      final courierId = courier.courierCompanyId?.toString().trim();
+
+      debugPrint(
+        "Checking courier [${i + 1}/${couriers.length}]: "
+        "$courierName | ID: $courierId",
+      );
+
+      // 🚫 Skip AIR courier and check next partner
+      if (courierNameLower.contains('air')) {
+        debugPrint(
+          "Skipping AIR courier: $courierName",
+        );
+        continue;
+      }
+
+      // 🚫 Skip if not one of our preferred couriers
+      if (!_isPreferredCourier(courierName)) {
+        debugPrint(
+          "Skipping non-preferred courier: $courierName",
+        );
+        continue;
+      }
+
+      // 🚫 Skip invalid courier ID
+      if (courierId == null || courierId.isEmpty || courierId == 'null') {
+        debugPrint(
+          "Skipping courier with invalid ID: $courierName",
+        );
+        continue;
+      }
+
+      // ✅ First valid preferred non-AIR courier
+      debugPrint(
+        "Selected courier: $courierName | ID: $courierId",
+      );
+
+      return courierId;
+    }
+
+    // ❌ Nothing suitable found
+    debugPrint(
+      "No eligible preferred non-AIR courier found.",
+    );
+
+    return null;
   }
-
-  // bool _isPreferredCourier(String name) {
-  //   final n = name.toLowerCase();
-  //   return n.contains('delhivery') ||
-  //       n.contains('amazon') ||
-  //       n.contains('blue dart');
-  // }
-  //
-  // int _courierPriority(String name) {
-  //   final n = name.toLowerCase();
-  //
-  //   if (n.contains('delhivery')) return 1;
-  //   if (n.contains('amazon')) return 2;
-  //   if (n.contains('blue dart')) return 3;
-  //
-  //   return 999;
-  // }
 
   Future<void> sendStatus(
-    BuildContext context,
-    String razorpayId,
-    String pinCode, {
-    bool isDialog = false,
-  }) async {
+      BuildContext context, String razorpayId, String pinCode,
+      {bool isDialog = false}) async {
     setLoading(true, LoadingType.getCourier);
+
     try {
+      // ==========================================================
+      // 1️⃣ VALIDATE PACKAGE DETAILS
+      // ==========================================================
+
+      final weight = weightController.text.trim();
+      final length = lengthController.text.trim();
+      final breadth = breadthController.text.trim();
+      final height = heightController.text.trim();
+
+      debugPrint("==========================================");
+      debugPrint("📦 PACKAGE DETAILS");
+      debugPrint("Weight  : $weight");
+      debugPrint("Length  : $length");
+      debugPrint("Breadth : $breadth");
+      debugPrint("Height  : $height");
+      debugPrint("==========================================");
+
+      if (weight.isEmpty ||
+          length.isEmpty ||
+          breadth.isEmpty ||
+          height.isEmpty) {
+        DialogHelper.showErrorDialog(
+          context,
+          "Error",
+          "Please enter weight and package dimensions.",
+        );
+        return;
+      }
+
+      // ==========================================================
+      // 2️⃣ CHECK COURIER AVAILABILITY
+      // ==========================================================
+
       final response = await NetworkService.post(
         GwcApi.serviceAvailabilityApiUrl,
         {
           "pickup_postcode": "560092",
           "delivery_postcode": pinCode,
-          "weight": weightController.text,
+          "weight": weight,
           "cod": "0",
         },
       );
@@ -281,13 +826,19 @@ class CustomOrderTempProviders extends ChangeNotifier {
 
       if (availability.status == 422) {
         DialogHelper.showErrorDialog(
-            context, "Error", "Invalid Delivery Pincode");
+          context,
+          "Error",
+          "Invalid Delivery Pincode",
+        );
         return;
       }
 
       if (availability.status != 200) {
         DialogHelper.showErrorDialog(
-            context, "Error", availability.message ?? '');
+          context,
+          "Error",
+          availability.message ?? '',
+        );
         return;
       }
 
@@ -309,113 +860,400 @@ class CustomOrderTempProviders extends ChangeNotifier {
         return;
       }
 
-      // ✅ filter and sort by priority
-      final couriers = (availability.data?.data?.availableCourierCompanies ??
-              [])
-          .where((c) => _isPreferredCourier(c.courierName ?? ''))
-          .toList()
-        ..sort((a, b) => _courierPriority(a.courierName ?? '')
-            .compareTo(_courierPriority(b.courierName ?? '')));
+      // ==========================================================
+      // 3️⃣ GET COURIER ID
+      // ==========================================================
 
-      if (couriers.isEmpty) {
+      final serviceAbility = availability.data?.data;
+
+      final courierId = _getCourierId(serviceAbility);
+
+      if (courierId == null || courierId.isEmpty || courierId == 'null') {
         DialogHelper.showErrorDialog(
-            context, "Error", "No suitable courier found.");
+          context,
+          "Courier Not Available",
+          "No eligible courier partner found. Please check the "
+              "available courier partners and try again.",
+        );
         return;
       }
 
-      await _generatePickup(context, couriers, razorpayId, isDialog);
+      debugPrint("SELECTED COURIER ID: $courierId");
+
+      await _generatePickup(context, courierId, razorpayId, isDialog);
     } catch (e, st) {
-      log('sendStatus error', error: e, stackTrace: st);
+      log(
+        'sendStatus error',
+        error: e,
+        stackTrace: st,
+      );
+
       DialogHelper.showErrorDialog(context, "Error", e.toString());
     } finally {
       setLoading(false, LoadingType.getCourier);
     }
   }
 
+  /// 📦 Generate courier pickup
   Future<void> _generatePickup(
     BuildContext context,
-    List<AvailableCourierCompany> couriers,
+    String courierId,
     String razorpayId,
     bool closeDialogFirst,
   ) async {
-    for (final courier in couriers) {
-      /// 🚫 Safety: stop if already completed
-      if (!isLoading(LoadingType.getCourier)) return;
+    final weight = weightController.text.trim();
+    final length = lengthController.text.trim();
+    final breadth = breadthController.text.trim();
+    final height = heightController.text.trim();
 
-      final body = {
-        "weight": weightController.text,
-        "length": lengthController.text,
-        "breadth": breadthController.text,
-        "height": heightController.text,
-        "courier_id": courier.courierCompanyId ?? '',
-        "custom_order_temp_id": razorpayId,
-      };
+    final body = <String, dynamic>{
+      "weight": weight,
+      "length": length,
+      "breadth": breadth,
+      "height": height,
+      "courier_id": courierId,
+      "custom_order_temp_id": razorpayId,
+    };
 
-      try {
-        final response =
-            await NetworkService.post(GwcApi.submitCustomOrdersTemp, body);
+    debugPrint("==========================================");
+    debugPrint("SUBMIT COURIER");
+    debugPrint("Weight  : $weight");
+    debugPrint("Length  : $length");
+    debugPrint("Breadth : $breadth");
+    debugPrint("Height  : $height");
+    debugPrint("Courier : $courierId");
+    debugPrint("Order   : $razorpayId");
+    debugPrint("BODY    : $body");
+    debugPrint("==========================================");
 
-        final model = SubmitCustomOrdersTempModel.fromJson(response);
+    try {
+      // 1. Submit courier order
+      final response = await NetworkService.post(
+        GwcApi.submitCustomOrdersTemp,
+        body,
+      );
 
-        if (model.success == true) {
-          /// ✅ STOP further execution immediately
-          setLoading(false, LoadingType.getCourier);
+      debugPrint("COURIER RESPONSE TYPE: ${response.runtimeType}");
+      debugPrint("COURIER RESPONSE: $response");
 
-          _clearControllers();
+      // 2. Parse response
+      final model = SubmitCustomOrdersTempModel.fromJson(response);
 
-          if (closeDialogFirst) {
-            Navigator.of(context, rootNavigator: true).pop();
-            removeFromPending(int.parse(razorpayId));
-          } else {
-            Navigator.of(context).pushReplacement(
-              MaterialPageRoute(
-                builder: (_) => const DashboardScreen(index: 2, tapIndex: 1),
-              ),
-            );
-          }
+      if (model.success != true) {
+        debugPrint("Courier submission failed: ${model.message}");
 
-          final labelUrl = model.data?.payload?.labelUrl;
-
-          if (labelUrl != null && labelUrl.isNotEmpty) {
-            final uri = Uri(
-              path: '/labels',
-              queryParameters: {
-                'label': labelUrl,
-                'title': 'Shipping Label',
-                'courierName': model.data?.payload?.courierName ?? '',
-                'from': "custom",
-                'tabIndex': '0',
-              },
-            ).toString();
-
-            NavigationHelper.goReplace(context, uri);
-          }
-
+        if (context.mounted) {
           GwcApi().showSnackBar(
             context,
-            model.message ?? 'Success',
-            isError: false,
+            model.message ?? "Courier submission failed.",
+            isError: true,
             isTopRight: true,
           );
+        }
+        return;
+      }
 
-          return; // 🔥 VERY IMPORTANT (stop loop)
+      // 3. Extract payload safely
+      final payload = model.data?.payload;
+
+      if (payload == null) {
+        debugPrint("Courier order succeeded, but payload is missing.");
+
+        if (context.mounted) {
+          GwcApi().showSnackBar(
+            context,
+            "Courier order created, but shipment details are missing.",
+            isError: true,
+            isTopRight: true,
+          );
+        }
+        return;
+      }
+
+      // shipment_id is an integer in the API response.
+      final dynamic rawShipmentId = payload.shipmentId;
+      final String shipmentId = rawShipmentId?.toString().trim() ?? '';
+
+      final String labelUrl = payload.labelUrl?.toString().trim() ?? '';
+
+      debugPrint("SHIPMENT ID: $shipmentId");
+      debugPrint("LABEL URL: $labelUrl");
+      // debugPrint("AWB CODE: ${payload.awbCode}");
+      debugPrint("COURIER NAME: ${payload.courierName}");
+
+      // 4. Clear package fields after successful API submission
+      _clearControllers();
+
+      // 5. Close dialog or return to dashboard
+      if (closeDialogFirst) {
+        if (context.mounted) {
+          Navigator.of(context, rootNavigator: true).pop();
         }
 
-        debugPrint("❌ ${courier.courierName} failed, trying next...");
-      } catch (e) {
-        debugPrint("⚠️ ${courier.courierName} error, trying next...");
+        final int? orderId = int.tryParse(razorpayId);
+
+        if (orderId != null) {
+          removeFromPending(orderId);
+        }
+      } else {
+        if (context.mounted) {
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute(
+              builder: (_) => const DashboardScreen(index: 2, tapIndex: 1),
+            ),
+          );
+        }
       }
+
+      // 6. Navigate to label page when the URL and shipment ID are valid
+      final parsedLabelUri = Uri.tryParse(labelUrl);
+
+      final bool validLabelUrl = parsedLabelUri != null &&
+          (parsedLabelUri.scheme == 'https' ||
+              parsedLabelUri.scheme == 'http') &&
+          parsedLabelUri.host.isNotEmpty;
+
+      if (shipmentId.isNotEmpty &&
+          shipmentId != 'null' &&
+          validLabelUrl &&
+          context.mounted) {
+        final uri = Uri(
+          path: '/all_orders_label',
+          queryParameters: {
+            'shipmentId': shipmentId,
+            'title': 'Label',
+            'tabIndex': '0',
+            'from': 'custom',
+          },
+        );
+
+        NavigationHelper.goReplace(
+          context,
+          uri.toString(),
+        );
+      } else {
+        debugPrint(
+          "Label navigation skipped. "
+          "Shipment ID: $shipmentId, Valid label URL: $validLabelUrl",
+        );
+      }
+
+      // 7. Show success message
+      if (context.mounted) {
+        GwcApi().showSnackBar(
+          context,
+          model.message ?? "Courier order created successfully!",
+          isError: false,
+          isTopRight: true,
+        );
+      }
+    } catch (e, stackTrace) {
+      log(
+        '_generatePickup error',
+        error: e,
+        stackTrace: stackTrace,
+      );
+
+      if (context.mounted) {
+        GwcApi().showSnackBar(
+          context,
+          "Courier response processing failed: $e",
+          isError: true,
+          isTopRight: true,
+        );
+      }
+    } finally {
+      // Reset loading state
+      setLoading(false, LoadingType.getCourier);
     }
-
-    /// ❌ All failed
-    setLoading(false, LoadingType.getCourier);
-
-    GwcApi().showSnackBar(
-      context,
-      "All courier attempts failed. Try again later.",
-      isError: true,
-    );
   }
+
+  // 📦 Generate courier pickup
+  // int _courierPriority(String name) {
+  //   final n = name.toLowerCase();
+  //
+  //   if (n.contains('xpressbees advantage')) return 1;
+  //   if (n.contains('amazon')) return 2;
+  //   if (n.contains('delhivery')) return 3;
+  //   if (n.contains('blue dart')) return 4;
+  //
+  //   return 999;
+  // }
+
+  // bool _isPreferredCourier(String name) {
+  //   final n = name.toLowerCase();
+  //   return n.contains('delhivery') ||
+  //       n.contains('amazon') ||
+  //       n.contains('blue dart');
+  // }
+  //
+  // int _courierPriority(String name) {
+  //   final n = name.toLowerCase();
+  //
+  //   if (n.contains('delhivery')) return 1;
+  //   if (n.contains('amazon')) return 2;
+  //   if (n.contains('blue dart')) return 3;
+  //
+  //   return 999;
+  // }
+
+  // Future<void> sendStatus(
+  //   BuildContext context,
+  //   String razorpayId,
+  //   String pinCode, {
+  //   bool isDialog = false,
+  // }) async {
+  //   setLoading(true, LoadingType.getCourier);
+  //   try {
+  //     final response = await NetworkService.post(
+  //       GwcApi.serviceAvailabilityApiUrl,
+  //       {
+  //         "pickup_postcode": "560092",
+  //         "delivery_postcode": pinCode,
+  //         "weight": weightController.text,
+  //         "cod": "0",
+  //       },
+  //     );
+  //
+  //     final availability = GetServiceAbilityModel.fromJson(response);
+  //
+  //     if (availability.status == 422) {
+  //       DialogHelper.showErrorDialog(
+  //           context, "Error", "Invalid Delivery Pincode");
+  //       return;
+  //     }
+  //
+  //     if (availability.status != 200) {
+  //       DialogHelper.showErrorDialog(
+  //           context, "Error", availability.message ?? '');
+  //       return;
+  //     }
+  //
+  //     if (availability.data?.status == "404") {
+  //       DialogHelper.showErrorDialog(
+  //         context,
+  //         "Invalid Pincode",
+  //         availability.data?.message ?? "Invalid delivery pin code",
+  //       );
+  //       return;
+  //     }
+  //
+  //     if (availability.data?.status != "200") {
+  //       DialogHelper.showErrorDialog(
+  //         context,
+  //         "Error",
+  //         "Courier service not available.",
+  //       );
+  //       return;
+  //     }
+  //
+  //     // ✅ filter and sort by priority
+  //     final couriers = (availability.data?.data?.availableCourierCompanies ??
+  //             [])
+  //         .where((c) => _isPreferredCourier(c.courierName ?? ''))
+  //         .toList()
+  //       ..sort((a, b) => _courierPriority(a.courierName ?? '')
+  //           .compareTo(_courierPriority(b.courierName ?? '')));
+  //
+  //     if (couriers.isEmpty) {
+  //       DialogHelper.showErrorDialog(
+  //           context, "Error", "No suitable courier found.");
+  //       return;
+  //     }
+  //
+  //     await _generatePickup(context, couriers, razorpayId, isDialog);
+  //   } catch (e, st) {
+  //     log('sendStatus error', error: e, stackTrace: st);
+  //     DialogHelper.showErrorDialog(context, "Error", e.toString());
+  //   } finally {
+  //     setLoading(false, LoadingType.getCourier);
+  //   }
+  // }
+
+  // Future<void> _generatePickup(
+  //   BuildContext context,
+  //   List<AvailableCourierCompany> couriers,
+  //   String razorpayId,
+  //   bool closeDialogFirst,
+  // ) async {
+  //   for (final courier in couriers) {
+  //     /// 🚫 Safety: stop if already completed
+  //     if (!isLoading(LoadingType.getCourier)) return;
+  //
+  //     final body = {
+  //       "weight": weightController.text,
+  //       "length": lengthController.text,
+  //       "breadth": breadthController.text,
+  //       "height": heightController.text,
+  //       "courier_id": courier.courierCompanyId ?? '',
+  //       "custom_order_temp_id": razorpayId,
+  //     };
+  //
+  //     try {
+  //       final response =
+  //           await NetworkService.post(GwcApi.submitCustomOrdersTemp, body);
+  //
+  //       final model = SubmitCustomOrdersTempModel.fromJson(response);
+  //
+  //       if (model.success == true) {
+  //         /// ✅ STOP further execution immediately
+  //         setLoading(false, LoadingType.getCourier);
+  //
+  //         _clearControllers();
+  //
+  //         if (closeDialogFirst) {
+  //           Navigator.of(context, rootNavigator: true).pop();
+  //           removeFromPending(int.parse(razorpayId));
+  //         } else {
+  //           Navigator.of(context).pushReplacement(
+  //             MaterialPageRoute(
+  //               builder: (_) => const DashboardScreen(index: 2, tapIndex: 1),
+  //             ),
+  //           );
+  //         }
+  //
+  //         final labelUrl = model.data?.payload?.labelUrl;
+  //
+  //         if (labelUrl != null && labelUrl.isNotEmpty) {
+  //           final uri = Uri(
+  //             path: '/labels',
+  //             queryParameters: {
+  //               'label': labelUrl,
+  //               'title': 'Shipping Label',
+  //               'courierName': model.data?.payload?.courierName ?? '',
+  //               'from': "custom",
+  //               'tabIndex': '0',
+  //             },
+  //           ).toString();
+  //
+  //           NavigationHelper.goReplace(context, uri);
+  //         }
+  //
+  //         GwcApi().showSnackBar(
+  //           context,
+  //           model.message ?? 'Success',
+  //           isError: false,
+  //           isTopRight: true,
+  //         );
+  //
+  //         return; // 🔥 VERY IMPORTANT (stop loop)
+  //       }
+  //
+  //       debugPrint("❌ ${courier.courierName} failed, trying next...");
+  //     } catch (e) {
+  //       debugPrint("⚠️ ${courier.courierName} error, trying next...");
+  //     }
+  //   }
+  //
+  //   /// ❌ All failed
+  //   setLoading(false, LoadingType.getCourier);
+  //
+  //   GwcApi().showSnackBar(
+  //     context,
+  //     "All courier attempts failed. Try again later.",
+  //     isError: true,
+  //   );
+  // }
 
   Future<void> updateOrder(
     BuildContext context,
@@ -707,4 +1545,252 @@ class CustomOrderTempProviders extends ChangeNotifier {
     selectedFiles.clear();
     notifyListeners();
   }
+
+  PlatformFile? selectedPdf;
+
+  void setSelectedPdf(PlatformFile? file) {
+    selectedPdf = file;
+    notifyListeners();
+  }
+
+  void clearSelectedPdf() {
+    selectedPdf = null;
+    notifyListeners();
+  }
+
+  Future<void> manualAssignCustomOrder({
+    required BuildContext context,
+    required String orderId,
+    required String awbNumber,
+    required String courierPartner,
+    required String notes,
+    required String tabIndex,
+  }) async {
+    if (selectedPdf == null) {
+      handleError(context, "Please select a PDF label");
+      return;
+    }
+
+    final pdf = selectedPdf!;
+
+    if (pdf.bytes == null || pdf.bytes!.isEmpty) {
+      handleError(context, "Unable to read selected PDF");
+      return;
+    }
+
+    setLoading(true, LoadingType.uploadPdf);
+
+    try {
+      final request = http.MultipartRequest(
+        'POST',
+        Uri.parse(GwcApi.manualAssignCustomOrderApiUrl),
+      );
+
+      final token = NetworkService.getHeaderToken();
+
+      if (token != null && token.trim().isNotEmpty) {
+        request.headers['Authorization'] = token;
+      }
+
+      request.headers['Accept'] = 'application/json';
+
+      // Text fields
+      request.fields['order_id'] = orderId.trim();
+      request.fields['awb_number'] = awbNumber.trim();
+      request.fields['courier_partner'] = courierPartner.trim();
+      request.fields['notes'] = notes.trim();
+
+      // PDF label
+      request.files.add(
+        http.MultipartFile.fromBytes(
+          'label',
+          pdf.bytes!,
+          filename: pdf.name,
+        ),
+      );
+
+      debugPrint("======================================");
+      debugPrint("MANUAL ASSIGN CUSTOM ORDER");
+      debugPrint("Order ID   : $orderId");
+      debugPrint("AWB Number : $awbNumber");
+      debugPrint("Courier    : $courierPartner");
+      debugPrint("Notes      : $notes");
+      debugPrint("PDF        : ${pdf.name}");
+      debugPrint("======================================");
+
+      final streamed = await request.send().timeout(
+            const Duration(seconds: 60),
+          );
+
+      final response = await http.Response.fromStream(streamed);
+
+      debugPrint("STATUS CODE : ${response.statusCode}");
+      debugPrint("RESPONSE    : ${response.body}");
+
+      // Decode response only once
+      dynamic decoded;
+
+      try {
+        decoded = jsonDecode(response.body);
+      } catch (e) {
+        debugPrint("JSON decode error: $e");
+      }
+
+      final Map<String, dynamic>? responseData =
+          decoded is Map<String, dynamic> ? decoded : null;
+
+      final message =
+          responseData?['message']?.toString() ?? "Something went wrong";
+
+      final isSuccess =
+          (response.statusCode == 200 || response.statusCode == 201) &&
+              responseData?['status'] == true;
+
+      if (!isSuccess) {
+        if (context.mounted) {
+          handleError(context, message);
+        }
+        return;
+      }
+
+      // Extract returned data safely
+      final data = responseData?['data'];
+
+      final Map<String, dynamic>? orderData =
+          data is Map<String, dynamic> ? data : null;
+
+      final labelUrl = orderData?['label_url']?.toString().trim() ?? '';
+      final returnedCourier =
+          orderData?['courier_partner']?.toString().trim() ?? '';
+
+      // Clear selected PDF after successful assignment
+      clearSelectedPdf();
+
+      if (!context.mounted) return;
+
+      // Close the assignment popup
+      Navigator.of(context, rootNavigator: true).pop();
+
+      // Show success message
+      GwcApi().showSnackBar(
+        context,
+        message,
+        isError: false,
+        isTopRight: true,
+      );
+
+      // Navigate to the label page only when the URL is valid
+      final parsedLabelUri = Uri.tryParse(labelUrl);
+
+      if (labelUrl.isNotEmpty &&
+          parsedLabelUri != null &&
+          (parsedLabelUri.scheme == 'https' ||
+              parsedLabelUri.scheme == 'http') &&
+          parsedLabelUri.host.isNotEmpty) {
+        if (await canLaunchUrl(Uri.parse(labelUrl))) {
+          launch(labelUrl);
+        } else {
+          // can't launch url, there is some error
+          throw "Could not launch $labelUrl";
+        }
+
+        // final uri = Uri(
+        //   path: '/labels',
+        //   queryParameters: {
+        //     'label': labelUrl,
+        //     'title': 'Shipping Label',
+        //     'courierName': returnedCourier.isNotEmpty
+        //         ? returnedCourier
+        //         : courierPartner.trim(),
+        //     'from': 'custom',
+        //     'tabIndex': '0',
+        //   },
+        // ).toString();
+        //
+        // NavigationHelper.goReplace(context, uri);
+      } else {
+        debugPrint("Label URL missing or invalid: $labelUrl");
+      }
+    } catch (e, st) {
+      log(
+        'manualAssignCustomOrder error',
+        error: e,
+        stackTrace: st,
+      );
+
+      if (context.mounted) {
+        handleError(context, "Upload failed. Please try again.");
+      }
+    } finally {
+      setLoading(false, LoadingType.uploadPdf);
+    }
+  }
+}
+
+class DailyOrderSummary {
+  final DateTime date;
+  int orderCount;
+  double totalAmount;
+  int totalQuantity;
+
+  DailyOrderSummary({
+    required this.date,
+    this.orderCount = 0,
+    this.totalAmount = 0,
+    this.totalQuantity = 0,
+  });
+}
+
+class ItemOrderSummary {
+  final String itemName;
+  final String? flavorName;
+  int quantity;
+  double totalAmount;
+
+  ItemOrderSummary({
+    required this.itemName,
+    this.flavorName,
+    this.quantity = 0,
+    this.totalAmount = 0,
+  });
+}
+
+class ProductOrderSummary {
+  final String itemName;
+  final String? flavorName;
+  int totalQuantity;
+  double totalAmount;
+
+  ProductOrderSummary({
+    required this.itemName,
+    this.flavorName,
+    this.totalQuantity = 0,
+    this.totalAmount = 0,
+  });
+}
+
+class ProductDailySummary {
+  final DateTime date;
+  int quantity;
+  double totalAmount;
+
+  ProductDailySummary({
+    required this.date,
+    this.quantity = 0,
+    this.totalAmount = 0,
+  });
+}
+
+class MonthlyOrderSummary {
+  final DateTime month;
+  int orderCount;
+  double totalAmount;
+  int totalQuantity;
+
+  MonthlyOrderSummary({
+    required this.month,
+    this.orderCount = 0,
+    this.totalAmount = 0,
+    this.totalQuantity = 0,
+  });
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:gwc_shipping_web/utils/responsive_helper.dart';
 
 import '../utils/constants.dart';
 
@@ -75,11 +76,17 @@ class DashBoardScreen {
 }
 
 class TabBarText {
+  final BuildContext context;
+
+  TabBarText(this.context);
+
+  bool get isDesktop => ResponsiveHelper(context).isDesktop;
+
   TextStyle selectedText() {
     return TextStyle(
-      fontFamily: fontMedium,
+      fontFamily: fontBold,
       color: newBlackColor,
-      fontSize: fontSize14,
+      fontSize: isDesktop ? fontSize13 : fontSize12,
     );
   }
 
@@ -87,7 +94,7 @@ class TabBarText {
     return TextStyle(
       fontFamily: fontBook,
       color: lightTextColor,
-      fontSize: fontSize12,
+      fontSize: isDesktop ? fontSize12 : fontSize11,
     );
   }
 

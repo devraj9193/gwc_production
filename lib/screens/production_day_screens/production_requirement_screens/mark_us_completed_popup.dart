@@ -1,5 +1,6 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_sizer/flutter_sizer.dart';
 import 'package:provider/provider.dart';
 
@@ -87,8 +88,8 @@ class _MarkUsCompletedPopupState extends State<MarkUsCompletedPopup> {
 
           return CommonDialog(
             title: widget.mode == DialogMode.create
-                ? "Mark us Completed"
-                : "Edit Mark us Completed",
+                ? "Mark as Completed"
+                : "Edit Mark as Completed",
             primaryButtonText:
                 widget.mode == DialogMode.create ? 'Submit' : 'Update',
             isButtons: true,
@@ -117,7 +118,7 @@ class _MarkUsCompletedPopupState extends State<MarkUsCompletedPopup> {
                     }
                   },
             content: Form(
-              key: formKey, // FIXED
+              key: formKey, autovalidateMode: AutovalidateMode.onUserInteraction,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -168,13 +169,29 @@ class _MarkUsCompletedPopupState extends State<MarkUsCompletedPopup> {
                       controller: outputQtyController,
                       hintText: "Output Quantity",
                       prefixIcon: Icons.factory_outlined,
-                      keyboardType: TextInputType.text,
+                      keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
+                      inputFormatters: [
+                        FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*')),
+                      ],
                       textInputAction: TextInputAction.next,
                       borderType: TextFieldBorderType.full,
                       validator: (value) {
                         if (value == null || value.trim().isEmpty) {
                           return 'Please enter Output Quantity';
                         }
+
+                        final outputQty = double.tryParse(value.trim());
+                        final reqQty = double.tryParse(reqQtyController.text.trim());
+
+                        if (outputQty == null || outputQty < 0) {
+                          return 'Please enter a valid quantity';
+                        }
+
+                        // if (reqQty != null && outputQty > reqQty) {
+                        //   return 'Output quantity cannot exceed required quantity';
+                        // }
+
                         return null;
                       },
                     ),
@@ -205,7 +222,7 @@ class _MarkUsCompletedPopupState extends State<MarkUsCompletedPopup> {
                     isRequired: true,
                     child: CommonFilePicker(
                       fileType: 'image',
-                      allowMultiple: true,
+                      allowMultiple: true,cameraOnly: true,
                       onFilesSelected: (files) {
                         photos = files;
                       },

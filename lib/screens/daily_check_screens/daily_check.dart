@@ -38,6 +38,10 @@ class _DailyCheckState extends State<DailyCheck> with TickerProviderStateMixin {
 
   List<String> type = ["Opening", "Closing"];
 
+  bool isReviewed(DailyChecks check) {
+    return (check.reviewStatus ?? '').trim().toLowerCase() == 'reviewed';
+  }
+
   @override
   void initState() {
     super.initState();
@@ -534,7 +538,15 @@ class _DailyCheckState extends State<DailyCheck> with TickerProviderStateMixin {
   }
 
   Widget dateGroupCard(
-      String date, List<DailyChecks> records, ResponsiveHelper responsive) {
+      String date,
+      List<DailyChecks> records,
+      ResponsiveHelper responsive,
+      ) {
+    // Hide reviewed records for this date.
+    final pendingRecords = records
+        .where((record) => !isReviewed(record))
+        .toList();
+
     return Container(
       margin: EdgeInsets.only(bottom: 2.h),
       padding: const EdgeInsets.all(20),
@@ -552,15 +564,20 @@ class _DailyCheckState extends State<DailyCheck> with TickerProviderStateMixin {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          /// HEADER
+          // DATE HEADER
           Row(
             children: [
               Container(
-                padding: EdgeInsets.symmetric(horizontal: 1.w, vertical: 1.h),
+                padding: EdgeInsets.symmetric(
+                  horizontal: 1.w,
+                  vertical: 1.h,
+                ),
                 decoration: BoxDecoration(
-                  color: gSecondaryColor.withAlpha(05),
+                  color: gSecondaryColor.withAlpha(5),
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: gSecondaryColor.withAlpha(20)),
+                  border: Border.all(
+                    color: gSecondaryColor.withAlpha(20),
+                  ),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -583,15 +600,20 @@ class _DailyCheckState extends State<DailyCheck> with TickerProviderStateMixin {
                 ),
               ),
               const Spacer(),
-              Container(
-                padding: EdgeInsets.symmetric(horizontal: 1.w, vertical: 1.h),
+              if(pendingRecords.isNotEmpty) Container(
+                padding: EdgeInsets.symmetric(
+                  horizontal: 1.w,
+                  vertical: 1.h,
+                ),
                 decoration: BoxDecoration(
-                  color: kNumberCircleGreen.withAlpha(05),
+                  color: kNumberCircleGreen.withAlpha(5),
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: kNumberCircleGreen.withAlpha(20)),
+                  border: Border.all(
+                    color: kNumberCircleGreen.withAlpha(20),
+                  ),
                 ),
                 child: Text(
-                  "${records.length} Updates",
+                  "${pendingRecords.length} Updates",
                   style: TextStyle(
                     color: kNumberCircleGreen,
                     fontFamily: fontMedium,
@@ -604,22 +626,48 @@ class _DailyCheckState extends State<DailyCheck> with TickerProviderStateMixin {
 
           SizedBox(height: 2.h),
 
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: records.length,
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: responsive.isDesktop ? 4 : 2,
-              crossAxisSpacing: 16,
-              mainAxisSpacing: 16,
-              childAspectRatio: 1.1,
+          // CONTENT
+          if (pendingRecords.isEmpty)
+            Padding(
+              padding: EdgeInsets.symmetric(vertical: 3.h),
+              child: Center(
+                child: Column(
+                  children: [
+                    Icon(
+                      Icons.check_circle_outline,
+                      color: Colors.green,
+                      size: 4.h,
+                    ),
+                    SizedBox(height: 1.h),
+                    Text(
+                      "All daily checks for this date have been reviewed.",
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: Colors.green,
+                        fontFamily: fontMedium,
+                        fontSize: fontSize11,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          else
+            GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: pendingRecords.length,
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: responsive.isDesktop ? 4 : 2,
+                crossAxisSpacing: 16,
+                mainAxisSpacing: 16,
+                childAspectRatio: 1.1,
+              ),
+              itemBuilder: (_, index) {
+                final item = pendingRecords[index];
+                return _imageCard(item, responsive);
+              },
             ),
-            itemBuilder: (_, index) {
-              final item = records[index];
-
-              return _imageCard(item, responsive);
-            },
-          ),
         ],
       ),
     );

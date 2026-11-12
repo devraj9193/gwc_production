@@ -70,8 +70,8 @@ class _DeductRawMaterialStockState extends State<DeductRawMaterialStock>
                   isScrollable: true,
                   labelPadding: EdgeInsets.only(
                       left: 1.5.w, right: 3.w, top: 1.h, bottom: 1.h),
-                  labelStyle: TabBarText().selectedText(),
-                  unselectedLabelStyle: TabBarText().unSelectedText(),
+                  labelStyle: TabBarText(context).selectedText(),
+                  unselectedLabelStyle: TabBarText(context).unSelectedText(),
                   indicatorColor: tapIndicatorColor,
                   tabs: [
                     buildTapCount("Deduct Raw Material Stock", 0),

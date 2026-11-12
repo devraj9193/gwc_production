@@ -118,7 +118,7 @@ class _UploadScreenState extends State<UploadScreen> {
                                                     .headingText()),
                                           ),
                                         ),
-                                        provider.isLoading(LoadingType.orderedGetUpload)
+                                        provider.isLoading(ProgramLoadingType.orderedGetUpload)
                                             ? const Center(child: LoadingIndicator())
                                             : uploadSectionWidget(provider, responsive),
                                       ],
@@ -185,7 +185,7 @@ class _UploadScreenState extends State<UploadScreen> {
             child: IntrinsicWidth(
               child: ButtonWidget(
                 text: "Submit",
-                onPressed: provider.isLoading(LoadingType.orderedSubmitUpload)
+                onPressed: provider.isLoading(ProgramLoadingType.orderedSubmitUpload)
                     ? () {}
                     : () {
                         if (widget.fromAdditionalOrder) {
@@ -210,7 +210,7 @@ class _UploadScreenState extends State<UploadScreen> {
                           }
                         }
                       },
-                isLoading: provider.isLoading(LoadingType.orderedSubmitUpload),
+                isLoading: provider.isLoading(ProgramLoadingType.orderedSubmitUpload),
                 radius: 8,
                 // buttonWidth: isMobile ? 15.w : 10.w,
               ),
@@ -237,7 +237,7 @@ class _UploadScreenState extends State<UploadScreen> {
           ),
         ],
       ),
-      child: provider.isLoading(LoadingType.orderedGetUpload)
+      child: provider.isLoading(ProgramLoadingType.orderedGetUpload)
           ? const Center(child: LoadingIndicator())
           : Column(
         crossAxisAlignment: CrossAxisAlignment.start,

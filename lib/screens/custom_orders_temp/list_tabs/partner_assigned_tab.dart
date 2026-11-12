@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_sizer/flutter_sizer.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
+import '../../../common_widget/button/common_circle_icon_button.dart';
 import '../../../common_widget/list/awb_copy_row.dart';
 import '../../../common_widget/list/group_title_row.dart';
 import '../../../common_widget/list/search_and_filter.dart';
@@ -13,7 +15,9 @@ import '../../../controller/providers/search_filter_provider.dart';
 import '../../../utils/common_screen_widget.dart';
 import '../../../utils/common_utils.dart';
 import '../../../utils/constants.dart';
+import '../../../utils/navigation_helper.dart';
 import '../../../utils/opacity_to_alpha.dart';
+import '../../../utils/responsive_helper.dart';
 import '../../../utils/shipping_member_storage.dart';
 import '../../../widgets/common_divider.dart';
 import '../../../widgets/location_labels_buttons.dart';
@@ -31,12 +35,15 @@ class PartnerAssignedTab extends StatefulWidget {
   final UserDetails? userDetails;
   final bool isPartnerAssigned;
   final String tabIndex;
+  final bool isManuallyAssigned;
   const PartnerAssignedTab({
     super.key,
     required this.item,
     this.userDetails,
     required this.tapIndex,
-    this.isPartnerAssigned = false, required this.tabIndex,
+    this.isManuallyAssigned = false,
+    this.isPartnerAssigned = false,
+    required this.tabIndex,
   });
 
   @override
@@ -175,7 +182,7 @@ class _PartnerAssignedTabState extends State<PartnerAssignedTab> {
   @override
   Widget build(BuildContext context) {
     final provider =
-    Provider.of<SearchFilterProvider<CustomOrdersTempList>>(context);
+        Provider.of<SearchFilterProvider<CustomOrdersTempList>>(context);
 
     final filterStatus = provider.selectedStatus;
     final searchText = provider.searchText.toLowerCase();
@@ -203,7 +210,7 @@ class _PartnerAssignedTabState extends State<PartnerAssignedTab> {
     final searchResults = widget.item.where((e) {
       final nameMatch = (e.name ?? '').toLowerCase().contains(searchText);
       final phoneMatch =
-      isAdmin ? (e.phone ?? '').toLowerCase().contains(searchText) : false;
+          isAdmin ? (e.phone ?? '').toLowerCase().contains(searchText) : false;
 
       final statusMatch = filterStatus == "All Status"
           ? true
@@ -220,16 +227,16 @@ class _PartnerAssignedTabState extends State<PartnerAssignedTab> {
             child: widget.item.isEmpty
                 ? const NoData()
                 : searchText.isNotEmpty
-                ? ListView.builder(
-              padding: EdgeInsets.symmetric(
-                  horizontal: 2.w, vertical: 1.h),
-              itemCount: searchResults.length,
-              itemBuilder: (context, i) =>
-                  _buildMainView(searchResults[i], isSearch: true),
-            )
-                : widget.isPartnerAssigned
-                ? dateGroupingUI(filteredList)
-                : courierGroupingUI(filteredList)),
+                    ? ListView.builder(
+                        padding: EdgeInsets.symmetric(
+                            horizontal: 2.w, vertical: 1.h),
+                        itemCount: searchResults.length,
+                        itemBuilder: (context, i) =>
+                            _buildMainView(searchResults[i], isSearch: true),
+                      )
+                    : widget.isPartnerAssigned
+                        ? dateGroupingUI(filteredList)
+                        : courierGroupingUI(filteredList)),
       ],
     );
   }
@@ -262,7 +269,7 @@ class _PartnerAssignedTabState extends State<PartnerAssignedTab> {
         final courierMap = dateEntry.value;
 
         final totalCount =
-        courierMap.values.fold<int>(0, (sum, list) => sum + list.length);
+            courierMap.values.fold<int>(0, (sum, list) => sum + list.length);
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -298,7 +305,7 @@ class _PartnerAssignedTabState extends State<PartnerAssignedTab> {
                   boxShadow: [
                     BoxShadow(
                       color:
-                      gBlackColor.withAlpha(AlphaHelper.fromOpacity(0.04)),
+                          gBlackColor.withAlpha(AlphaHelper.fromOpacity(0.04)),
                       blurRadius: 6,
                       offset: const Offset(0, 2),
                     ),
@@ -387,15 +394,20 @@ class _PartnerAssignedTabState extends State<PartnerAssignedTab> {
   }
 
   Widget _buildMainView(CustomOrdersTempList data, {bool isSearch = false}) {
+    final isDesktop = ResponsiveHelper(context).isDesktop;
+
     return Card(
       color: (widget.isPartnerAssigned &&
-          (data.labelUrl == null ||
-              data.labelUrl == "null" ||
-              data.labelUrl!.trim().isEmpty))
+              (data.labelUrl == null ||
+                  data.labelUrl == "null" ||
+                  data.labelUrl!.trim().isEmpty))
           ? gBgColor
           : gWhiteColor,
       elevation: 1,
-      margin: EdgeInsets.only(left: 1.5.w, right: 1.5.w, bottom: 2.h),
+      margin: EdgeInsets.only(
+          left: isDesktop ? 1.5.w : 3.w,
+          right: isDesktop ? 1.5.w : 3.w,
+          bottom: 1.5.h),
       shadowColor: gBlackColor.withAlpha(AlphaHelper.fromOpacity(0.5)),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(6),
@@ -405,7 +417,8 @@ class _PartnerAssignedTabState extends State<PartnerAssignedTab> {
         ),
       ),
       child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: 1.5.w, vertical: 2.h),
+        padding: EdgeInsets.symmetric(
+            horizontal: isDesktop ? 1.5.w : 2.w, vertical: 1.5.h),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -445,7 +458,7 @@ class _PartnerAssignedTabState extends State<PartnerAssignedTab> {
                       SelectableText(
                         ItemNameFormatter.format(data.itemName),
                         style:
-                        AllListText().subHeadingText(clr: gSecondaryColor),
+                            AllListText().subHeadingText(clr: gSecondaryColor),
                       ),
                       SelectableText(
                         "${data.city ?? "-"}, ${data.state ?? "-"}",
@@ -489,7 +502,7 @@ class _PartnerAssignedTabState extends State<PartnerAssignedTab> {
                         SelectableText(
                           data.notes!,
                           style:
-                          AllListText().subHeadingText(clr: Colors.orange),
+                              AllListText().subHeadingText(clr: Colors.orange),
                         ),
                     ],
                   ),
@@ -499,6 +512,41 @@ class _PartnerAssignedTabState extends State<PartnerAssignedTab> {
                   courier: data.courierPartner,
                   showSingleLabel: false,
                   showTrackIcon: true,
+                  onSingleLabel: () async {
+                    final shipmentId = data.shipmentId?.toString().trim();
+                    final labelUrl = data.labelUrl?.trim();
+
+                    if (shipmentId == null ||
+                        shipmentId.isEmpty ||
+                        shipmentId == 'null') {
+                      if (labelUrl != null &&
+                          labelUrl.isNotEmpty &&
+                          labelUrl != 'null') {
+                        final uri = Uri.tryParse(labelUrl);
+
+                        if (uri != null &&
+                            (uri.scheme == 'http' || uri.scheme == 'https')) {
+                          await launchUrl(
+                            uri,
+                            mode: LaunchMode.externalApplication,
+                          );
+                        }
+                      }
+                      return;
+                    }
+
+                    final uri = Uri(
+                      path: '/all_orders_label',
+                      queryParameters: {
+                        'shipmentId': shipmentId,
+                        'title': data.name.toString(),
+                        'tabIndex': widget.tapIndex.toString(),
+                        'from': 'custom',
+                      },
+                    );
+
+                    NavigationHelper.goReplace(context, uri.toString());
+                  },
                   from: 'custom',
                   tabIndex: widget.tapIndex.toString(),
                   awb: data.awbNumber,
@@ -515,34 +563,34 @@ class _PartnerAssignedTabState extends State<PartnerAssignedTab> {
                   //   NavigationHelper.goReplace(context, uri.toString());
                   // },
                   onPack: (data.courierPartner == null ||
-                      data.courierPartner == "" ||
-                      data.courierPartner == "null")
+                          data.courierPartner == "" ||
+                          data.courierPartner == "null")
                       ? () {
-                    showDialog(
-                      context: context,
-                      barrierDismissible: false,
-                      builder: (_) {
-                        return Consumer<CustomOrderTempProviders>(
-                          builder: (context, provider, _) {
-                            return UpdateCustomOrderPopup(
-                              data: data,
-                              isPacking: provider
-                                  .isLoading(LoadingType.updateOrder),
-                              onSubmit: (awb, courier) {
-                                provider.updateOrder(
-                                  context,
-                                  data.phone ?? '',
-                                  awb,
-                                  courier,
-                                  widget.tapIndex,
-                                );
-                              },
-                            );
-                          },
-                        );
-                      },
-                    );
-                  }
+                          showDialog(
+                            context: context,
+                            barrierDismissible: false,
+                            builder: (_) {
+                              return Consumer<CustomOrderTempProviders>(
+                                builder: (context, provider, _) {
+                                  return UpdateCustomOrderPopup(
+                                    data: data,
+                                    isPacking: provider
+                                        .isLoading(LoadingType.updateOrder),
+                                    onSubmit: (awb, courier) {
+                                      provider.updateOrder(
+                                        context,
+                                        data.phone ?? '',
+                                        awb,
+                                        courier,
+                                        widget.tapIndex,
+                                      );
+                                    },
+                                  );
+                                },
+                              );
+                            },
+                          );
+                        }
                       : null,
                   // onAwb: (widget.userDetails?.email ==
                   //         ShippingMemberStorage.adminEmail)
@@ -563,18 +611,18 @@ class _PartnerAssignedTabState extends State<PartnerAssignedTab> {
                   //     : null,
                   onNotes: widget.isPartnerAssigned
                       ? () {
-                    showDialog(
-                      context: context,
-                      barrierDismissible: false,
-                      builder: (_) => NotesPopup(
-                        id: data.id.toString(),
-                        name: data.name ?? '',
-                        note: data.notes ?? '',
-                        tabIndex: 1,
-                        from: "custom",
-                      ),
-                    );
-                  }
+                          showDialog(
+                            context: context,
+                            barrierDismissible: false,
+                            builder: (_) => NotesPopup(
+                              id: data.id.toString(),
+                              name: data.name ?? '',
+                              note: data.notes ?? '',
+                              tabIndex: 1,
+                              from: "custom",
+                            ),
+                          );
+                        }
                       : null,
                 ),
               ],
@@ -587,7 +635,7 @@ class _PartnerAssignedTabState extends State<PartnerAssignedTab> {
               createdAt: data.createdAt,
               approvedDate: data.approvedDate,
               packedDate: data.packedDate,
-              dispatchedDate: data.dispatchedDate,
+              dispatchedDate: data.dispatchedDate,reassignedDate: data.reassignedDate,
             ),
           ],
         ),

@@ -12,6 +12,7 @@ import '../../../utils/constants.dart';
 import '../../../utils/dialog_helper.dart';
 import '../../../utils/navigation_helper.dart';
 import '../../../utils/opacity_to_alpha.dart';
+import '../../../utils/responsive_helper.dart';
 import '../../../utils/shipping_member_storage.dart';
 import '../../../widgets/custom_tag_icon.dart';
 import '../../../widgets/customers_list_widgets.dart';
@@ -114,7 +115,7 @@ class _DeliveredListPageState extends State<DeliveredListPage> {
         return Column(
           children: [
             SearchFilterBar<Map<String, dynamic>>(provider: filterProvider),
-            deliveredProvider.isLoading(LoadingType.deliveryOrders)
+            deliveredProvider.isLoading(ProgramLoadingType.deliveryOrders)
                 ? Center(child: buildCircularIndicator())
                 : Expanded(
                     child: searchText.isNotEmpty
@@ -123,7 +124,7 @@ class _DeliveredListPageState extends State<DeliveredListPage> {
                             padding: EdgeInsets.symmetric(
                                 horizontal: 1.w, vertical: 1.h),
                             itemCount: searchResults.length +
-                                (deliveredProvider.isLoading(LoadingType.deliveryOrders) ? 1 : 0),
+                                (deliveredProvider.isLoading(ProgramLoadingType.deliveryOrders) ? 1 : 0),
                             itemBuilder: (context, i) {
                               if (i < searchResults.length) {
                                 return buildItem(searchResults[i],
@@ -186,6 +187,8 @@ class _DeliveredListPageState extends State<DeliveredListPage> {
 
   Widget buildItem(Map patient,
       {bool isSearch = false, bool isLastInGroup = false}) {
+    final isDesktop = ResponsiveHelper(context).isDesktop;
+
     final data = patient['patient'];
     final order = patient['orders']?.first;
 
@@ -231,7 +234,8 @@ class _DeliveredListPageState extends State<DeliveredListPage> {
         color: gWhiteColor,
         elevation: 1,
         shadowColor: gBlackColor.withAlpha(AlphaHelper.fromOpacity(0.5)),
-        margin: EdgeInsets.only(left: 1.5.w, right: 1.5.h, bottom: 1.5.h),
+        margin: EdgeInsets.only( left: isDesktop ? 1.5.w : 3.w,
+            right: isDesktop ? 1.5.w : 3.w, bottom: 1.5.h),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(6),
           side: BorderSide(
@@ -240,7 +244,7 @@ class _DeliveredListPageState extends State<DeliveredListPage> {
           ),
         ),
         child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: 1.5.w, vertical: 2.h),
+          padding: EdgeInsets.symmetric(horizontal: isDesktop ? 1.5.w : 2.w, vertical: 1.5.h),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
@@ -297,7 +301,20 @@ class _DeliveredListPageState extends State<DeliveredListPage> {
                   shipmentIds: _getShipmentIds(order.shippingId),
                   orderId: data.id.toString(),
                   courier: order.courierName ?? '',
-                  showSingleLabel: true,
+                  showSingleLabel: false,
+                  onSingleLabel: () {
+                    final uri = Uri(
+                      path: '/all_orders_label',
+                      queryParameters: {
+                        'shipmentId': order.shippingId.toString(),
+                        'title': data.user?.name ?? '',
+                        "tabIndex": widget.tapIndex.toString(),
+                        "from": 'program',
+                      },
+                    );
+
+                    NavigationHelper.goReplace(context, uri.toString());
+                  },
                   showTrackIcon: true,
                   tabIndex: widget.tapIndex.toString(),
                   awb: order.awbCode,

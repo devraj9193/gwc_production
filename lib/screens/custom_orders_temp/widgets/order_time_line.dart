@@ -3,6 +3,7 @@ import 'package:flutter_sizer/flutter_sizer.dart';
 import 'package:intl/intl.dart';
 
 import '../../../utils/constants.dart';
+import '../../../utils/responsive_helper.dart';
 
 class OrderTimeline extends StatelessWidget {
   final String? createdAt;
@@ -10,6 +11,7 @@ class OrderTimeline extends StatelessWidget {
   final String? approvedDate;
   final String? packedDate;
   final String? dispatchedDate;
+  final String? reassignedDate;
 
   /// true  → Pending list (Created + Shipping + Approved)
   /// false → Full timeline
@@ -22,6 +24,7 @@ class OrderTimeline extends StatelessWidget {
     required this.approvedDate,
     required this.packedDate,
     required this.dispatchedDate,
+    this.reassignedDate,
     this.isPendingList = false,
   });
 
@@ -79,9 +82,11 @@ class OrderTimeline extends StatelessWidget {
     return value != null && value.trim().isNotEmpty && value != "null";
   }
 
+
   @override
   Widget build(BuildContext context) {
     final List<Widget> widgets = [];
+    final isDesktop = ResponsiveHelper(context).isDesktop;
 
     void addStep({
       required IconData icon,
@@ -99,40 +104,52 @@ class OrderTimeline extends StatelessWidget {
             icon: icon,
             color: gPrimaryColor,
             tooltip: label,
+            isDesktop: isDesktop,
           ),
         );
       }
     }
 
+    // 1. Created
     addStep(
       icon: Icons.circle,
       date: createdAt,
-      label: "Created",
+      label: 'Created',
     );
 
+    // 2. Shipping
     addStep(
       icon: Icons.local_shipping,
       date: shippingDeliveryDate,
-      label: "Shipping",
+      label: 'Shipping',
     );
 
+    // 3. Approved
     addStep(
       icon: Icons.check_circle,
       date: approvedDate,
-      label: "Approved",
+      label: 'Approved',
     );
 
+    // 4. Reassigned
+    addStep(
+      icon: Icons.assignment_ind_rounded,
+      date: reassignedDate,
+      label: 'Reassigned',
+    );
+
+    // 5. Packed and Dispatched (exclude from pending list)
     if (!isPendingList) {
       addStep(
         icon: Icons.inventory_2,
         date: packedDate,
-        label: "Packed",
+        label: 'Packed',
       );
 
       addStep(
         icon: Icons.local_shipping_outlined,
         date: dispatchedDate,
-        label: "Dispatched",
+        label: 'Dispatched',
       );
     }
 
@@ -141,11 +158,76 @@ class OrderTimeline extends StatelessWidget {
     );
   }
 
+  // @override
+  // Widget build(BuildContext context) {
+  //   final List<Widget> widgets = [];
+  //
+  //   final isDesktop = ResponsiveHelper(context).isDesktop;
+  //
+  //   void addStep({
+  //     required IconData icon,
+  //     required String? date,
+  //     required String label,
+  //   }) {
+  //     if (_isActive(date)) {
+  //       if (widgets.isNotEmpty) {
+  //         widgets.add(_verticalDivider());
+  //       }
+  //
+  //       widgets.add(
+  //         _timelineItem(
+  //             date: date,
+  //             icon: icon,
+  //             color: gPrimaryColor,
+  //             tooltip: label,
+  //             isDesktop: isDesktop),
+  //       );
+  //     }
+  //   }
+  //
+  //   addStep(
+  //     icon: Icons.circle,
+  //     date: createdAt,
+  //     label: "Created",
+  //   );
+  //
+  //   addStep(
+  //     icon: Icons.local_shipping,
+  //     date: shippingDeliveryDate,
+  //     label: "Shipping",
+  //   );
+  //
+  //   addStep(
+  //     icon: Icons.check_circle,
+  //     date: approvedDate,
+  //     label: "Approved",
+  //   );
+  //
+  //   if (!isPendingList) {
+  //     addStep(
+  //       icon: Icons.inventory_2,
+  //       date: packedDate,
+  //       label: "Packed",
+  //     );
+  //
+  //     addStep(
+  //       icon: Icons.local_shipping_outlined,
+  //       date: dispatchedDate,
+  //       label: "Dispatched",
+  //     );
+  //   }
+  //
+  //   return Row(
+  //     children: widgets,
+  //   );
+  // }
+
   Widget _timelineItem({
     required String? date,
     required IconData icon,
     required Color color,
     required String tooltip,
+    required bool isDesktop,
   }) {
     if (date == null || date.isEmpty || date == "null") {
       return const SizedBox();
@@ -157,14 +239,13 @@ class OrderTimeline extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-
         /// 🔥 ICON WITH TOOLTIP
         Tooltip(
           message: tooltip,
           child: Icon(icon, color: color, size: 2.h),
         ),
 
-        SizedBox(width: 0.5.w),
+        SizedBox(width:isDesktop ? 0.5.w : 1.5.w),
 
         /// TEXT
         Column(

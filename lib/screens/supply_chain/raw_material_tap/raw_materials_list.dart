@@ -33,7 +33,7 @@ class _RawMaterialsListState extends State<RawMaterialsList> {
 
   @override
   Widget build(BuildContext context) {
-    final responsive = ResponsiveHelper(context);
+    final isDesktop = ResponsiveHelper(context).isDesktop;
     final provider = Provider.of<SupplyChainProvider>(context);
 
     final List<SubItems> filteredList =
@@ -59,7 +59,7 @@ class _RawMaterialsListState extends State<RawMaterialsList> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        actionBar(provider, responsive),
+        actionBar(provider, isDesktop),
         Expanded(
           child: isEmptyForType
               ? _emptyTypeView()
@@ -81,7 +81,7 @@ class _RawMaterialsListState extends State<RawMaterialsList> {
                         ),
                         SizedBox(height: 1.h),
                         productView(
-                            provider, items, responsive), // ✅ pass single color
+                            provider, items, isDesktop), // ✅ pass single color
                         SizedBox(height: 2.h),
                       ],
                     );
@@ -92,13 +92,14 @@ class _RawMaterialsListState extends State<RawMaterialsList> {
     );
   }
 
-  Widget actionBar(SupplyChainProvider provider, ResponsiveHelper responsive) {
+  Widget actionBar(SupplyChainProvider provider, bool isDesktop) {
     return Padding(
       padding: EdgeInsets.only(right: 1.w),
       child: CommonTopActionBar(
         dropdown1: CommonDropdown(
           label: "All Category",
-          fullWidth: 12.w,
+          fullWidth: isDesktop ? 20.w : 25.w,
+          contentPaddingHeight: isDesktop ? 1.5 : 0.6,
           isFullBorder: true,
           showCheckIcon: false,
           value: provider.selectedCategory,
@@ -107,7 +108,8 @@ class _RawMaterialsListState extends State<RawMaterialsList> {
         ),
         dropdown2: CommonDropdown(
           label: "Weight Type",
-          fullWidth: 12.w,
+          fullWidth: isDesktop ? 20.w : 25.w,
+          contentPaddingHeight: isDesktop ? 1.5 : 0.6,
           isFullBorder: true,
           showCheckIcon: false,
           value: provider.selectedWeightType,
@@ -116,7 +118,8 @@ class _RawMaterialsListState extends State<RawMaterialsList> {
         ),
         dropdown3: CommonDropdown(
           label: "Is Archive",
-          fullWidth: 12.w,
+          fullWidth: isDesktop ? 20.w : 25.w,
+          contentPaddingHeight: isDesktop ? 1.5 : 0.6,
           isFullBorder: true,
           showCheckIcon: false,
           value: provider.selectedArchive,
@@ -138,7 +141,7 @@ class _RawMaterialsListState extends State<RawMaterialsList> {
   Widget productView(
     SupplyChainProvider provider,
     List<SubItems> item,
-    ResponsiveHelper responsive,
+    bool isDesktop,
   ) {
     return Wrap(
       spacing: 1.w,
@@ -154,7 +157,7 @@ class _RawMaterialsListState extends State<RawMaterialsList> {
 
         return HoverScaleWidget(
           child: SizedBox(
-            width: responsive.isMobile ? double.infinity : (100.w - 2.w) / 4.5,
+            width: isDesktop ? (100.w - 2.w) / 4.5 : double.infinity,
             child: CommonCard(
               borderClr: borderColor,
               backgroundColor: gWhiteColor,
@@ -208,7 +211,7 @@ class _RawMaterialsListState extends State<RawMaterialsList> {
                             _detailRow(
                               value: "$current ",
                               size:
-                                  responsive.isMobile ? fontSize11 : fontSize10,
+                              isDesktop ? fontSize10 : fontSize11,
                               clr: isLowStock ? gSecondaryColor : gBlackColor,
                             ),
                             Row(
@@ -216,9 +219,9 @@ class _RawMaterialsListState extends State<RawMaterialsList> {
                                 _detailRow(
                                   value: items.weightType?.unit ?? '',
                                   font: fontBook,
-                                  size: responsive.isMobile
-                                      ? fontSize10
-                                      : fontSize09,
+                                  size: isDesktop
+                                      ? fontSize09
+                                      : fontSize10,
                                 ),
                               ],
                             ),

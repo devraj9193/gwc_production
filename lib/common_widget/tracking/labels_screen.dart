@@ -1,26 +1,25 @@
-import 'dart:typed_data';
-import 'dart:ui' as ui;
+import 'dart:html' as html;
+import 'dart:ui_web' as ui_web;
 
-import 'package:flutter/foundation.dart';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_sizer/flutter_sizer.dart';
-import 'package:http/http.dart' as http;
-import 'package:pdf/widgets.dart' as pw;
-import 'package:printing/printing.dart';
 
-import '../../../common_widget/button/button_widget.dart';
 import '../../../utils/constants.dart';
 import '../../../widgets/widgets.dart';
+import '../../controller/providers/ship_rocket_orders_provider.dart';
 import '../../routes/app_router.dart';
 import '../../utils/common_utils.dart';
 import '../../utils/navigation_helper.dart';
 
 class LabelsScreen extends StatefulWidget {
-  final String label; // PDF URL
+  final String label;
   final String title;
   final String courierName;
   final String? from;
   final String? tabIndex;
+  final String? pdfId;
+
   const LabelsScreen({
     Key? key,
     required this.label,
@@ -28,6 +27,7 @@ class LabelsScreen extends StatefulWidget {
     required this.courierName,
     this.from,
     this.tabIndex,
+    this.pdfId,
   }) : super(key: key);
 
   @override
@@ -35,155 +35,121 @@ class LabelsScreen extends StatefulWidget {
 }
 
 class _LabelsScreenState extends State<LabelsScreen> {
-  Uint8List? croppedImage;
+  String? displayPdfUrl;
+  String? errorMessage;
+
+  bool isLoading = true;
   bool isPrinting = false;
+
+  late final String viewType;
+
+  Uint8List? pdfBytes;
 
   @override
   void initState() {
     super.initState();
-    _convertPdfToImageAndAutoCrop();
+
+    viewType = 'shipping-label-${identityHashCode(this)}';
+    _loadPdf();
   }
 
-  /// ---------------- PDF → IMAGE → LEFT CROP ----------------
-  Future<void> _convertPdfToImageAndAutoCrop() async {
+  Future<void> _loadPdf() async {
     try {
-      debugPrint("PDF URL : ${widget.label}");
+      final pdfId = widget.pdfId;
 
-      final response = await http.get(Uri.parse(widget.label));
-
-      if (response.statusCode != 200 || response.bodyBytes.isEmpty) {
-        debugPrint("PDF fetch failed");
-        return;
+      if (pdfId == null || pdfId.isEmpty) {
+        throw Exception(
+          'Missing PDF ID. Please open the label using fetchLabel().',
+        );
       }
 
-      final pdfBytes = response.bodyBytes;
+      final bytes = LabelPdfStore.get(pdfId);
 
-      final pages = Printing.raster(
-        pdfBytes,
-        pages: [0],
-        dpi: 150,
+      if (bytes == null || bytes.isEmpty) {
+        throw Exception(
+          'PDF bytes not found. Please fetch the label again.',
+        );
+      }
+
+      pdfBytes = bytes;
+
+      // Create a browser URL from the PDF bytes.
+      final blob = html.Blob(
+        <Object>[bytes],
+        'application/pdf',
       );
 
-      await for (final page in pages) {
-        final imageBytes = await page.toPng();
+      displayPdfUrl = html.Url.createObjectUrlFromBlob(blob);
 
-// ✅ Check courier name
-        final isAmazon = widget.courierName.toLowerCase().contains('amazon');
+      final pdfUrl = displayPdfUrl!;
 
-        final Uint8List finalImage;
+      // Register the iframe using the local Blob URL.
+      ui_web.platformViewRegistry.registerViewFactory(
+        viewType,
+            (int viewId) {
+          return html.IFrameElement()
+            ..src = pdfUrl
+            ..title = 'Shipping Label PDF'
+            ..style.border = 'none'
+            ..style.width = '100%'
+            ..style.height = '100%';
+        },
+      );
 
-        if (isAmazon) {
-          // 🚫 NO CROP for Amazon
-          finalImage = imageBytes;
-        } else {
-          // ✅ Crop for other couriers
-          finalImage = await _leftCropImage(
-            imageBytes,
-            cropWidthRatio: 0.51,
-            cropHeightRatio: 1.0,
-          );
-        }
+      if (!mounted) return;
 
-        setState(() {
-          croppedImage = finalImage;
-        });
-      }
+      setState(() {
+        isLoading = false;
+        errorMessage = null;
+      });
     } catch (e) {
-      debugPrint("PDF convert error: $e");
+      if (!mounted) return;
+
+      setState(() {
+        errorMessage = e.toString();
+        isLoading = false;
+      });
     }
   }
 
-  /// ---------------- LEFT SIDE CROP FUNCTION ----------------
-  Future<Uint8List> _leftCropImage(
-    Uint8List imageBytes, {
-    double cropWidthRatio = 0.48,
-    double cropHeightRatio = 0.95,
-  }) async {
-    final codec = await ui.instantiateImageCodec(imageBytes);
-    final frame = await codec.getNextFrame();
-    final ui.Image image = frame.image;
-
-    final int cropWidth = (image.width * cropWidthRatio).round();
-    final int cropHeight = (image.height * cropHeightRatio).round();
-
-    // ✅ Web-safe: use SceneBuilder
-    final recorder = ui.PictureRecorder();
-    final canvas = Canvas(recorder);
-
-    final paint = Paint()
-      ..shader = ImageShader(
-        image,
-        TileMode.clamp,
-        TileMode.clamp,
-        Matrix4.identity().storage,
-      );
-
-    canvas.drawRect(
-      Rect.fromLTWH(
-        0,
-        0,
-        cropWidth.toDouble(),
-        cropHeight.toDouble(),
-      ),
-      paint,
-    );
-
-    final picture = recorder.endRecording();
-    final croppedImage = await picture.toImage(cropWidth, cropHeight);
-
-    final byteData = await croppedImage.toByteData(
-      format: ui.ImageByteFormat.png,
-    );
-
-    return byteData!.buffer.asUint8List();
-  }
-
-  /// ---------------- PRINT LABEL ----------------
-
   Future<void> printLabel() async {
-    if (croppedImage == null) return;
+    if (displayPdfUrl == null || isPrinting) return;
 
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => Center(child: buildThreeBounceIndicator()),
-    );
+    setState(() => isPrinting = true);
 
-    await Future.delayed(const Duration(seconds: 2));
+    try {
+      // Open the PDF Blob URL in a new tab.
+      html.window.open(displayPdfUrl!, '_blank');
+    } catch (e) {
+      if (!mounted) return;
 
-    await Printing.layoutPdf(
-      onLayout: (format) async => _generatePdf(),
-    );
-
-    Navigator.pop(context); // close loader
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Unable to open PDF: $e')),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => isPrinting = false);
+      }
+    }
   }
 
-  Future<Uint8List> _generatePdf() async {
-    final pdf = pw.Document();
+  @override
+  void dispose() {
+    final url = displayPdfUrl;
 
-    pdf.addPage(
-      pw.Page(
-        // pageFormat: PdfPageFormat.a4,
-        build: (_) => pw.Center(
-          child: pw.Image(
-            pw.MemoryImage(croppedImage!),
-            fit: pw.BoxFit.contain,
-          ),
-        ),
-      ),
-    );
+    if (url != null) {
+      html.Url.revokeObjectUrl(url);
+    }
 
-    return pdf.save();
+    super.dispose();
   }
 
-  /// ---------------- UI ----------------
   @override
   Widget build(BuildContext context) {
     return PopScope(
       canPop: false,
       onPopInvoked: (didPop) {
         if (didPop) return;
-
         _goBack(context);
       },
       child: Scaffold(
@@ -195,8 +161,9 @@ class _LabelsScreenState extends State<LabelsScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 SizedBox(height: 1.5.h),
+
                 buildAppBar(
-                  () => _goBack(context),
+                      () => _goBack(context),
                   showChild: true,
                   showLogo: false,
                   child: SelectableText(
@@ -208,50 +175,62 @@ class _LabelsScreenState extends State<LabelsScreen> {
                     ),
                   ),
                 ),
+
                 SizedBox(height: 2.h),
-                croppedImage == null
-                    ? Expanded(
-                        child: Center(child: buildCircularIndicator()),
-                      )
-                    : Expanded(
-                        child: Column(
-                          children: [
-                            Expanded(
-                              child: Center(
-                                child: Container(
-                                  padding: const EdgeInsets.all(12),
-                                  decoration: BoxDecoration(
-                                    color: gWhiteColor,
-                                    borderRadius: BorderRadius.circular(12),
-                                    boxShadow: const [
-                                      BoxShadow(
-                                        color: Colors.black12,
-                                        blurRadius: 10,
-                                      ),
-                                    ],
-                                  ),
-                                  child: Image.memory(
-                                    croppedImage!,
-                                    fit: BoxFit.contain,
-                                  ),
-                                ),
-                              ),
-                            ),
-                            SizedBox(height: 2.h),
-                            Center(
-                              child: IntrinsicWidth(
-                                child: ButtonWidget(
-                                  text: "Print Label",
-                                  onPressed: isPrinting ? () {} : printLabel,
-                                  isLoading: isPrinting,
-                                  radius: 8,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
+
+                Expanded(
+                  child: isLoading
+                      ? Center(
+                    child: buildCircularIndicator(),
+                  )
+                      : errorMessage != null
+                      ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: Text(
+                        errorMessage!,
+                        textAlign: TextAlign.center,
                       ),
-                SizedBox(height: 1.h),
+                    ),
+                  )
+                      : displayPdfUrl == null
+                      ? const Center(
+                    child: Text('PDF not available'),
+                  )
+                      : Container(
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      color: gWhiteColor,
+                      borderRadius: BorderRadius.circular(12),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Colors.black12,
+                          blurRadius: 10,
+                        ),
+                      ],
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: HtmlElementView(
+                      viewType: viewType,
+                    ),
+                  ),
+                ),
+
+                // SizedBox(height: 2.h),
+                //
+                // if (!isLoading && displayPdfUrl != null)
+                //   Center(
+                //     child: IntrinsicWidth(
+                //       child: ButtonWidget(
+                //         text: 'Print Label',
+                //         onPressed: isPrinting ? () {} : printLabel,
+                //         isLoading: isPrinting,
+                //         radius: 8,
+                //       ),
+                //     ),
+                //   ),
+                //
+                // SizedBox(height: 1.h),
               ],
             ),
           ),
@@ -259,6 +238,10 @@ class _LabelsScreenState extends State<LabelsScreen> {
       ),
     );
   }
+
+  // ---------------------------------------------------------
+  // BACK NAVIGATION
+  // ---------------------------------------------------------
 
   void _goBack(BuildContext context) {
     switch (widget.from) {
@@ -268,7 +251,11 @@ class _LabelsScreenState extends State<LabelsScreen> {
           tabMap: shippingTabs,
           defaultTab: 'approved',
         );
-        NavigationHelper.goReplace(context, '/shipping/$tabName');
+
+        NavigationHelper.goReplace(
+          context,
+          '/shipping/$tabName',
+        );
         break;
 
       case 'additional':
@@ -277,7 +264,11 @@ class _LabelsScreenState extends State<LabelsScreen> {
           tabMap: additionalTabs,
           defaultTab: 'pending',
         );
-        NavigationHelper.goReplace(context, '/additional/$tabName');
+
+        NavigationHelper.goReplace(
+          context,
+          '/additional/$tabName',
+        );
         break;
 
       case 'custom':
@@ -286,272 +277,18 @@ class _LabelsScreenState extends State<LabelsScreen> {
           tabMap: customTabs,
           defaultTab: 'orders',
         );
-        NavigationHelper.goReplace(context, '/custom/$tabName');
+
+        NavigationHelper.goReplace(
+          context,
+          '/custom/$tabName',
+        );
         break;
 
       default:
-        NavigationHelper.goReplace(context, '/shipping/approved');
+        NavigationHelper.goReplace(
+          context,
+          '/shipping/approved',
+        );
     }
   }
 }
-
-// import 'package:crop_your_image/crop_your_image.dart';
-// import 'package:flutter/material.dart';
-// import 'package:flutter_sizer/flutter_sizer.dart';
-// import 'package:gwc_shipping_web/utils/constants.dart';
-// import 'package:gwc_shipping_web/widgets/widgets.dart';
-// import 'package:printing/printing.dart';
-// import 'package:http/http.dart' as http;
-// import 'dart:typed_data';
-// import 'package:pdf/widgets.dart' as pw;
-//
-// import '../../../common_widget/button/button_widget.dart';
-//
-// class LabelsScreen extends StatefulWidget {
-//   final String label;
-//   final String title;
-//   final String courierName;
-//
-//   const  LabelsScreen({
-//     Key? key,
-//     required this.label,
-//     required this.title,
-//     required this.courierName,
-//   }) : super(key: key);
-//
-//   @override
-//   State<LabelsScreen> createState() => _LabelsScreenState();
-// }
-//
-// class _LabelsScreenState extends State<LabelsScreen> {
-//   final CropController _cropController = CropController();
-//   Uint8List? images;
-//   Uint8List? croppedImage;
-//   bool isCropping = false;
-//   bool isPrinting = false;
-//
-//   @override
-//   void initState() {
-//     super.initState();
-//     convertPdfToImage();
-//     print("URL : ${widget.label}");
-//   }
-//
-//   Future<void> convertPdfToImage() async {
-//     String pdfUrl = widget.label;
-//     try {
-//       final response = await http.get(Uri.parse(pdfUrl));
-//       if (response.statusCode == 200) {
-//         final Uint8List pdfBytes = response.bodyBytes;
-//         final pdfImages = await Printing.raster(pdfBytes, pages: [0], dpi: 150);
-//         await for (var page in pdfImages) {
-//           final Uint8List imageBytes = await page.toPng();
-//           setState(() {
-//             images = imageBytes;
-//             if (widget.courierName.toLowerCase().contains('amazon')) {
-//               croppedImage = images;
-//             }
-//           });
-//         }
-//       } else {
-//         print('Failed to download PDF: ${response.statusCode}');
-//       }
-//     } catch (e) {
-//       print('Error: $e');
-//     }
-//   }
-//
-//   void cropImage() {
-//     print("Crop button clicked");
-//     setState(() {
-//       isCropping = true;
-//       print("Loading Indicator Started");
-//     });
-//
-//     Future.delayed(const Duration(seconds: 5), () {
-//       _cropController.crop();
-//     });
-//   }
-//
-//   Future<void> printLabel() async {
-//     setState(() {
-//       isPrinting = true;
-//     });
-//
-//     await Future.delayed(const Duration(seconds: 5));
-//     await Printing.layoutPdf(onLayout: (format) => _generatePdf());
-//
-//     setState(() {
-//       isPrinting = false;
-//     });
-//   }
-//
-//   @override
-//   Widget build(BuildContext context) {
-//     return Scaffold(
-//       body: SafeArea(
-//         child: Padding(
-//           padding: EdgeInsets.symmetric(vertical: 0.h, horizontal: 2.w),
-//           child: Column(
-//             crossAxisAlignment: CrossAxisAlignment.start,
-//             children: [
-//               SizedBox(height: 1.5.h),
-//               buildAppBar(
-//                     () {
-//                       Navigator.pop(context);
-//                 },
-//                 showChild: true,
-//                 showLogo: false,
-//                 child: Text(
-//                   widget.title,
-//                   style: TextStyle(
-//                     color: gBlackColor,
-//                     fontFamily: fontMedium,
-//                     fontSize: fontSize15,
-//                   ),
-//                 ),
-//               ),
-//               SizedBox(height: 1.5.h),
-//               images == null
-//                   ? Padding(
-//                       padding: EdgeInsets.symmetric(vertical: 20.h),
-//                       child: buildCircularIndicator(),
-//                     )
-//                   : croppedImage == null
-//                       ? buildImage()
-//                       : buildCroppedImage(),
-//               SizedBox(height: 1.h),
-//             ],
-//           ),
-//         ),
-//       ),
-//     );
-//   }
-//
-//   Widget buildImage() {
-//     return Expanded(
-//       child: Column(
-//         mainAxisAlignment: MainAxisAlignment.center,
-//         children: [
-//           Expanded(
-//             child: Crop(
-//               image: images!,
-//               controller: _cropController,
-//               onCropped: (cropped) {
-//                 print("Cropping completed");
-//                 setState(() {
-//                   croppedImage = cropped;
-//                   isCropping = false;
-//                   print("Loading Indicator Stopped");
-//                 });
-//               },
-//             ),
-//           ),
-//           SizedBox(height: 3.h),
-//           ButtonWidget(
-//             text: "Crop & Print",
-//             onPressed: isCropping ? (){} : cropImage,
-//             isLoading: isCropping,
-//             isLabel: true,
-//             buttonWidth: MediaQuery.of(context).size.shortestSide < 600
-//                 ? 17.w
-//                 : 9.w,
-//             radius: 8,
-//           ),
-//           // Center(
-//           //   child: SizedBox(
-//           //     width: 30.w,
-//           //     child: ElevatedButton(
-//           //       style: ElevatedButton.styleFrom(
-//           //         backgroundColor: gSecondaryColor,
-//           //         shape: RoundedRectangleBorder(
-//           //           borderRadius: BorderRadius.circular(10),
-//           //         ),
-//           //       ),
-//           //       onPressed: isCropping ? null : cropImage,
-//           //       child: isCropping
-//           //           ? buildThreeBounceIndicator()
-//           //           : Text(
-//           //               'Crop & Print',
-//           //               style: TextStyle(
-//           //                 fontFamily: fontMedium,
-//           //                 color: gWhiteColor,
-//           //                 fontSize: 13.dp,
-//           //               ),
-//           //             ),
-//           //     ),
-//           //   ),
-//           // ),
-//         ],
-//       ),
-//     );
-//   }
-//
-//   Widget buildCroppedImage() {
-//     return Expanded(
-//       child: Column(
-//         children: [
-//           Expanded(
-//             child: Center(
-//               child: Container(
-//                 padding: const EdgeInsets.all(10),
-//                 decoration: BoxDecoration(
-//                   color: gWhiteColor,
-//                   borderRadius: BorderRadius.circular(15),
-//                   boxShadow: const [
-//                     BoxShadow(
-//                       color: Colors.black12,
-//                       blurRadius: 10,
-//                       spreadRadius: 2,
-//                     ),
-//                   ],
-//                 ),
-//                 child: ClipRRect(
-//                   borderRadius: BorderRadius.circular(15),
-//                   child: Image.memory(
-//                     croppedImage!,
-//                     // height: 25.h,
-//                     // width: 35.w,
-//                     fit: BoxFit.fill,
-//                   ),
-//                 ),
-//               ),
-//             ),
-//           ),
-//           // Expanded(
-//           //   child: Center(
-//           //     child: Image.memory(croppedImage!),
-//           //   ),
-//           // ),
-//           SizedBox(height: 2.h),
-//           ButtonWidget(
-//             text: "Print Label",
-//             onPressed: isPrinting ? (){} : printLabel,
-//             isLoading: isPrinting,
-//             buttonWidth: MediaQuery.of(context).size.shortestSide < 600
-//                 ? 17.w
-//                 : 9.w,
-//             radius: 8,
-//           ),
-//         ],
-//       ),
-//     );
-//   }
-//
-//   Future<Uint8List> _generatePdf() async {
-//     final pdf = pw.Document();
-//     pdf.addPage(
-//       pw.Page(
-//         build: (pw.Context context) {
-//           return pw.Center(
-//             child: pw.Image(
-//               pw.MemoryImage(croppedImage!),
-//               fit: pw.BoxFit.contain,
-//             ),
-//           );
-//         },
-//       ),
-//     );
-//     return pdf.save();
-//   }
-// }

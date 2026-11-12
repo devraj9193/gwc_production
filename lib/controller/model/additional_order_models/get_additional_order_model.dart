@@ -37,6 +37,7 @@ class AdditionalOrders {
   String? state;
   String? country;
   String? pincode;
+  String? isOrientationDone;
   List<ProductDetail>? productDetails;
   // String? productDetails;
   String? paymentId;
@@ -50,6 +51,14 @@ class AdditionalOrders {
   String? packageImageUrl;
   AdditionalOrderDetails? additionalOrderDetails;
 
+  int? isProgramUser;
+  int? isOrientationUser;
+  int? isFeedbackUser;
+
+  String? signupDate;
+  String? orientationDate;
+  String? feedbackCallDate;
+
   AdditionalOrders({
     this.id,
     this.phone,
@@ -61,6 +70,7 @@ class AdditionalOrders {
     this.state,
     this.country,
     this.pincode,
+    this.isOrientationDone,
     this.productDetails,
     this.paymentId,
     this.razorpayOrderId,
@@ -72,6 +82,12 @@ class AdditionalOrders {
     this.updatedAt,
     this.packageImageUrl,
     this.additionalOrderDetails,
+    this.isProgramUser,
+    this.isOrientationUser,
+    this.isFeedbackUser,
+    this.signupDate,
+    this.orientationDate,
+    this.feedbackCallDate,
   });
 
   factory AdditionalOrders.fromJson(Map<String, dynamic> json) =>
@@ -86,6 +102,7 @@ class AdditionalOrders {
         state: json["state"].toString(),
         country: json["country"].toString(),
         pincode: json["pincode"].toString(),
+        isOrientationDone: json['is_orientation_done'].toString(),
         productDetails: json["product_details"] != null
             ? (jsonDecode(json["product_details"]) as List)
                 .map((item) => ProductDetail.fromJson(item))
@@ -104,6 +121,21 @@ class AdditionalOrders {
         additionalOrderDetails: json["additional_order_details"] == null
             ? null
             : AdditionalOrderDetails.fromJson(json["additional_order_details"]),
+        isProgramUser: json["is_program_user"] is int
+            ? json["is_program_user"]
+            : int.tryParse(json["is_program_user"]?.toString() ?? ''),
+
+        isOrientationUser: json["is_orientation_user"] is int
+            ? json["is_orientation_user"]
+            : int.tryParse(json["is_orientation_user"]?.toString() ?? ''),
+
+        isFeedbackUser: json["is_feedback_user"] is int
+            ? json["is_feedback_user"]
+            : int.tryParse(json["is_feedback_user"]?.toString() ?? ''),
+
+        signupDate: json["signup_date"]?.toString(),
+        orientationDate: json["orientation_date"]?.toString(),
+        feedbackCallDate: json["feedback_call_date"]?.toString(),
       );
 
   Map<String, dynamic> toJson() => {
@@ -117,6 +149,7 @@ class AdditionalOrders {
         "state": state,
         "country": country,
         "pincode": pincode,
+        "is_orientation_done": isOrientationDone,
         "product_details": jsonEncode(productDetails
             ?.map((e) => e.toJson())
             .toList()), // Convert list to JSON string
@@ -131,6 +164,13 @@ class AdditionalOrders {
         "updated_at": updatedAt,
         'package_image_url': packageImageUrl,
         "additional_order_details": additionalOrderDetails?.toJson(),
+        "is_program_user": isProgramUser,
+        "is_orientation_user": isOrientationUser,
+        "is_feedback_user": isFeedbackUser,
+
+        "signup_date": signupDate,
+        "orientation_date": orientationDate,
+        "feedback_call_date": feedbackCallDate,
       };
 }
 

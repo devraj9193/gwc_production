@@ -1,9 +1,12 @@
 
-import 'dart:math';
+import 'dart:async';
 import 'dart:html' as html;
 import 'dart:ui_web' as ui_web;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+
+int _webImageViewCounter = 0;
 
 Widget webImage(
     String url, {
@@ -21,17 +24,34 @@ Widget webImage(
         width: width,
         height: height,
         fit: fit,
+        errorBuilder: (_, __, ___) => _placeholder(width, height),
       ),
     );
   }
 
   return _WebImage(
+    key: ValueKey(url),
     url: url,
     width: width,
     height: height,
     fit: fit,
     borderRadius: borderRadius,
     isHovered: isHovered,
+  );
+}
+
+Widget _placeholder(double? width, double? height) {
+  return SizedBox(
+    width: width,
+    height: height,
+    child: Container(
+      color: Colors.grey.shade200,
+      alignment: Alignment.center,
+      child: Icon(
+        Icons.image_not_supported_outlined,
+        color: Colors.grey.shade500,
+      ),
+    ),
   );
 }
 
@@ -44,6 +64,7 @@ class _WebImage extends StatefulWidget {
   final bool isHovered;
 
   const _WebImage({
+    super.key,
     required this.url,
     this.width,
     this.height,
@@ -57,84 +78,129 @@ class _WebImage extends StatefulWidget {
 }
 
 class _WebImageState extends State<_WebImage> {
-  late final String viewType;
+  late final String _viewType;
+  late final html.DivElement _container;
+  late final html.ImageElement _image;
 
-  double? naturalWidth;
-  double? naturalHeight;
+  StreamSubscription<html.Event>? _loadSubscription;
+  StreamSubscription<html.Event>? _errorSubscription;
+
+  bool _failed = false;
 
   @override
   void initState() {
     super.initState();
 
-    viewType =
-    "img_${DateTime.now().microsecondsSinceEpoch}_${Random().nextInt(99999)}";
+    _viewType = 'web-image-${++_webImageViewCounter}';
 
-    final image = html.ImageElement();
+    _container = html.DivElement()
+      ..style.width = '100%'
+      ..style.height = '100%'
+      ..style.display = 'flex'
+      ..style.justifyContent = 'center'
+      ..style.alignItems = 'center'
+      ..style.overflow = 'hidden'
+      ..style.borderRadius = '${widget.borderRadius}px';
 
-    image.src = widget.url;
+    _image = html.ImageElement()
+      ..style.width = '100%'
+      ..style.height = '100%'
+      ..style.objectFit = _objectFit(widget.fit)
+      ..style.borderRadius = '${widget.borderRadius}px'
+      ..style.transition = 'transform 300ms';
 
-    image.onLoad.listen((_) {
+    _updateHover();
+
+    _loadSubscription = _image.onLoad.listen((_) {
+      if (!mounted) return;
+
       setState(() {
-        naturalWidth = image.naturalWidth.toDouble();
-        naturalHeight = image.naturalHeight.toDouble();
+        _failed = false;
       });
     });
 
-    // ignore: undefined_prefixed_name
-    ui_web.platformViewRegistry.registerViewFactory(viewType, (id) {
-      final wrapper = html.DivElement()
-        ..style.display = "flex"
-        ..style.justifyContent = "center"
-        ..style.alignItems = "center"
-        ..style.overflow = "hidden"
-        ..style.borderRadius = "${widget.borderRadius}px";
+    _errorSubscription = _image.onError.listen((_) {
+      if (!mounted || _failed) return;
 
-      image.onError.listen((_) {
-        image.src = 'assets/images/placeholder.png';
+      setState(() {
+        _failed = true;
       });
-
-      image.style.transition = "transform 300ms";
-      image.style.transform = widget.isHovered ? "scale(1.05)" : "scale(1)";
-      image.style.borderRadius = "${widget.borderRadius}px";
-
-      switch (widget.fit) {
-        case BoxFit.cover:
-          image.style.width = "100%";
-          image.style.height = "100%";
-          image.style.objectFit = "cover";
-          break;
-
-        case BoxFit.fill:
-          image.style.width = "100%";
-          image.style.height = "100%";
-          image.style.objectFit = "fill";
-          break;
-
-        case BoxFit.contain:
-          image.style.maxWidth = "100%";
-          image.style.maxHeight = "100%";
-          image.style.objectFit = "contain";
-          break;
-
-        default:
-          image.style.objectFit = "contain";
-      }
-
-      wrapper.append(image);
-
-      return wrapper;
     });
+
+    _container.append(_image);
+
+    // Register this view type once for this widget State.
+    // Never register the same view type again.
+    ui_web.platformViewRegistry.registerViewFactory(
+      _viewType,
+          (int viewId) => _container,
+    );
+
+    _image.src = widget.url;
+  }
+
+  String _objectFit(BoxFit fit) {
+    switch (fit) {
+      case BoxFit.cover:
+        return 'cover';
+      case BoxFit.fill:
+        return 'fill';
+      case BoxFit.contain:
+        return 'contain';
+      case BoxFit.fitWidth:
+        return 'contain';
+      case BoxFit.fitHeight:
+        return 'contain';
+      case BoxFit.none:
+        return 'none';
+      case BoxFit.scaleDown:
+        return 'scale-down';
+    }
+  }
+
+  void _updateHover() {
+    _image.style.transform =
+    widget.isHovered ? 'scale(1.05)' : 'scale(1)';
+  }
+
+  @override
+  void didUpdateWidget(covariant _WebImage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+
+    _container.style.borderRadius = '${widget.borderRadius}px';
+    _image.style.borderRadius = '${widget.borderRadius}px';
+    _image.style.objectFit = _objectFit(widget.fit);
+
+    _updateHover();
+
+    if (oldWidget.url != widget.url) {
+      _failed = false;
+      _image.src = widget.url;
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final w = widget.width ?? naturalWidth ?? 200;
-    final h = widget.height ?? naturalHeight ?? 200;
-
     return SizedBox(
-      width: w,
-      height: h,
-      child: HtmlElementView(viewType: viewType),
+      width: widget.width,
+      height: widget.height,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          HtmlElementView(viewType: _viewType),
+          if (_failed)
+            Positioned.fill(
+              child: _placeholder(widget.width, widget.height),
+            ),
+        ],
+      ),
     );
+  }
+
+  @override
+  void dispose() {
+    _loadSubscription?.cancel();
+    _errorSubscription?.cancel();
+    super.dispose();
   }
 }

@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:gwc_shipping_web/utils/constants.dart';
-import 'package:gwc_shipping_web/widgets/loading_indicator.dart';
+import 'package:flutter_sizer/flutter_sizer.dart';
 import 'package:marquee/marquee.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../controller/providers/leave_provider.dart';
+import '../../../../utils/constants.dart';
+import '../../../../utils/responsive_helper.dart';
+import '../../../../widgets/loading_indicator.dart';
 
 class LeaveStatusBanner extends StatefulWidget {
   const LeaveStatusBanner({super.key});
@@ -82,6 +84,7 @@ class _LeaveStatusBannerState extends State<LeaveStatusBanner>
 
   @override
   Widget build(BuildContext context) {
+    final isDesktop = ResponsiveHelper(context).isDesktop;
     final provider = context.watch<LeaveProvider>();
 
     if (provider.isLoading(LeaveType.getLeaves) ||
@@ -127,100 +130,103 @@ class _LeaveStatusBannerState extends State<LeaveStatusBanner>
       position: _slideAnimation,
       child: FadeTransition(
         opacity: _animationController,
-        child: SizedBox(
-          width: MediaQuery.of(context).size.width * .45,
-          height: 40,
-          child: Container(
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(
-                color: const Color(0xffE8E8E8),
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withAlpha(15),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
+        child: Padding(
+          padding: EdgeInsets.symmetric(vertical: isDesktop ?0 : 1.h),
+          child: SizedBox(
+            width: isDesktop ? MediaQuery.of(context).size.width * .45 : double.maxFinite,
+            height: 40,
+            child: Container(
+              decoration: BoxDecoration(
+                color: gWhiteColor,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(
+                  color: const Color(0xffE8E8E8),
                 ),
-              ],
-            ),
-            child: Row(
-              children: [
-                /// Leave Users
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  decoration: const BoxDecoration(
-                    border: Border(
-                      right: BorderSide(
-                        color: Color(0xffECECEC),
+                boxShadow: [
+                  BoxShadow(
+                    color: gBlackColor.withAlpha(15),
+                    blurRadius: 3,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
+              ),
+              child: Row(
+                children: [
+                  /// Leave Users
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    decoration: const BoxDecoration(
+                      border: Border(
+                        right: BorderSide(
+                          color: Color(0xffECECEC),
+                        ),
                       ),
                     ),
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(5),
-                        decoration: BoxDecoration(
-                          color: gSecondaryColor.withAlpha(18),
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(
-                          Icons.home_outlined,
-                          color: gSecondaryColor,
-                          size: 14,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        leaveText,
-                        style: TextStyle(
-                          color: Colors.red.shade700,
-                          fontWeight: FontWeight.w600,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-
-                /// Available Users
-                Expanded(
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
                     child: Row(
                       children: [
                         Container(
                           padding: const EdgeInsets.all(5),
                           decoration: BoxDecoration(
-                            color: Colors.green.withAlpha(18),
+                            color: gSecondaryColor.withAlpha(18),
                             shape: BoxShape.circle,
                           ),
                           child: const Icon(
-                            Icons.people_alt_outlined,
-                            color: Colors.green,
+                            Icons.home_outlined,
+                            color: gSecondaryColor,
                             size: 14,
                           ),
                         ),
                         const SizedBox(width: 8),
-                        Expanded(
-                          child: Marquee(
-                            text: availableText,
-                            blankSpace: 50,
-                            velocity: 28,
-                            pauseAfterRound: const Duration(seconds: 1),
-                            style: TextStyle(
-                              color: Colors.green.shade700,
-                              fontWeight: FontWeight.w600,
-                              fontSize: 12,
-                            ),
+                        Text(
+                          leaveText,
+                          style: TextStyle(
+                            color: Colors.red.shade700,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 12,
                           ),
                         ),
                       ],
                     ),
                   ),
-                ),
-              ],
+
+                  /// Available Users
+                  Expanded(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(5),
+                            decoration: BoxDecoration(
+                              color: Colors.green.withAlpha(18),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.people_alt_outlined,
+                              color: Colors.green,
+                              size: 14,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Marquee(
+                              text: availableText,
+                              blankSpace: 50,
+                              velocity: 28,
+                              pauseAfterRound: const Duration(seconds: 1),
+                              style: TextStyle(
+                                color: Colors.green.shade700,
+                                fontWeight: FontWeight.w600,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

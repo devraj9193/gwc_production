@@ -52,6 +52,7 @@ class CustomOrdersTempList {
   String? approvedDate;
   String? packedDate;
   String? dispatchedDate;
+  String? reassignedDate;
   String? notes;
   String? addedBy;
   String? createdAt;
@@ -85,7 +86,7 @@ class CustomOrdersTempList {
     this.itemOptions,
     this.approvedDate,
     this.packedDate,
-    this.dispatchedDate,this.notes,
+    this.dispatchedDate,this.notes,this.reassignedDate,
     this.addedBy,
     this.createdAt,
     this.updatedAt,
@@ -106,7 +107,7 @@ class CustomOrdersTempList {
     city = json['city'].toString();
     state = json['state'].toString();
     pincode = json['pincode'].toString();
-    awbNumber = json['awb_number'].toString();
+    awbNumber = json['awb_number']?.toString();
     shipmentId = json['shipment_id'].toString();
     courierPartner = json['courier_partner'].toString();
     labelUrl = json['label_url'].toString();
@@ -120,6 +121,7 @@ class CustomOrdersTempList {
     approvedDate = json['approved_date'].toString();
     packedDate = json['packed_date'].toString();
     dispatchedDate = json['dispatched_date'].toString();
+    reassignedDate = json['reassigned_date'].toString();
     notes = json['notes'].toString();
     addedBy = json['added_by'].toString();
     createdAt = json['created_at'].toString();
@@ -156,6 +158,7 @@ class CustomOrdersTempList {
     data['approved_date'] = approvedDate;
     data['packed_date'] = packedDate;
     data['dispatched_date'] = dispatchedDate;
+    data['reassigned_date'] = reassignedDate;
     data['notes'] = notes;
     data['added_by'] = addedBy;
     data['created_at'] = createdAt;

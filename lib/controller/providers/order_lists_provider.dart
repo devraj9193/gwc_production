@@ -10,13 +10,15 @@ import '../../utils/gwc_apis.dart';
 import '../../utils/network_service.dart';
 import '../model/send_shipping_model.dart';
 import '../model/shipping_orders_model/order_lists_model.dart';
+import '../model/shipping_orders_model/program_orders_delivered_list_model.dart';
 import '../model/shipping_product_model/shipping_product_model.dart';
 import '../model/upload_files_model/get_uploaded_files_model.dart';
 import '../model/upload_files_model/submit_upload_files_model.dart';
 
-enum LoadingType {
+enum ProgramLoadingType {
   orders,
   deliveryOrders,
+  searchDeliveredList,
   orderedItems,
   orderPack,
   orderItemsOldApi,
@@ -28,11 +30,11 @@ class OrderListsProvider extends ChangeNotifier {
   // ==========================================================
   // 🔵 LOADING STATES
   // ==========================================================
-  final Set<LoadingType> _loadingTypes = {};
+  final Set<ProgramLoadingType> _loadingTypes = {};
 
-  bool isLoading(LoadingType type) => _loadingTypes.contains(type);
+  bool isLoading(ProgramLoadingType type) => _loadingTypes.contains(type);
 
-  void setLoading(LoadingType type, bool value) {
+  void setLoading(ProgramLoadingType type, bool value) {
     value ? _loadingTypes.add(type) : _loadingTypes.remove(type);
     notifyListeners();
   }
@@ -108,7 +110,7 @@ class OrderListsProvider extends ChangeNotifier {
   // 🚀 SHIPMENT LIST
   // ==========================================================
   Future<void> getShipmentList(int page) async {
-    setLoading(LoadingType.orders, true);
+    setLoading(ProgramLoadingType.orders, true);
 
     try {
       final json = await NetworkService.get("${GwcApi.ordersListApiUrl}$page");
@@ -173,7 +175,7 @@ class OrderListsProvider extends ChangeNotifier {
     } catch (e) {
       debugPrint("getShipmentList error: $e");
     } finally {
-      setLoading(LoadingType.orders, false);
+      setLoading(ProgramLoadingType.orders, false);
     }
   }
 
@@ -181,7 +183,7 @@ class OrderListsProvider extends ChangeNotifier {
   // 🚀 DELIVERED + ORDERS LIST
   // ==========================================================
   Future<void> fetchDeliveredAndOrders(int page) async {
-    setLoading(LoadingType.deliveryOrders, true);
+    setLoading(ProgramLoadingType.deliveryOrders, true);
 
     try {
       if (page == 1) {
@@ -251,7 +253,28 @@ class OrderListsProvider extends ChangeNotifier {
     } catch (e, st) {
       debugPrint("❌ fetchDeliveredAndOrders error: $e\n$st");
     } finally {
-      setLoading(LoadingType.deliveryOrders, false);
+      setLoading(ProgramLoadingType.deliveryOrders, false);
+    }
+  }
+
+  List<DeliveredList> deliveredList = [];
+
+  Future<void> fetchSearchDeliveredList(String query) async {
+    setLoading(ProgramLoadingType.searchDeliveredList, true);
+
+    try {
+      final json =
+          await NetworkService.get(GwcApi.programOrdersDeliveredListApiUrl(query));
+
+      if (json["status"] == 200) {
+        final model = SearchDeliveredListModel.fromJson(json);
+
+        deliveredList = model.data ?? [];
+      }
+    } catch (e, st) {
+      debugPrint("❌ fetchDeliveredList error: $e\n$st");
+    } finally {
+      setLoading(ProgramLoadingType.searchDeliveredList, false);
     }
   }
 
@@ -276,7 +299,7 @@ class OrderListsProvider extends ChangeNotifier {
   // 🔵 ORDER ITEMS
   // ==========================================================
   Future<void> getShippingItems(String userId, TickerProvider ticker) async {
-    setLoading(LoadingType.orderedItems, true);
+    setLoading(ProgramLoadingType.orderedItems, true);
 
     try {
       final result =
@@ -345,7 +368,7 @@ class OrderListsProvider extends ChangeNotifier {
     } catch (e, st) {
       debugPrint("❌ Exception in getShippingItems: $e\n$st");
     } finally {
-      setLoading(LoadingType.orderedItems, false);
+      setLoading(ProgramLoadingType.orderedItems, false);
     }
   }
 
@@ -353,7 +376,7 @@ class OrderListsProvider extends ChangeNotifier {
   // 🔵 ORDER ITEMS (OLD API)
   // ==========================================================
   Future<void> getOldShippingItems(String userId, TickerProvider ticker) async {
-    setLoading(LoadingType.orderItemsOldApi, true);
+    setLoading(ProgramLoadingType.orderItemsOldApi, true);
 
     try {
       final result = await NetworkService.get(
@@ -422,7 +445,7 @@ class OrderListsProvider extends ChangeNotifier {
     } catch (e, st) {
       debugPrint("❌ Exception in getShippingItems: $e\n$st");
     } finally {
-      setLoading(LoadingType.orderItemsOldApi, false);
+      setLoading(ProgramLoadingType.orderItemsOldApi, false);
     }
   }
 
@@ -434,7 +457,7 @@ class OrderListsProvider extends ChangeNotifier {
   List<UploadedFiles> afterList = [];
 
   Future<void> getOrderFiles(String userId) async {
-    setLoading(LoadingType.orderedGetUpload, true);
+    setLoading(ProgramLoadingType.orderedGetUpload, true);
 
     /// ✅ CLEAR OLD USER DATA IMMEDIATELY
     uploadFilesList.clear();
@@ -466,7 +489,7 @@ class OrderListsProvider extends ChangeNotifier {
     } catch (e, st) {
       debugPrint("❌ Exception in getShippingItems: $e\n$st");
     } finally {
-      setLoading(LoadingType.orderedGetUpload, false);
+      setLoading(ProgramLoadingType.orderedGetUpload, false);
     }
   }
 
@@ -580,7 +603,7 @@ class OrderListsProvider extends ChangeNotifier {
     required String orderId,
     bool fromAdditional = false,
   }) async {
-    setLoading(LoadingType.orderedSubmitUpload, true);
+    setLoading(ProgramLoadingType.orderedSubmitUpload, true);
 
     final Map<String, String> form = fromAdditional
         ? {
@@ -647,7 +670,7 @@ class OrderListsProvider extends ChangeNotifier {
     } catch (e) {
       GwcApi().showSnackBar(context, "Upload failed: $e", isError: true);
     } finally {
-      setLoading(LoadingType.orderedSubmitUpload, false);
+      setLoading(ProgramLoadingType.orderedSubmitUpload, false);
     }
   }
 
@@ -697,7 +720,7 @@ class OrderListsProvider extends ChangeNotifier {
     required String height,
     bool isDialog = false,
   }) async {
-    setLoading(LoadingType.orderPack, true);
+    setLoading(ProgramLoadingType.orderPack, true);
 
     try {
       final result = await NetworkService.post(
@@ -734,7 +757,7 @@ class OrderListsProvider extends ChangeNotifier {
     } catch (e) {
       GwcApi().showSnackBar(context, e.toString(), isError: true);
     } finally {
-      setLoading(LoadingType.orderPack, false);
+      setLoading(ProgramLoadingType.orderPack, false);
     }
   }
 }

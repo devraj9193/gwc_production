@@ -1,12 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_sizer/flutter_sizer.dart';
-import 'package:gwc_shipping_web/screens/custom_orders_temp/widgets/notes_popup.dart';
-import 'package:gwc_shipping_web/screens/custom_orders_temp/widgets/update_pin_code_popup.dart';
-import 'package:gwc_shipping_web/screens/summary_screens/custom_order_month_summary.dart';
-import 'package:gwc_shipping_web/utils/navigation_helper.dart';
-import 'package:gwc_shipping_web/utils/opacity_to_alpha.dart';
-import 'package:gwc_shipping_web/widgets/common_divider.dart';
-import 'package:gwc_shipping_web/widgets/no_data.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
@@ -23,29 +16,40 @@ import '../../../utils/common_screen_widget.dart';
 import '../../../utils/common_utils.dart';
 import '../../../utils/constants.dart';
 import '../../../utils/gwc_apis.dart';
+import '../../../utils/navigation_helper.dart';
+import '../../../utils/opacity_to_alpha.dart';
+import '../../../utils/responsive_helper.dart';
 import '../../../utils/shipping_member_storage.dart';
 import '../../../widgets/common_dialog.dart';
+import '../../../widgets/common_divider.dart';
 import '../../../widgets/common_tooltip_widget.dart';
+import '../../../widgets/no_data.dart';
 import '../../../widgets/widgets.dart';
-import '../../ship_rocket_order_list_screens/widget/weight_calculation_data.dart';
-import '../../shipping_orders/common_screen/packed_details_dialog.dart';
+import '../../orders_screens/common_screen/packed_details_dialog.dart';
+import '../../summary_screens/custom_order_month_summary.dart';
 import '../../summary_screens/custom_order_summary_screen.dart';
 import '../../summary_screens/widgets/custom_order_count.dart';
 import '../upload_package_photos/upload_package_photo.dart';
+import '../widgets/notes_popup.dart';
 import '../widgets/order_time_line.dart';
 import '../widgets/previous_order_card.dart';
+import '../widgets/update_pin_code_popup.dart';
+import '../widgets/upload_pdf_popup.dart';
+import '../widgets/weight_calculation_data.dart';
 
 class PendingListView extends StatefulWidget {
   final List<CustomOrdersTempList> item;
   final UserDetails? userDetails;
   final bool isIncorrectUsers;
   final String tabIndex;
+  final bool hideButtons;
   const PendingListView({
     Key? key,
     required this.item,
     this.userDetails,
     this.isIncorrectUsers = false,
     required this.tabIndex,
+    this.hideButtons = false,
   }) : super(key: key);
 
   @override
@@ -68,9 +72,19 @@ class _PendingListViewState extends State<PendingListView> {
     final isAdmin = (ShippingMemberStorage.isAnitaUser);
 
     provider.searchFieldExtractor = (item) {
+      // Incorrect Users: search by name, phone, and email
+      if (widget.isIncorrectUsers) {
+        return '${item.name ?? ''} '
+            '${item.phone ?? ''} '
+            '${item.email ?? ''}';
+      }
+
+      // Existing admin search behavior
       if (isAdmin) {
         return '${item.name ?? ''} ${item.phone ?? ''}';
       }
+
+      // Other users: search by name only
       return item.name ?? '';
     };
 
@@ -125,6 +139,7 @@ class _PendingListViewState extends State<PendingListView> {
   Widget build(BuildContext context) {
     final searchProvider =
         Provider.of<SearchFilterProvider<CustomOrdersTempList>>(context);
+    final responsive = ResponsiveHelper(context);
 
     return Column(
       children: [
@@ -148,6 +163,7 @@ class _PendingListViewState extends State<PendingListView> {
               barrierDismissible: false,
               builder: (_) => CommonDialog(
                 title: "Month Wise Summary",
+                width: responsive.isMobile ? double.maxFinite : 60,
                 content: CustomOrderMonthSummary(item: widget.item),
               ),
             );
@@ -223,9 +239,8 @@ class _PendingListViewState extends State<PendingListView> {
 
         final totalAmount = entry.value.fold<double>(
           0,
-              (sum, order) =>
-          sum +
-              (double.tryParse(order.price?.toString() ?? "0") ?? 0),
+          (sum, order) =>
+              sum + (double.tryParse(order.price?.toString() ?? "0") ?? 0),
         );
 
         final isPending = entry.key == "PENDING_APPROVAL";
@@ -281,6 +296,8 @@ class _PendingListViewState extends State<PendingListView> {
   }
 
   Widget buildMainView(CustomOrdersTempList data) {
+    final isDesktop = ResponsiveHelper(context).isDesktop;
+
     final parsedPrice = double.tryParse(data.price ?? '0') ?? 0.0;
     final matched = subtotalMapping[parsedPrice];
     final weight = matched?['weight'] ?? 0;
@@ -289,7 +306,10 @@ class _PendingListViewState extends State<PendingListView> {
       color: gWhiteColor,
       elevation: 1,
       shadowColor: gBlackColor.withAlpha(AlphaHelper.fromOpacity(0.5)),
-      margin: EdgeInsets.only(left: 1.5.w, right: 1.5.w, bottom: 1.5.h),
+      margin: EdgeInsets.only(
+          left: isDesktop ? 1.5.w : 3.w,
+          right: isDesktop ? 1.5.w : 3.w,
+          bottom: 1.5.h),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(6),
         side: BorderSide(
@@ -298,7 +318,8 @@ class _PendingListViewState extends State<PendingListView> {
         ),
       ),
       child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: 1.5.w, vertical: 2.h),
+        padding: EdgeInsets.symmetric(
+            horizontal: isDesktop ? 1.5.w : 2.w, vertical: 1.5.h),
         child: Column(
           children: [
             Row(
@@ -315,8 +336,32 @@ class _PendingListViewState extends State<PendingListView> {
                             data.name ?? "",
                             style: AllListText().headingText(),
                           ),
-                          SizedBox(width: 0.5.w),
-                          if (data.isRepeat == "1")
+
+                          // 🔴 Missing mobile number warning
+                          if (data.phone == null ||
+                              data.phone!.trim().isEmpty ||
+                              data.phone!.trim().toLowerCase() == "null") ...[
+                            SizedBox(width: 0.5.w),
+                            Tooltip(
+                              message: "Mobile number is missing",
+                              child: Container(
+                                padding: const EdgeInsets.all(3),
+                                decoration: BoxDecoration(
+                                  color:
+                                      gSecondaryColor.withValues(alpha: 0.08),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Icon(
+                                  Icons.phone_disabled_outlined,
+                                  color: Colors.red,
+                                  size: 2.h,
+                                ),
+                              ),
+                            ),
+                          ],
+
+                          if (data.isRepeat == "1") ...[
+                            SizedBox(width: 0.5.w),
                             Tooltip(
                               message: "Previous Orders",
                               child: GestureDetector(
@@ -334,6 +379,7 @@ class _PendingListViewState extends State<PendingListView> {
                                 ),
                               ),
                             ),
+                          ],
                         ],
                       ),
                       SelectableText(
@@ -352,20 +398,21 @@ class _PendingListViewState extends State<PendingListView> {
                               TextSpan(
                                 text: "Price : ",
                                 style: AllListText().otherText().copyWith(
-                                  fontWeight: FontWeight.w600,
-                                ),
+                                      fontWeight: FontWeight.w600,
+                                    ),
                               ),
                               TextSpan(
                                 text: "₹${data.price}",
                                 style: AllListText().subHeadingText().copyWith(
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.green,
-                                ),
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.green,
+                                    ),
                               ),
                             ],
                           ),
                         ),
-                      if (ShippingMemberStorage.isAnitaUser) ...[
+                      if (ShippingMemberStorage.isAnitaUser ||
+                          ShippingMemberStorage.isDivyaUser) ...[
                         SelectableText(
                           data.phone ?? "-",
                           style: AllListText().subHeadingText(),
@@ -386,64 +433,110 @@ class _PendingListViewState extends State<PendingListView> {
                     ],
                   ),
                 ),
-                PackActionsRow(
-                  isPacking: false,
-                  isCourier: false,
-                  pinCode: data.pincode ?? '',
-                  weight: weight.toString(),
-                  onPack: () => buildPackedDetails(data),
-                  onUploadPhotos: () {
-                    NavigationHelper.push(
-                        context, UploadPackagePhoto(order: data));
-                  },
-                  onNotes: () {
-                    showDialog(
-                      context: context,
-                      barrierDismissible: false,
-                      builder: (_) => NotesPopup(
-                        id: data.id.toString(),
-                        name: data.name ?? '',
-                        note: data.notes ?? '',
-                        tabIndex: 0,
-                        from: "custom",
-                      ),
-                    );
-                  },
-                  onAwb: (ShippingMemberStorage.isAnitaUser)
-                      ? () {
-                          showDialog(
-                            context: context,
-                            barrierDismissible: false,
-                            builder: (_) => AwbPopup(
-                              parentContext: context,
-                              id: data.id.toString(),
-                              name: data.name ?? '',
-                              type: "custom",
-                              invalidUsers: widget.isIncorrectUsers,
-                            ),
-                          );
-                        }
-                      : null,
-                  onUpdatePinCode: (widget.isIncorrectUsers &&
-                          data.notes != null &&
-                          data.notes!.toLowerCase().contains("invalid pincode"))
-                      ? () {
-                          showDialog(
-                            context: context,
-                            barrierDismissible: false,
-                            builder: (_) => UpdatePinCodePopup(
-                              id: data.id.toString(),
-                              name: data.name ?? '',
-                              note: data.notes ?? '',
-                              pinCode: data.pincode ?? '',
-                              tabIndex: 6,
-                              from: "custom",
-                              invalidUsers: widget.isIncorrectUsers,
-                            ),
-                          );
-                        }
-                      : null,
-                ),
+                if (widget.hideButtons)
+                  PackActionsRow(
+                    onAwb: () {
+                      showDialog(
+                        context: context,
+                        barrierDismissible: false,
+                        builder: (_) => AwbPopup(
+                          parentContext: context,
+                          id: data.id.toString(),
+                          name: data.name ?? '',
+                          type: "custom",
+                          invalidUsers: widget.isIncorrectUsers,
+                        ),
+                      );
+                    },
+                    onUploadPdf: widget.isIncorrectUsers
+                        ? () {
+                            showDialog(
+                              context: context,
+                              barrierDismissible: false,
+                              builder: (_) => UploadPdfPopup(
+                                  name: data.name ?? "Manual Assign",
+                                  id: data.id.toString(),
+                                  awbNumber: data.awbNumber ?? '',
+                                  tabIndex: widget.tabIndex),
+                            );
+                          }
+                        : null,
+                  )
+                else
+                  PackActionsRow(
+                    isPacking: false,
+                    isCourier: false,
+                    isIncorrectUsers: widget.isIncorrectUsers,
+                    pinCode: data.pincode ?? '',
+                    weight: weight.toString(),
+                    onPack: () => buildPackedDetails(data),
+                    onUploadPhotos: () {
+                      NavigationHelper.push(
+                          context, UploadPackagePhoto(order: data));
+                    },
+                    onUploadPdf: widget.isIncorrectUsers
+                        ? () {
+                            showDialog(
+                              context: context,
+                              barrierDismissible: false,
+                              builder: (_) => UploadPdfPopup(
+                                  name: data.name ?? "Manual Assign",
+                                  id: data.id.toString(),
+                                  awbNumber: data.awbNumber ?? '',
+                                  tabIndex: widget.tabIndex),
+                            );
+                          }
+                        : null,
+                    onNotes: () {
+                      showDialog(
+                        context: context,
+                        barrierDismissible: false,
+                        builder: (_) => NotesPopup(
+                          id: data.id.toString(),
+                          name: data.name ?? '',
+                          note: data.notes ?? '',
+                          tabIndex: 0,
+                          from: "custom",
+                        ),
+                      );
+                    },
+                    onAwb: (ShippingMemberStorage.isAnitaUser)
+                        ? () {
+                            showDialog(
+                              context: context,
+                              barrierDismissible: false,
+                              builder: (_) => AwbPopup(
+                                parentContext: context,
+                                id: data.id.toString(),
+                                name: data.name ?? '',
+                                type: "custom",
+                                invalidUsers: widget.isIncorrectUsers,
+                              ),
+                            );
+                          }
+                        : null,
+                    onUpdatePinCode: (widget.isIncorrectUsers &&
+                            data.notes != null &&
+                            data.notes!
+                                .toLowerCase()
+                                .contains("invalid pincode"))
+                        ? () {
+                            showDialog(
+                              context: context,
+                              barrierDismissible: false,
+                              builder: (_) => UpdatePinCodePopup(
+                                id: data.id.toString(),
+                                name: data.name ?? '',
+                                note: data.notes ?? '',
+                                pinCode: data.pincode ?? '',
+                                tabIndex: 6,
+                                from: "custom",
+                                invalidUsers: widget.isIncorrectUsers,
+                              ),
+                            );
+                          }
+                        : null,
+                  ),
               ],
             ),
             const CommonDivider(),
@@ -452,6 +545,7 @@ class _PendingListViewState extends State<PendingListView> {
               approvedDate: data.approvedDate,
               packedDate: data.packedDate,
               dispatchedDate: data.dispatchedDate,
+              reassignedDate: data.reassignedDate,
               isPendingList: true,
             ),
           ],

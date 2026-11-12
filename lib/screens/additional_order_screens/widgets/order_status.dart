@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_sizer/flutter_sizer.dart';
-import 'package:gwc_shipping_web/screens/additional_order_screens/widgets/product_details.dart';
 import 'package:provider/provider.dart';
+
 import '../../../common_widget/button/pack_action_row.dart';
-import '../../../common_widget/button/pack_button_visibility.dart';
 import '../../../common_widget/tracking/welcome_letter.dart';
 import '../../../controller/providers/additional_orders_provider.dart';
 import '../../../controller/model/additional_order_models/get_additional_order_model.dart';
@@ -11,8 +10,10 @@ import '../../../utils/constants.dart';
 import '../../../utils/gwc_apis.dart';
 import '../../../common_widget/button/button_widget.dart';
 import '../../../widgets/shipping_grid_view_data.dart';
-import '../../shipping_orders/common_screen/packed_details_dialog.dart';
-import '../../shipping_orders/common_screen/shipping_grid_view_widget.dart';
+import '../../orders_screens/common_screen/packed_details_dialog.dart';
+import '../../orders_screens/common_screen/shipping_grid_view_widget.dart';
+import 'product_details.dart';
+
 
 class OrderStatus extends StatefulWidget {
   final AdditionalOrders item;
@@ -105,7 +106,7 @@ class _OrderStatusState extends State<OrderStatus> {
           iconColor: gWhiteColor,
           showOnlyThirdItem: true,
         ),
-        ProductDetails(item: widget.item),
+        Expanded(child: ProductDetails(item: widget.item)),
         buildRadioOption("packed"),
         buildActionButtons(provider),
         SizedBox(height: 2.h),

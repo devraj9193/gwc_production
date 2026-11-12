@@ -31,6 +31,14 @@ class _ProductScreenState extends State<ProductScreen> {
 
   String? selectedCategory;
 
+  int selectedProductSection = 0;
+
+  String selectedStockSort = '';
+  bool showLowStockOnly = false;
+
+// Change this value based on your low-stock requirement.
+  final double lowStockThreshold = 10;
+
   @override
   void initState() {
     super.initState();
@@ -38,6 +46,65 @@ class _ProductScreenState extends State<ProductScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<ProductsProvider>().fetchProducts(context);
     });
+  }
+
+  List<ProductsList> sortProducts(List<ProductsList> products) {
+    final filteredProducts = products.where((product) {
+      final search = productSearchController.text.trim().toLowerCase();
+      final name = (product.name ?? '').toLowerCase();
+
+      return name.contains(search);
+    }).toList();
+
+    double getStock(ProductsList product) {
+      final stockText = (product.currentStock ?? '').toString().trim();
+
+      // Treat null, empty and invalid stock as zero.
+      return double.tryParse(stockText) ?? 0;
+    }
+
+    // LOW STOCK: show every product tied for the minimum stock.
+    if (showLowStockOnly && filteredProducts.isNotEmpty) {
+      final lowestStock =
+          filteredProducts.map(getStock).reduce((a, b) => a < b ? a : b);
+
+      filteredProducts.removeWhere(
+        (product) => getStock(product) != lowestStock,
+      );
+    }
+
+    // Apply the selected sorting.
+    switch (selectedStockSort) {
+      case 'lowToHigh':
+        filteredProducts.sort(
+          (a, b) => getStock(a).compareTo(getStock(b)),
+        );
+        break;
+
+      case 'highToLow':
+        filteredProducts.sort(
+          (a, b) => getStock(b).compareTo(getStock(a)),
+        );
+        break;
+
+      case 'nameAToZ':
+        filteredProducts.sort(
+          (a, b) => (a.name ?? '').toLowerCase().compareTo(
+                (b.name ?? '').toLowerCase(),
+              ),
+        );
+        break;
+
+      case 'nameZToA':
+        filteredProducts.sort(
+          (a, b) => (b.name ?? '').toLowerCase().compareTo(
+                (a.name ?? '').toLowerCase(),
+              ),
+        );
+        break;
+    }
+
+    return filteredProducts;
   }
 
   @override
@@ -56,7 +123,7 @@ class _ProductScreenState extends State<ProductScreen> {
     }
 
     return Container(
-      color: gBgColor,
+      color: responsive.isDesktop ? gBgColor : gWhiteColor,
       child: responsive.isMobile
           ? buildMobileLayout(productsByCategory, responsive)
           : buildWebLayout(productsByCategory, responsive),
@@ -66,9 +133,7 @@ class _ProductScreenState extends State<ProductScreen> {
   // ================= WEB =================
 
   Widget buildWebLayout(
-    Map<String, List<ProductsList>> products,
-    ResponsiveHelper responsive,
-  ) {
+      Map<String, List<ProductsList>> products, ResponsiveHelper responsive) {
     final filteredCategories = products.keys
         .where((c) =>
             c.toLowerCase().contains(searchController.text.toLowerCase()))
@@ -195,23 +260,311 @@ class _ProductScreenState extends State<ProductScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              // Web: show category-specific tabs above the product search.
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: const BoxDecoration(
+                    color: gWhiteColor,
+                    border: Border(bottom: BorderSide(color: borderColor))),
+                child: _buildWebSectionTabs(products[selectedCategory] ?? []),
+              ),
               Padding(
-                padding: EdgeInsets.only(right: 2.w),
-                child: CommonTopActionBar(
-                  searchWidget: CommonSearchBar(
-                    controller: productSearchController,
-                    hintText: "Search Product",
-                    onChanged: (_) => setState(() {}),
-                    onClear: () {
-                      productSearchController.clear();
-                      setState(() {});
-                    },
-                  ),
-                  onSearchClose: () {
-                    setState(() {
-                      productSearchController.clear();
-                    });
-                  },
+                padding: EdgeInsets.symmetric(horizontal: 2.w, vertical: 1.h),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: CommonTopActionBar(
+                        searchWidget: CommonSearchBar(
+                          controller: productSearchController,
+                          hintText: selectedProductSection == 0
+                              ? "Search Normal Products"
+                              : "Search Archived Products",
+                          onChanged: (_) => setState(() {}),
+                          onClear: () {
+                            productSearchController.clear();
+                            setState(() {});
+                          },
+                        ),
+                        onSearchClose: () {
+                          setState(() {
+                            productSearchController.clear();
+                          });
+                        },
+                      ),
+                    ),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const SizedBox(width: 12),
+                        PopupMenuButton<String>(
+                          tooltip: 'Sort products',
+                          elevation: 12,
+                          shadowColor: gSecondaryColor.withAlpha(45),
+                          color: gWhiteColor,
+                          surfaceTintColor: Colors.transparent,
+                          constraints: const BoxConstraints(
+                            minWidth: 250,
+                            maxWidth: 300,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(6),
+                            side: BorderSide(color: borderColor),
+                          ),
+                          onSelected: (value) {
+                            setState(() {
+                              selectedStockSort = value;
+                            });
+                          },
+                          itemBuilder: (context) => [
+                            _buildSortMenuItem(
+                              value: 'lowToHigh',
+                              title: 'Stock: Low to High',
+                              icon: Icons.arrow_upward_rounded,
+                            ),
+                            _buildSortMenuItem(
+                              value: 'highToLow',
+                              title: 'Stock: High to Low',
+                              icon: Icons.arrow_downward_rounded,
+                            ),
+                            const PopupMenuDivider(height: 8),
+                            _buildSortMenuItem(
+                              value: 'nameAToZ',
+                              title: 'Name: A to Z',
+                              icon: Icons.sort_by_alpha_rounded,
+                            ),
+                            _buildSortMenuItem(
+                              value: 'nameZToA',
+                              title: 'Name: Z to A',
+                              icon: Icons.sort_by_alpha_rounded,
+                            ),
+                          ],
+                          child: TweenAnimationBuilder<double>(
+                            key: ValueKey(selectedStockSort),
+                            tween: Tween(begin: 0.94, end: 1),
+                            duration: const Duration(milliseconds: 250),
+                            curve: Curves.easeOutBack,
+                            builder: (context, scale, child) {
+                              return Transform.scale(
+                                scale: scale,
+                                child: child,
+                              );
+                            },
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 220),
+                              curve: Curves.easeOut,
+                              padding: const EdgeInsets.all(6),
+                              decoration: BoxDecoration(
+                                gradient: selectedStockSort.isNotEmpty
+                                    ? LinearGradient(
+                                        colors: [
+                                          gSecondaryColor,
+                                          gSecondaryColor.withAlpha(210),
+                                        ],
+                                      )
+                                    : null,
+                                color: selectedStockSort.isEmpty
+                                    ? gWhiteColor
+                                    : null,
+                                borderRadius: BorderRadius.circular(6),
+                                border: Border.all(
+                                  color: selectedStockSort.isNotEmpty
+                                      ? gSecondaryColor
+                                      : borderColor,
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: selectedStockSort.isNotEmpty
+                                        ? gSecondaryColor.withAlpha(30)
+                                        : Colors.black.withAlpha(10),
+                                    blurRadius: 10,
+                                    offset: const Offset(0, 3),
+                                  ),
+                                ],
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    selectedStockSort == 'lowToHigh'
+                                        ? Icons.arrow_upward_rounded
+                                        : selectedStockSort == 'highToLow'
+                                            ? Icons.arrow_downward_rounded
+                                            : selectedStockSort
+                                                    .startsWith('name')
+                                                ? Icons.sort_by_alpha_rounded
+                                                : Icons.tune_rounded,
+                                    size: 2.5.h,
+                                    color: selectedStockSort.isNotEmpty
+                                        ? gWhiteColor
+                                        : gSecondaryColor,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    selectedStockSort.isEmpty
+                                        ? 'Sort'
+                                        : selectedStockSort == 'lowToHigh'
+                                            ? 'Stock ↑'
+                                            : selectedStockSort == 'highToLow'
+                                                ? 'Stock ↓'
+                                                : selectedStockSort ==
+                                                        'nameAToZ'
+                                                    ? 'Name A–Z'
+                                                    : 'Name Z–A',
+                                    style: TextStyle(
+                                      fontSize: fontSize09,
+                                      fontFamily: fontMedium,
+                                      color: selectedStockSort.isNotEmpty
+                                          ? gWhiteColor
+                                          : gBlackColor,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Icon(
+                                    Icons.keyboard_arrow_down_rounded,
+                                    size: 2.h,
+                                    color: selectedStockSort.isNotEmpty
+                                        ? gWhiteColor
+                                        : gHintTextColor,
+                                  ),
+                                  if (selectedStockSort.isNotEmpty) ...[
+                                    const SizedBox(width: 10),
+                                    InkWell(
+                                      borderRadius: BorderRadius.circular(20),
+                                      onTap: () {
+                                        setState(() {
+                                          selectedStockSort = '';
+                                        });
+                                      },
+                                      child: Icon(
+                                        Icons.close_rounded,
+                                        size: 2.h,
+                                        color: gWhiteColor,
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+
+                        const SizedBox(width: 12),
+
+                        // LOW STOCK TOGGLE
+                        Tooltip(
+                          message: 'Show only low-stock products',
+                          child: Material(
+                            color: Colors.transparent,
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(6),
+                              onTap: () {
+                                setState(() {
+                                  showLowStockOnly = !showLowStockOnly;
+                                });
+                              },
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 250),
+                                curve: Curves.easeInOut,
+                                padding: const EdgeInsets.all(6),
+                                decoration: BoxDecoration(
+                                  color: showLowStockOnly
+                                      ? gSecondaryColor.withAlpha(15)
+                                      : gWhiteColor,
+                                  borderRadius: BorderRadius.circular(6),
+                                  border: Border.all(
+                                    color: showLowStockOnly
+                                        ? gSecondaryColor.withAlpha(130)
+                                        : borderColor,
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: showLowStockOnly
+                                          ? gSecondaryColor.withAlpha(20)
+                                          : Colors.black.withAlpha(8),
+                                      blurRadius: 8,
+                                      offset: const Offset(0, 2),
+                                    ),
+                                  ],
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    AnimatedContainer(
+                                      duration:
+                                          const Duration(milliseconds: 220),
+                                      padding: EdgeInsets.all(4),
+                                      decoration: BoxDecoration(
+                                        color: showLowStockOnly
+                                            ? gSecondaryColor
+                                            : gSecondaryColor.withAlpha(15),
+                                        borderRadius: BorderRadius.circular(4),
+                                      ),
+                                      child: Icon(
+                                        Icons.inventory_2_outlined,
+                                        size: 2.h,
+                                        color: showLowStockOnly
+                                            ? gWhiteColor
+                                            : gSecondaryColor,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      'Low Stock',
+                                      style: TextStyle(
+                                        fontSize: fontSize09,
+                                        fontFamily: fontMedium,
+                                        color: showLowStockOnly
+                                            ? gSecondaryColor
+                                            : gBlackColor,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 9),
+                                    AnimatedContainer(
+                                      duration:
+                                          const Duration(milliseconds: 220),
+                                      width: 34,
+                                      height: 19,
+                                      padding: const EdgeInsets.all(2),
+                                      decoration: BoxDecoration(
+                                        color: showLowStockOnly
+                                            ? gSecondaryColor
+                                            : Colors.grey.shade300,
+                                        borderRadius: BorderRadius.circular(20),
+                                      ),
+                                      child: AnimatedAlign(
+                                        duration:
+                                            const Duration(milliseconds: 220),
+                                        curve: Curves.easeOutBack,
+                                        alignment: showLowStockOnly
+                                            ? Alignment.centerRight
+                                            : Alignment.centerLeft,
+                                        child: Container(
+                                          width: 15,
+                                          height: 15,
+                                          decoration: BoxDecoration(
+                                            color: gWhiteColor,
+                                            shape: BoxShape.circle,
+                                            boxShadow: [
+                                              BoxShadow(
+                                                color:
+                                                    Colors.black.withAlpha(25),
+                                                blurRadius: 3,
+                                                offset: const Offset(0, 1),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               ),
               Expanded(
@@ -220,9 +573,10 @@ class _ProductScreenState extends State<ProductScreen> {
                   child: SingleChildScrollView(
                     padding: EdgeInsets.symmetric(vertical: 2.h),
                     child: productView(
-                      products[selectedCategory] ?? [],
+                      _getSectionProducts(products[selectedCategory] ?? []),
                       responsive,
                       categoryKey: selectedCategory ?? '',
+                      allCategoryProducts: products[selectedCategory] ?? [],
                     ),
                   ),
                 ),
@@ -234,14 +588,57 @@ class _ProductScreenState extends State<ProductScreen> {
     );
   }
 
+  PopupMenuItem<String> _buildSortMenuItem(
+      {required String value, required String title, required IconData icon}) {
+    final isSelected = selectedStockSort == value;
+
+    return PopupMenuItem<String>(
+      value: value,
+      height: 44,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.all(6),
+        decoration: BoxDecoration(
+          color: isSelected ? gSecondaryColor.withAlpha(6) : Colors.transparent,
+          borderRadius: BorderRadius.circular(9),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              icon,
+              size: 2.h,
+              color: isSelected ? gSecondaryColor : gHintTextColor,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                title,
+                style: TextStyle(
+                  fontSize: fontSize10,
+                  fontFamily: isSelected ? fontMedium : fontBook,
+                  color: isSelected ? gSecondaryColor : gBlackColor,
+                ),
+              ),
+            ),
+            if (isSelected)
+              Icon(
+                Icons.check_circle_rounded,
+                size: 17,
+                color: gSecondaryColor,
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
   // ================= MOBILE =================
 
   Widget buildMobileLayout(
       Map<String, List<ProductsList>> products, ResponsiveHelper responsive) {
-    final filteredCategories = products.keys.toList();
-
     return Column(
       children: [
+        SizedBox(height: 1.h),
         CommonSearchBar(
           width: 40,
           controller: searchController,
@@ -251,60 +648,505 @@ class _ProductScreenState extends State<ProductScreen> {
             setState(() {});
           },
         ),
-        SizedBox(height: 1.h),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: filteredCategories.map((category) {
-              final isSelected = selectedCategory == category;
-              return Padding(
-                padding: const EdgeInsets.all(12),
-                child: GestureDetector(
-                  onTap: () {
-                    setState(() {
-                      selectedCategory = category;
-                      expandedByCategory[category] ??= List.generate(
-                          products[category]!.length, (_) => false);
-                    });
-                  },
-                  child: Text(
-                    category,
-                    style: TextStyle(
-                      fontSize: isSelected ? fontSize15 : fontSize13,
-                      fontFamily: isSelected ? fontMedium : fontBook,
-                      color: isSelected ? gSecondaryColor : gBlackColor,
+        SizedBox(height: 0.8.h),
+        _buildMobileCategoryTabBar(products),
+        Expanded(
+          child: Container(
+            color: gBgColor,
+            child: Column(
+              children: [
+                // Container(
+                //   padding: const EdgeInsets.symmetric(horizontal: 12),
+                //   decoration: const BoxDecoration(
+                //       color: gWhiteColor,
+                //       border: Border(bottom: BorderSide(color: borderColor))),
+                //   child: _buildWebSectionTabs(products[selectedCategory] ?? []),
+                // ),
+                _buildSectionTabs(products[selectedCategory] ?? []),
+                Expanded(
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 250),
+                    switchInCurve: Curves.easeOut,
+                    switchOutCurve: Curves.easeIn,
+                    layoutBuilder: (currentChild, previousChildren) {
+                      return Stack(
+                        alignment: Alignment.topCenter,
+                        children: [
+                          ...previousChildren,
+                          if (currentChild != null) currentChild,
+                        ],
+                      );
+                    },
+                    child: KeyedSubtree(
+                      key:
+                          ValueKey('$selectedCategory-$selectedProductSection'),
+                      child: productView(
+                        _getSectionProducts(products[selectedCategory] ?? []),
+                        responsive,
+                        categoryKey: selectedCategory ?? '',
+                        allCategoryProducts: products[selectedCategory] ?? [],
+                      ),
                     ),
                   ),
                 ),
-              );
-            }).toList(),
-          ),
-        ),
-        Expanded(
-          child: productView(
-            products[selectedCategory] ?? [],
-            responsive,
-            categoryKey: selectedCategory ?? '',
+              ],
+            ),
           ),
         ),
       ],
     );
   }
 
+  Widget _buildMobileCategoryTabBar(Map<String, List<ProductsList>> products) {
+    final categories = products.keys
+        .where(
+          (category) => category.toLowerCase().contains(
+                searchController.text.trim().toLowerCase(),
+              ),
+        )
+        .toList();
+
+    if (categories.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    final selectedIndex = categories.indexOf(selectedCategory ?? '');
+
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+          color: gWhiteColor, borderRadius: BorderRadius.circular(8)
+          // border: Border(
+          //   bottom: BorderSide(
+          //     color: borderColor.withValues(alpha: 0.6),
+          //   ),
+          // ),
+          ),
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: DefaultTabController(
+        key: ValueKey(categories.join('|')),
+        length: categories.length,
+        initialIndex: selectedIndex < 0 ? 0 : selectedIndex,
+        child: Builder(
+          builder: (tabContext) {
+            return TabBar(
+              isScrollable: true,
+              tabAlignment: TabAlignment.start,
+              padding: EdgeInsets.symmetric(horizontal: 3.w),
+              labelPadding: EdgeInsets.symmetric(horizontal: 1.w),
+              indicatorSize: TabBarIndicatorSize.tab,
+              indicatorPadding: const EdgeInsets.symmetric(
+                horizontal: 3,
+                vertical: 2,
+              ),
+              indicator: BoxDecoration(
+                color: gSecondaryColor,
+                borderRadius: BorderRadius.circular(10),
+                boxShadow: [
+                  BoxShadow(
+                    color: gSecondaryColor.withValues(alpha: 0.20),
+                    blurRadius: 7,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
+              ),
+              dividerColor: Colors.transparent,
+              splashBorderRadius: BorderRadius.circular(10),
+              overlayColor: WidgetStateProperty.all(
+                Colors.transparent,
+              ),
+              labelColor: gWhiteColor,
+              unselectedLabelColor: gHintTextColor,
+              labelStyle: TextStyle(
+                fontFamily: fontBold,
+                fontSize: fontSize10,
+              ),
+              unselectedLabelStyle: TextStyle(
+                fontFamily: fontMedium,
+                fontSize: fontSize10,
+              ),
+              indicatorAnimation: TabIndicatorAnimation.elastic,
+              onTap: (index) {
+                final category = categories[index];
+
+                if (selectedCategory == category) return;
+
+                setState(() {
+                  selectedCategory = category;
+                  productSearchController.clear();
+
+                  expandedByCategory[category] ??= List.generate(
+                    products[category]?.length ?? 0,
+                    (_) => false,
+                  );
+                });
+              },
+              tabs: categories.map((category) {
+                final count = products[category]?.length ?? 0;
+                final isSelected = selectedCategory == category;
+
+                return Tab(
+                  height: 42,
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 2.w),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          category,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        SizedBox(width: 1.5.w),
+                        AnimatedContainer(
+                          duration: const Duration(milliseconds: 220),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: isSelected
+                                ? gWhiteColor.withValues(alpha: 0.20)
+                                : gSecondaryColor.withValues(alpha: 0.08),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Text(
+                            '$count',
+                            style: TextStyle(
+                              fontSize: fontSize09,
+                              fontFamily: fontBold,
+                              color: isSelected ? gWhiteColor : gSecondaryColor,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }).toList(),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  // ================= NORMAL / ARCHIVED FILTER =================
+
+  List<ProductsList> _getSectionProducts(List<ProductsList> categoryProducts) {
+    return categoryProducts.where((product) {
+      final isArchived = (product.isArchived ?? '').trim() == '1';
+      return selectedProductSection == 1 ? isArchived : !isArchived;
+    }).toList();
+  }
+
+  // Compact segmented tabs used only on web.
+  Widget _buildWebSectionTabs(List<ProductsList> categoryProducts) {
+    final normalCount = categoryProducts
+        .where((p) => (p.isArchived ?? '').trim() != '1')
+        .length;
+    final archivedCount = categoryProducts
+        .where((p) => (p.isArchived ?? '').trim() == '1')
+        .length;
+
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _buildWebSectionTab(
+            title: 'Active',
+            count: normalCount,
+            index: 0,
+          ),
+          const SizedBox(width: 4),
+          _buildWebSectionTab(
+            title: 'Archived',
+            count: archivedCount,
+            index: 1,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildWebSectionTab(
+      {required String title, required int count, required int index}) {
+    final isSelected = selectedProductSection == index;
+
+    return InkWell(
+      borderRadius: BorderRadius.circular(9),
+      onTap: () {
+        setState(() {
+          selectedProductSection = index;
+          // Search belongs to the selected tab; start the new tab unfiltered.
+          productSearchController.clear();
+        });
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: EdgeInsets.symmetric(horizontal: 1.2.w, vertical: 1.h),
+        decoration: BoxDecoration(
+          color: isSelected ? gSecondaryColor : Colors.transparent,
+          borderRadius: BorderRadius.circular(9),
+          boxShadow: isSelected
+              ? [
+                  BoxShadow(
+                    color: Colors.black.withAlpha(15),
+                    blurRadius: 5,
+                    offset: const Offset(0, 2),
+                  ),
+                ]
+              : null,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              title,
+              style: TextStyle(
+                color: isSelected ? Colors.white : gBlackColor,
+                fontFamily: isSelected ? fontBold : fontMedium,
+                fontSize: fontSize10,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+              decoration: BoxDecoration(
+                color: isSelected ? Colors.white.withAlpha(40) : borderColor,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Text(
+                '$count',
+                style: TextStyle(
+                  color: isSelected ? Colors.white : gBlackColor,
+                  fontSize: fontSize09,
+                  fontFamily: fontMedium,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSectionTabs(List<ProductsList> categoryProducts) {
+    final normalCount = categoryProducts
+        .where((p) => (p.isArchived ?? '').trim() != '1')
+        .length;
+
+    final archivedCount = categoryProducts
+        .where((p) => (p.isArchived ?? '').trim() == '1')
+        .length;
+
+    return Container(
+      color: gWhiteColor,
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      margin: EdgeInsets.only(bottom: 2.h),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              _buildSectionTab(
+                title: 'Active',
+                count: normalCount,
+                index: 0,
+                icon: Icons.inventory_2_outlined,
+              ),
+              _buildSectionTab(
+                title: 'Archived',
+                count: archivedCount,
+                index: 1,
+                icon: Icons.archive_outlined,
+              ),
+            ],
+          ),
+          Container(
+            height: 1,
+            color: borderColor.withValues(alpha: 0.65),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSectionTab({
+    required String title,
+    required int count,
+    required int index,
+    required IconData icon,
+  }) {
+    final isSelected = selectedProductSection == index;
+
+    return Expanded(
+      child: InkWell(
+        onTap: () {
+          if (selectedProductSection == index) return;
+
+          setState(() {
+            selectedProductSection = index;
+            productSearchController.clear();
+          });
+        },
+        splashColor: gSecondaryColor.withValues(alpha: 0.05),
+        highlightColor: Colors.transparent,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeInOut,
+              padding: const EdgeInsets.symmetric(vertical: 13),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  AnimatedScale(
+                    scale: isSelected ? 1.08 : 1,
+                    duration: const Duration(milliseconds: 200),
+                    child: Icon(
+                      icon,
+                      size: 17,
+                      color: isSelected ? gSecondaryColor : gHintTextColor,
+                    ),
+                  ),
+                  const SizedBox(width: 7),
+                  AnimatedDefaultTextStyle(
+                    duration: const Duration(milliseconds: 200),
+                    style: TextStyle(
+                      fontSize: fontSize10,
+                      fontFamily: isSelected ? fontBold : fontMedium,
+                      color: isSelected ? gSecondaryColor : gHintTextColor,
+                    ),
+                    child: Text(title),
+                  ),
+                  const SizedBox(width: 7),
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 220),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 7,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: isSelected
+                          ? gSecondaryColor.withValues(alpha: 0.10)
+                          : Colors.grey.shade100,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      '$count',
+                      style: TextStyle(
+                        fontSize: fontSize09,
+                        fontFamily: fontBold,
+                        color: isSelected ? gSecondaryColor : gHintTextColor,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            // Animated active indicator
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 250),
+              curve: Curves.easeInOut,
+              height: 3,
+              width: isSelected ? 65 : 0,
+              decoration: BoxDecoration(
+                color: gSecondaryColor,
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(5),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   // ================= PRODUCT GRID =================
   int hoveredProductIndex = -1;
 
-  Widget productView(List<ProductsList> products, ResponsiveHelper responsive,
-      {required String categoryKey}) {
-    /// 🔥 PRODUCT FILTER
-    final filteredProducts = products.where((p) {
-      final search = productSearchController.text.toLowerCase();
-      final name = (p.name ?? '').toLowerCase();
-      return name.contains(search);
-    }).toList();
+  bool _hasValue(String? value) {
+    return value != null &&
+        value.trim().isNotEmpty &&
+        value.trim().toLowerCase() != 'null';
+  }
 
+  Widget _buildProductionDetails(dynamic product, bool isMobile) {
+    final details = <MapEntry<String, String>>[];
+
+    if (_hasValue(product.inputKg)) {
+      details.add(MapEntry('Input(in Kg)', product.inputKg!.trim()));
+    }
+
+    if (_hasValue(product.outputKg)) {
+      details.add(MapEntry('Output(in Kg)', product.outputKg!.trim()));
+    }
+
+    if (_hasValue(product.ratio)) {
+      details.add(MapEntry('Ratio', product.ratio!.trim()));
+    }
+
+    if (_hasValue(product.yieldPercent)) {
+      details.add(MapEntry('Yield(in %)', product.yieldPercent!.trim()));
+    }
+
+    if (details.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Wrap(
+        spacing: 5,
+        runSpacing: 3,
+        children: details.map((detail) {
+          return Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 5,
+              vertical: 2,
+            ),
+            decoration: BoxDecoration(
+              color: gPrimaryColor.withValues(alpha: 0.07),
+              borderRadius: BorderRadius.circular(4),
+            ),
+            child: Text(
+              '${detail.key}: ${detail.value}${detail.key == 'Yield' ? '%' : ''}',
+              style: TextStyle(
+                fontSize: isMobile ? 8 : 9,
+                fontFamily: fontMedium,
+                color: gPrimaryColor,
+              ),
+            ),
+          );
+        }).toList(),
+      ),
+    );
+  }
+
+  Widget productView(
+    List<ProductsList> products,
+    ResponsiveHelper responsive, {
+    required String categoryKey,
+    List<ProductsList>? allCategoryProducts,
+  }) {
+    /// 🔥 PRODUCT FILTER
+    final filteredProducts = sortProducts(
+      products.where((p) {
+        final search = productSearchController.text.trim().toLowerCase();
+
+        final name = (p.name ?? '').toLowerCase();
+
+        return name.contains(search);
+      }).toList(),
+    );
+
+    final originalProducts = allCategoryProducts ?? products;
     expandedByCategory[categoryKey] ??=
-        List.generate(products.length, (_) => false);
+        List.generate(originalProducts.length, (_) => false);
 
     if (filteredProducts.isEmpty) {
       return const Center(child: Text("No products available"));
@@ -319,13 +1161,13 @@ class _ProductScreenState extends State<ProductScreen> {
           final product = filteredProducts[idx];
 
           /// 🔥 FIXED INDEX ISSUE
-          final originalIndex = products.indexOf(product);
+          final originalIndex = originalProducts.indexOf(product);
           final isExpanded = expandedByCategory[categoryKey]![originalIndex];
 
           final stockText = (product.currentStock ?? '').trim();
 
-          final stockDisplay =
-              (double.tryParse(stockText) ?? 0).toInt().toString();
+          final stockDisplay = stockText.toString();
+          // (double.tryParse(stockText) ?? 0).toInt().toString();
           bool hasStock = !['', 'null'].contains(stockText.toLowerCase());
 
           return MouseRegion(
@@ -349,8 +1191,7 @@ class _ProductScreenState extends State<ProductScreen> {
               ),
               width: responsive.isMobile ? double.infinity : (100.w - 6.w) / 3,
               child: Container(
-                padding:
-                    EdgeInsets.symmetric(horizontal: 1.w, vertical: 1.5.h),
+                padding: EdgeInsets.symmetric(horizontal: responsive.isDesktop ? 1.w : 3.w, vertical: 1.5.h),
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(18),
@@ -401,6 +1242,7 @@ class _ProductScreenState extends State<ProductScreen> {
                                   color: gBlackColor,
                                 ),
                               ),
+
                               SizedBox(height: .5.h),
                               if (hasStock)
                                 Row(
@@ -408,12 +1250,12 @@ class _ProductScreenState extends State<ProductScreen> {
                                     Container(
                                       width: 8,
                                       height: 8,
-                                      decoration: BoxDecoration(
+                                      decoration: const BoxDecoration(
                                         color: gPrimaryColor,
                                         shape: BoxShape.circle,
                                       ),
                                     ),
-                                    SizedBox(width: 6),
+                                    const SizedBox(width: 6),
                                     Text(
                                       "Current Stock :",
                                       style: TextStyle(
@@ -422,9 +1264,15 @@ class _ProductScreenState extends State<ProductScreen> {
                                         fontFamily: fontBook,
                                       ),
                                     ),
-                                    SizedBox(width: 6),
+                                    const SizedBox(width: 6),
                                     Text(
-                                      stockDisplay,
+                                      [
+                                        stockDisplay,
+                                        if ((product.currentStockUnit?.unit ??
+                                                '')
+                                            .isNotEmpty)
+                                          product.currentStockUnit!.unit!,
+                                      ].join(' '),
                                       style: TextStyle(
                                         fontSize: fontSize10,
                                         fontFamily: fontMedium,
@@ -432,7 +1280,8 @@ class _ProductScreenState extends State<ProductScreen> {
                                       ),
                                     ),
                                   ],
-                                )
+                                ),
+                              _buildProductionDetails(product, responsive.isDesktop),
                             ],
                           ),
                         ),
@@ -447,9 +1296,12 @@ class _ProductScreenState extends State<ProductScreen> {
                               barrierDismissible: false,
                               builder: (context) => CommonDialog(
                                 title: product.name ?? '',
-                                width: responsive.isDesktop ? 50 : double.maxFinite,
+                                width: responsive.isDesktop
+                                    ? 50
+                                    : double.maxFinite,
                                 isButtons: false,
-                                content: LinkedRawMaterialsPopup(items: product),
+                                content:
+                                    LinkedRawMaterialsPopup(items: product),
                               ),
                             );
                           },
@@ -546,8 +1398,8 @@ class _ProductScreenState extends State<ProductScreen> {
                                             borderRadius:
                                                 BorderRadius.circular(20),
                                             border: Border.all(
-                                              color: gSecondaryColor
-                                                  .withAlpha(15),
+                                              color:
+                                                  gSecondaryColor.withAlpha(15),
                                             ),
                                           ),
                                           child: Text(
@@ -572,111 +1424,6 @@ class _ProductScreenState extends State<ProductScreen> {
               ),
             ),
           );
-          // return SizedBox(
-          //   width: responsive.isMobile ? double.infinity : (100.w - 6.w) / 3,
-          //   child: InkWell(
-          //     onTap: () {
-          //       NavigationHelper.push(
-          //           context, ProductDetailsScreen(products: product));
-          //     },
-          //     child: Card(
-          //       color: gWhiteColor,
-          //       elevation: 1,
-          //       shadowColor:
-          //           gBlackColor.withAlpha(AlphaHelper.fromOpacity(0.8)),
-          //       shape: RoundedRectangleBorder(
-          //         borderRadius: BorderRadius.circular(12),
-          //         side: BorderSide(
-          //           color: gGreyColor.withAlpha(AlphaHelper.fromOpacity(0.1)),
-          //           width: 1,
-          //         ),
-          //       ),
-          //       child: Padding(
-          //         padding: const EdgeInsets.all(14),
-          //         child: Column(
-          //           crossAxisAlignment: CrossAxisAlignment.start,
-          //           children: [
-          //             Row(
-          //               children: [
-          //                 ThumbnailView(
-          //                   context: context,
-          //                   imageUrl: product.itemPhoto ?? '',
-          //                   fileName: product.name,
-          //                   width: 3.w,
-          //                   height: 3.w,
-          //                 ),
-          //                 SizedBox(width: 1.w),
-          //                 Expanded(
-          //                   child: Column(
-          //                     crossAxisAlignment: CrossAxisAlignment.start,
-          //                     children: [
-          //                       SelectableText(
-          //                         product.name ?? '',
-          //                         maxLines: 2,
-          //                         // overflow: TextOverflow.ellipsis,
-          //                         style: TextStyle(
-          //                             fontFamily: fontMedium,
-          //                             fontSize: fontSize11),
-          //                       ),
-          //                       if ((product.flavoursDetails ?? []).isNotEmpty)
-          //                         GestureDetector(
-          //                           onTap: () {
-          //                             setState(() {
-          //                               expandedByCategory[categoryKey]![
-          //                                   originalIndex] = !isExpanded;
-          //                             });
-          //                           },
-          //                           child: Row(
-          //                             children: [
-          //                               Text(
-          //                                 "Flavours",
-          //                                 style: TextStyle(
-          //                                   fontSize: responsive.isMobile
-          //                                       ? fontSize11
-          //                                       : fontSize10,
-          //                                   fontFamily: fontBook,
-          //                                   color: gBlackColor,
-          //                                 ),
-          //                               ),
-          //                               Icon(isExpanded
-          //                                   ? Icons.expand_less
-          //                                   : Icons.expand_more),
-          //                             ],
-          //                           ),
-          //                         ),
-          //                       if (isExpanded)
-          //                         ...product.flavoursDetails!.map(
-          //                           (f) => Padding(
-          //                             padding: EdgeInsets.only(top: 0.5.h),
-          //                             child: Text(
-          //                               "• ${f.finalMealName}",
-          //                               style: TextStyle(
-          //                                   fontSize: fontSize10,
-          //                                   fontFamily: fontBook),
-          //                             ),
-          //                           ),
-          //                         ),
-          //                     ],
-          //                   ),
-          //                 ),
-          //                 IconButtonWidget(
-          //                   msg: "Product Link",
-          //                   padding: EdgeInsets.all(8),
-          //                   radius: 8,
-          //                   icon: Icons.link_outlined,
-          //                   onTap: () {
-          //                     NavigationHelper.push(
-          //                         context, ProductLinkScreen(product: product));
-          //                   },
-          //                 ),
-          //               ],
-          //             ),
-          //           ],
-          //         ),
-          //       ),
-          //     ),
-          //   ),
-          // );
         }),
       ),
     );

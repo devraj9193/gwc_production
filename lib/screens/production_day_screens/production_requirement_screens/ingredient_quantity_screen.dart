@@ -106,20 +106,52 @@ class _IngredientQuantityScreenState extends State<IngredientQuantityScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           CommonDivider(opacity: 0.5, verticalMargin: 0),
-          selectedDateHeader(prod, responsive),
           Expanded(
-            child: filteredIngredients.isEmpty
-                ? const Center(child: NoData())
-                : Padding(
-                    padding:
-                        EdgeInsets.symmetric(horizontal: 2.w, vertical: 0.h),
-                    child: Wrap(
-                      spacing: 1.w,
-                      runSpacing: 2.h,
-                      children:
-                          filteredIngredients.map(_ingredientCard).toList(),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                return SingleChildScrollView(
+                  primary: false,
+                  physics: const ClampingScrollPhysics(),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minHeight: constraints.maxHeight,
+                    ),
+                    child: Column(
+                      children: [
+                        selectedDateHeader(prod, responsive),
+                        SizedBox(height: 2.h),
+                        filteredIngredients.isEmpty
+                            ? const SizedBox()
+                            : Padding(
+                                padding: EdgeInsets.symmetric(horizontal: 2.w),
+                                child: Column(
+                                  children: [
+
+                                    Text(
+                                      "INVENTORY REQUIREMENT",
+                                      style: TextStyle(
+                                        fontFamily: fontBold,
+                                        fontSize: fontSize13,
+                                        letterSpacing: 1,
+                                        color: gHintTextColor,
+                                      ),
+                                    ),
+                                    Wrap(
+                                      spacing: 1.w,
+                                      runSpacing: 2.h,
+                                      children: filteredIngredients
+                                          .map(_ingredientCard)
+                                          .toList(),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                      ],
                     ),
                   ),
+                );
+              },
+            ),
           ),
         ],
       ),
@@ -129,9 +161,25 @@ class _IngredientQuantityScreenState extends State<IngredientQuantityScreen> {
   // ================= HEADER =================
   int hoveredIndex = -1;
 
+  double? getValidQty(String? value) {
+    if (value == null ||
+        value.trim().isEmpty ||
+        value.trim().toLowerCase() == 'null') {
+      return null;
+    }
+
+    final qty = double.tryParse(value.trim());
+
+    if (qty == null || qty <= 0) {
+      return null;
+    }
+
+    return qty;
+  }
+
   Widget selectedDateHeader(GetProd prod, ResponsiveHelper responsive) {
     return Padding(
-      padding: EdgeInsets.symmetric(horizontal: 2.w, vertical: 1.5.h),
+      padding: EdgeInsets.symmetric(horizontal: responsive.isDesktop ? 2.w : 3.w, vertical: 1.h),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -200,11 +248,9 @@ class _IngredientQuantityScreenState extends State<IngredientQuantityScreen> {
 
               // final isSelected = selectedMealItemId == item.mealItemId;
 
-              final cardWidth = responsive.isMobile
-                  ? 80.w
-                  : responsive.isTablet
-                      ? 35.w
-                      : 18.w;
+              final cardWidth = responsive.isDesktop
+                  ? 18.w
+                  : double.maxFinite;
 
               final Color statusColor =
                   showMarkCompleted ? Colors.green : gSecondaryColor;
@@ -212,6 +258,10 @@ class _IngredientQuantityScreenState extends State<IngredientQuantityScreen> {
               final Color bgColor = showMarkCompleted
                   ? Colors.green.withAlpha(08)
                   : gSecondaryColor.withAlpha(08);
+
+              final requiredQty = getValidQty(item.quantity);
+              final outputQty = getValidQty(item.outputQty);
+              final stockAtRequirement = getValidQty(item.stockAtRequirement);
 
               return MouseRegion(
                 cursor: SystemMouseCursors.click,
@@ -239,7 +289,7 @@ class _IngredientQuantityScreenState extends State<IngredientQuantityScreen> {
                     child: Container(
                       width: cardWidth,
                       padding: EdgeInsets.symmetric(
-                        horizontal: responsive.isDesktop ? 1.w : 2.w,
+                        horizontal: responsive.isDesktop ? 1.w : 3.w,
                         vertical: 2.h,
                       ),
                       decoration: BoxDecoration(
@@ -275,53 +325,79 @@ class _IngredientQuantityScreenState extends State<IngredientQuantityScreen> {
 
                           SizedBox(height: 0.8.h),
 
-                          /// REQUIRED
-                          Row(
-                            children: [
-                              Text(
-                                "Required - ",
-                                style: TextStyle(
-                                  fontFamily: fontMedium,
-                                  fontSize: fontSize10,
-                                  color: gGreyColor,
+                          // REQUIRED QTY
+                          if (requiredQty != null) ...[
+                            Row(
+                              children: [
+                                Text(
+                                  "Required - ",
+                                  style: TextStyle(
+                                    fontFamily: fontMedium,
+                                    fontSize: fontSize10,
+                                    color: gGreyColor,
+                                  ),
                                 ),
-                              ),
-                              Text(
-                                "${qty.toStringAsFixed(2)} ${item.unitName ?? ''}",
-                                style: TextStyle(
-                                  fontFamily: fontBold,
-                                  fontSize: fontSize10,
-                                  color: gBlackColor,
+                                Text(
+                                  "${requiredQty.toStringAsFixed(2)} ${item.unitName ?? ''}",
+                                  style: TextStyle(
+                                    fontFamily: fontBold,
+                                    fontSize: fontSize10,
+                                    color: gBlackColor,
+                                  ),
                                 ),
-                              ),
-                            ],
-                          ),
+                              ],
+                            ),
+                            SizedBox(height: 0.5.h),
+                          ],
 
-                          SizedBox(height: 0.5.h),
+// OUTPUT QTY
+                          if (outputQty != null) ...[
+                            Row(
+                              children: [
+                                Text(
+                                  "Output Qty - ",
+                                  style: TextStyle(
+                                    fontFamily: fontMedium,
+                                    fontSize: fontSize10,
+                                    color: gGreyColor,
+                                  ),
+                                ),
+                                Text(
+                                  "${outputQty.toStringAsFixed(2)} ${item.unitName ?? ''}",
+                                  style: TextStyle(
+                                    fontFamily: fontBold,
+                                    fontSize: fontSize10,
+                                    color: gBlackColor,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            SizedBox(height: 0.5.h),
+                          ],
 
-                          /// OUTPUT
-                          Row(
-                            children: [
-                              Text(
-                                "Output Qty - ",
-                                style: TextStyle(
-                                  fontFamily: fontMedium,
-                                  fontSize: fontSize10,
-                                  color: gGreyColor,
+// STOCK AT REQUIREMENT
+                          if (stockAtRequirement != null) ...[
+                            Row(
+                              children: [
+                                Text(
+                                  "Stock At Requirement - ",
+                                  style: TextStyle(
+                                    fontFamily: fontMedium,
+                                    fontSize: fontSize10,
+                                    color: gGreyColor,
+                                  ),
                                 ),
-                              ),
-                              Text(
-                                item.outputQty?.isNotEmpty == true
-                                    ? "${item.outputQty} ${item.unitName ?? ''}"
-                                    : "--",
-                                style: TextStyle(
-                                  fontFamily: fontBold,
-                                  fontSize: fontSize10,
-                                  color: gBlackColor,
+                                Text(
+                                  "${stockAtRequirement.toStringAsFixed(2)} ${item.unitName ?? ''}",
+                                  style: TextStyle(
+                                    fontFamily: fontBold,
+                                    fontSize: fontSize10,
+                                    color: gBlackColor,
+                                  ),
                                 ),
-                              ),
-                            ],
-                          ),
+                              ],
+                            ),
+                          ],
 
                           if (!showMarkCompleted) ...[
                             SizedBox(height: 1.h),
@@ -358,7 +434,7 @@ class _IngredientQuantityScreenState extends State<IngredientQuantityScreen> {
                                       ),
                                       SizedBox(width: 0.4.w),
                                       Text(
-                                        "Mark Completed",
+                                        "Mark As Completed",
                                         style: TextStyle(
                                           color: gWhiteColor,
                                           fontSize: fontSize09,
@@ -378,16 +454,6 @@ class _IngredientQuantityScreenState extends State<IngredientQuantityScreen> {
                 ),
               );
             }).toList(),
-          ),
-          SizedBox(height: 3.h),
-          Text(
-            "INVENTORY REQUIREMENT",
-            style: TextStyle(
-              fontFamily: fontBold,
-              fontSize: fontSize13,
-              letterSpacing: 1,
-              color: gHintTextColor,
-            ),
           ),
         ],
       ),

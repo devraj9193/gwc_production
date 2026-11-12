@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_sizer/flutter_sizer.dart';
+import 'package:gwc_shipping_web/widgets/common_divider.dart';
 import '../../../common_widget/button/button_widget.dart';
 import '../../../utils/common_utils.dart';
 import '../../../utils/navigation_helper.dart';
@@ -118,117 +119,491 @@ class RawMaterialPageState extends State<RawMaterialPage> {
         Expanded(
           child: widget.filteredRawMaterials.isEmpty
               ? const Center(child: NoData())
-              : LayoutBuilder(
-                  builder: (context, constraints) {
-                    // final double screenWidth = constraints.maxWidth;
-                    //
-                    // const int productFlex = 3;
-                    // const int categoryFlex = 2;
-                    // const int thresholdFlex = 2;
-                    // const int stockFlex = 2;
-                    // const int typeFlex = 2;
-                    // const int moqFlex = 2;
-                    // const int deliveryDaysFlex = 2;
-                    // const int actionFlex = 2;
-                    //
-                    // const int totalFlex = productFlex +
-                    //     categoryFlex +
-                    //     thresholdFlex +
-                    //     stockFlex +
-                    //     typeFlex +
-                    //     moqFlex +
-                    //     deliveryDaysFlex +
-                    //     actionFlex;
-
-                    // final double productWidth =
-                    //     screenWidth * (productFlex / totalFlex);
-                    // final double categoryWidth =
-                    //     screenWidth * (categoryFlex / totalFlex);
-                    // final double thresholdWidth =
-                    //     screenWidth * (thresholdFlex / totalFlex);
-                    // final double stockWidth =
-                    //     screenWidth * (stockFlex / totalFlex);
-                    // final double typeWidth =
-                    //     screenWidth * (typeFlex / totalFlex);
-                    // final double moqWidth = screenWidth * (moqFlex / totalFlex);
-                    // final double deliveryDaysWidth =
-                    //     screenWidth * (deliveryDaysFlex / totalFlex);
-                    // final double actionWidth =
-                    //     screenWidth * (actionFlex / totalFlex);
-
-                    return Card(
-                      color: gWhiteColor,
-                      elevation: 1,
-                      shadowColor:
-                          gBlackColor.withAlpha(AlphaHelper.fromOpacity(0.8)),
-                      margin:
-                          EdgeInsets.symmetric(vertical: 0.h, horizontal: 2.w),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: const BorderRadius.only(
-                          topLeft: Radius.circular(8),
-                          topRight: Radius.circular(8),
-                        ),
-                        side: BorderSide(
-                          color: gGreyColor
-                              .withAlpha(AlphaHelper.fromOpacity(0.1)),
-                          width: 1,
-                        ),
-                      ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
-                        child: CommonTable(
-                          headers: const [
-                            "Product",
-                            "Category",
-                            "Threshold",
-                            "Stock",
-                            "Type",
-                            "MOQ",
-                            "Delivery Days",
-                            "Action",
-                          ],
-                          columnWidths: [
-                            isDesktop ? 220 : 200,
-                            isDesktop ? 180 : 160,
-                            isDesktop ? 140 : 100,
-                            isDesktop ? 140 : 100,
-                            isDesktop ? 140 : 100,
-                            isDesktop ? 140 : 100,
-                            isDesktop ? 140 : 100,
-                            isDesktop ? 140 : 100,
-                          ],
-                          rowHeight: rowHeight,
-                          hasBottomRadius: false,
-                          rows: _commonTableRows(provider, isDesktop),
-                          cellColorCondition: (rowIndex, columnIndex, child) {
-                            final product = paginatedData[rowIndex];
-                            final hasExistingPo = product.existingPo != null;
-
-                            if (columnIndex == 0 || hasExistingPo) {
-                              return gSecondaryColor
-                                  .withAlpha(AlphaHelper.fromOpacity(0.1));
-                            }
-                            return Colors.transparent;
-                          },
-                        ),
-                        // lowStockExpandableTable(
-                        //   provider: provider,
-                        //   productWidth: productWidth,
-                        //   categoryWidth: categoryWidth,
-                        //   thresholdWidth: thresholdWidth,
-                        //   stockWidth: stockWidth,
-                        //   typeWidth: typeWidth,
-                        //   moqWidth: moqWidth,
-                        //   deliveryDaysWidth: deliveryDaysWidth,
-                        //   actionWidth: actionWidth,
-                        // ),
-                      ),
-                    );
-                  },
+              : isDesktop
+              ? LayoutBuilder(
+            builder: (context, constraints) {
+              return Card(
+                color: gWhiteColor,
+                elevation: 1,
+                shadowColor: gBlackColor.withAlpha(
+                  AlphaHelper.fromOpacity(0.8),
                 ),
+                margin: EdgeInsets.symmetric(
+                  vertical: 0.h,
+                  horizontal: 2.w,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: const BorderRadius.only(
+                    topLeft: Radius.circular(8),
+                    topRight: Radius.circular(8),
+                  ),
+                  side: BorderSide(
+                    color: gGreyColor.withAlpha(
+                      AlphaHelper.fromOpacity(0.1),
+                    ),
+                    width: 1,
+                  ),
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: CommonTable(
+                    headers: const [
+                      "Product",
+                      "Category",
+                      "Threshold",
+                      "Stock",
+                      "Type",
+                      "MOQ",
+                      "Delivery Days",
+                      "Action",
+                    ],
+                    columnWidths: [
+                      220, 180, 140, 140,
+                      140, 140, 140, 140,
+                    ],
+                    rowHeight: rowHeight,
+                    hasBottomRadius: false,
+                    rows: _commonTableRows(provider, isDesktop),
+                    cellColorCondition:
+                        (rowIndex, columnIndex, child) {
+                      final product = paginatedData[rowIndex];
+                      final hasExistingPo =
+                          product.existingPo != null;
+
+                      if (columnIndex == 0 || hasExistingPo) {
+                        return gSecondaryColor.withAlpha(
+                          AlphaHelper.fromOpacity(0.1),
+                        );
+                      }
+
+                      return Colors.transparent;
+                    },
+                  ),
+                ),
+              );
+            },
+          )
+              : _buildMobileRawMaterialList(),
         ),
-        pagination(totalPages),
+        pagination(totalPages,isDesktop),
       ],
+    );
+  }
+
+  Widget _buildMobileRawMaterialList() {
+    return ListView.builder(
+      padding: EdgeInsets.fromLTRB(3.w, 1.h, 3.w, 2.h),
+      itemCount: paginatedData.length,
+      itemBuilder: (context, index) {
+        final product = paginatedData[index];
+        final globalIndex = pageStart + index;
+
+        final stockQty =
+            int.tryParse(product.currentStock ?? '0') ?? 0;
+        final thresholdQty =
+            int.tryParse(product.thresholdQty ?? '0') ?? 0;
+
+        final isLow = stockQty <= thresholdQty;
+        final hasExistingPo = product.existingPo != null;
+        final isSelected = selectedRows[globalIndex];
+
+        final statusColor = isLow ? gSecondaryColor : gPrimaryColor;
+
+        final primaryVendors = product.vendors
+            ?.where((v) => v.isPrimary == "1")
+            .toList() ??
+            [];
+
+        final primaryVendor =
+        primaryVendors.isNotEmpty ? primaryVendors.first : null;
+
+        final moqValue = primaryVendor?.moq ?? '';
+        final deliveryDaysValue = primaryVendor?.deliveryDays ?? '';
+
+        return TweenAnimationBuilder<double>(
+          key: ValueKey('raw-material-$globalIndex'),
+          tween: Tween<double>(begin: 0, end: 1),
+          duration: Duration(milliseconds: 250 + (index * 45)),
+          curve: Curves.easeOutCubic,
+          builder: (context, animation, child) {
+            return Opacity(
+              opacity: animation,
+              child: Transform.translate(
+                offset: Offset(0, 12 * (1 - animation)),
+                child: child,
+              ),
+            );
+          },
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOut,
+            margin: EdgeInsets.only(bottom: 1.5.h),
+            decoration: BoxDecoration(
+              color: isSelected
+                  ? gSecondaryColor.withAlpha(12)
+                  : gWhiteColor,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: isSelected
+                    ? gSecondaryColor
+                    : hasExistingPo
+                    ? gSecondaryColor.withAlpha(90)
+                    : gGreyColor.withAlpha(35),
+                width: isSelected ? 1.5 : 1,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: gBlackColor.withAlpha(10),
+                  blurRadius: isSelected ? 12 : 7,
+                  offset: const Offset(0, 3),
+                ),
+              ],
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(13),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Product header
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(2.w, 1.4.h, 2.w, 1.h),
+                    child: Row(
+                      children: [
+                        Transform.scale(
+                          scale: 0.9,
+                          child: Checkbox(
+                            value: isSelected,
+                            activeColor: gSecondaryColor,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(5),
+                            ),
+                            onChanged: (value) async {
+                              if (value == true && hasExistingPo) {
+                                final allow = await _showExistingPoDialog(
+                                  product.rawMaterialName ?? '',
+                                  product.existingPo?.pONo ?? '',
+                                );
+
+                                if (!allow) return;
+                              }
+
+                              if (!mounted) return;
+
+                              setState(() {
+                                selectedRows[globalIndex] = value!;
+                                selectAll = _isCurrentPageFullySelected();
+                              });
+                            },
+                          ),
+                        ),
+                        Container(
+                          width: 54,
+                          height: 54,
+                          padding: const EdgeInsets.all(5),
+                          decoration: BoxDecoration(
+                            color: gBgColor,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: ThumbnailView(
+                            context: context,
+                            imageUrl: product.rawMaterialThumbnail,
+                            fileName: product.rawMaterialName,
+                            width: 12.w,
+                            height: 12.w,
+                          ),
+                        ),
+                        SizedBox(width: 3.w),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                product.rawMaterialName ?? 'Unnamed product',
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontFamily: fontMedium,
+                                  fontSize: fontSize12,
+                                  color: gBlackColor,
+                                  height: 1.3,
+                                ),
+                              ),
+                              SizedBox(height: 0.7.h),
+                              Row(
+                                children: [
+                                  Icon(
+                                    Icons.inventory_2_outlined,
+                                    size: 13,
+                                    color: gHintTextColor,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Flexible(
+                                    child: Text(
+                                      product.category ?? 'Uncategorized',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontFamily: fontBook,
+                                        fontSize: fontSize09,
+                                        color: gHintTextColor,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                        CommonItemButtons(
+                          vendorDetails: () {
+                            showDialog(
+                              context: context,
+                              barrierDismissible: false,
+                              builder: (_) => VendorsPopup(
+                                vendors: product.vendors ?? [],
+                              ),
+                            );
+                          },
+                          poDetails: hasExistingPo
+                              ? () {
+                            showDialog(
+                              context: context,
+                              barrierDismissible: false,
+                              builder: (_) => PoDetailsPopup(
+                                poDetails:
+                                product.allExistingPos ?? [],
+                              ),
+                            );
+                          }
+                              : null,
+                        ),
+                      ],
+                    ),
+                  ),
+
+                 CommonDivider(),
+
+                  // Stock summary
+                  Padding(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 3.w,
+                      vertical: 1.3.h,
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: _mobileMetric(
+                            label: 'CURRENT STOCK',
+                            value:
+                            '$stockQty${product.weightUnit ?? ''}',
+                            icon: Icons.inventory_outlined,
+                          ),
+                        ),
+                        Container(
+                          width: 1,
+                          height: 36,
+                          color: gGreyColor.withAlpha(35),
+                        ),
+                        Expanded(
+                          child: Padding(
+                            padding: EdgeInsets.only(left: 3.w),
+                            child: _mobileMetric(
+                              label: 'THRESHOLD',
+                              value:
+                              '$thresholdQty${product.weightUnit ?? ''}',
+                              icon: Icons.speed_rounded,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  // Stock status and existing PO indicator
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(3.w, 0, 3.w, 1.2.h),
+                    child: Row(
+                      children: [
+                        AnimatedContainer(
+                          duration: const Duration(milliseconds: 200),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: statusColor.withAlpha(20),
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                              color: statusColor.withAlpha(65),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                width: 6,
+                                height: 6,
+                                decoration: BoxDecoration(
+                                  color: statusColor,
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                isLow ? 'Low stock' : 'Stock stable',
+                                style: TextStyle(
+                                  fontFamily: fontMedium,
+                                  fontSize: fontSize09,
+                                  color: statusColor,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const Spacer(),
+                        if (hasExistingPo)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 6,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.orange.withAlpha(20),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.receipt_long_outlined,
+                                  size: 13,
+                                  color: Colors.deepOrange,
+                                ),
+                                SizedBox(width: 4),
+                                Text(
+                                  'Existing PO',
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w600,
+                                    color: Colors.deepOrange,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+
+                  // Additional details
+                  Container(
+                    margin: EdgeInsets.symmetric(horizontal: 3.w),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 3.w,
+                      vertical: 1.h,
+                    ),
+                    decoration: BoxDecoration(
+                      color: gBgColor.withAlpha(150),
+                      borderRadius: BorderRadius.circular(9),
+                    ),
+                    child: Column(
+                      children: [
+                        _mobileDetailRow(
+                          'Type',
+                          product.typeText ?? '-',
+                        ),
+                        _mobileDetailRow(
+                          'Minimum order',
+                          SafeString.value(moqValue),
+                        ),
+                        _mobileDetailRow(
+                          'Delivery time',
+                          SafeString.value(deliveryDaysValue),
+                        ),
+                      ],
+                    ),
+                  ),
+                  SizedBox(height: 1.h),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _mobileMetric({
+    required String label,
+    required String value,
+    required IconData icon,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Icon(icon, size: 13, color: gHintTextColor),
+            const SizedBox(width: 5),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontFamily: fontMedium,
+                  fontSize: fontSize08,
+                  letterSpacing: 0.3,
+                  color: gHintTextColor,
+                ),
+              ),
+            ),
+          ],
+        ),
+        SizedBox(height: 0.5.h),
+        Text(
+          value,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontFamily: fontMedium,
+            fontSize: fontSize12,
+            color: gBlackColor,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _mobileDetailRow(String label, String value) {
+    return Padding(
+      padding: EdgeInsets.symmetric(vertical: 0.5.h),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 30.w,
+            child: Text(
+              label,
+              style: TextStyle(
+                fontFamily: fontBook,
+                fontSize: fontSize10,
+                color: gHintTextColor,
+              ),
+            ),
+          ),
+          Expanded(
+            child: Text(
+              value,
+              style: TextStyle(
+                fontFamily: fontMedium,
+                fontSize: fontSize10,
+                color: gBlackColor,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -371,17 +746,17 @@ class RawMaterialPageState extends State<RawMaterialPage> {
   }
 
   // ================= PAGINATION =================
-  Widget pagination(int totalPages) {
+  Widget pagination(int totalPages,bool isDesktop) {
     return Card(
       color: gBgColor,
       elevation: 1,
       shadowColor: gBlackColor.withAlpha(AlphaHelper.fromOpacity(0.8)),
       margin: EdgeInsets.only(bottom: 1.h, left: 2.w, right: 2.w),
       shape: RoundedRectangleBorder(
-        borderRadius: const BorderRadius.only(
+        borderRadius: isDesktop? const BorderRadius.only(
           bottomLeft: Radius.circular(8),
           bottomRight: Radius.circular(8),
-        ),
+        ) : BorderRadius.circular(8),
         side: BorderSide(
           color: gGreyColor.withAlpha(AlphaHelper.fromOpacity(0.1)),
           width: 1,

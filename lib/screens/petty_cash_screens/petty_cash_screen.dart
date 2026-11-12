@@ -16,6 +16,7 @@ import '../../utils/responsive_helper.dart';
 import '../../widgets/action_buttons/common_action_row.dart';
 import '../../widgets/action_buttons/icon_button.dart';
 import '../../widgets/common_dialog.dart';
+import '../../widgets/common_empty_state.dart';
 import '../../widgets/customers_list_widgets.dart';
 import '../../widgets/iamge_picker_widget/common_file_picker.dart';
 import '../../widgets/loading_indicator.dart';
@@ -757,8 +758,8 @@ class _PettyCashScreenState extends State<PettyCashScreen>
             labelPadding:
                 EdgeInsets.only(left: 2.w, right: 2.w, top: 1.h, bottom: 1.5.h),
             // indicatorPadding: EdgeInsets.only(right: 25.w),
-            labelStyle: TabBarText().selectedText(),
-            unselectedLabelStyle: TabBarText().unSelectedText(),
+            labelStyle: TabBarText(context).selectedText(),
+            unselectedLabelStyle: TabBarText(context).unSelectedText(),
             indicatorColor: tapIndicatorColor,
             tabs: [
               buildTapCount("Unpaid", 0),
@@ -799,10 +800,16 @@ class _PettyCashScreenState extends State<PettyCashScreen>
         filteredList.where((e) => (e.isPaid ?? false) == paid).toList();
 
     if (filteredList.isEmpty) {
-      return Center(
-        child: Text(
-          paid ? "No Paid Requests" : "No Unpaid Requests",
-        ),
+      return CommonEmptyState(
+        title: paid
+            ? 'No Paid Requests'
+            : 'No Unpaid Requests',
+        message: selectedFilterDate != null
+            ? 'No ${paid ? 'paid' : 'unpaid'} requests found for the selected date.'
+            : 'There are no ${paid ? 'paid' : 'unpaid'} petty cash requests available right now.',
+        icon: paid
+            ? Icons.check_circle_outline_rounded
+            : Icons.receipt_long_outlined,
       );
     }
 

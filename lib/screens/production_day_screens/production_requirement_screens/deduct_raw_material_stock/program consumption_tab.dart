@@ -517,12 +517,34 @@ class _RawMaterialDropdownState extends State<RawMaterialDropdown> {
                                       controlAffinity:
                                           ListTileControlAffinity.leading,
                                       activeColor: gSecondaryColor,
-                                      title: Text(
-                                        item.rawMaterialName ?? "",
-                                        style: TextStyle(
-                                          fontSize: fontSize12,
-                                          fontFamily: fontMedium,
-                                        ),
+                                      title: Column(crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            item.rawMaterialName ?? "",
+                                            style: TextStyle(
+                                              fontSize: fontSize12,
+                                              fontFamily: fontMedium,
+                                            ),
+                                          ),
+                                          Row(
+                                            children: [
+                                              Text(
+                                                "Current Stock : ",
+                                                style: TextStyle(
+                                                  fontSize: fontSize08,
+                                                  fontFamily: fontBook,
+                                                ),
+                                              ),Text(
+                                                "${item.currentStock} ${item.weightType?.unit}",
+                                                style: TextStyle(
+                                                  fontSize: fontSize09,
+                                                  fontFamily: fontBold,
+                                                ),
+                                              ),
+
+                                            ],
+                                          )
+                                        ],
                                       ),
                                       onChanged: (_) {
                                         toggleItem(item);

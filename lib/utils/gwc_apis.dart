@@ -36,6 +36,8 @@ class GwcApi {
   static String shipRocketOrderListApiUrl =
       "$baseUrl/api/shippingUpdateData/getShiprocketChannelOrder";
 
+  static String getLabelPdfApiUrl(String type,String orderId) => "$baseUrl/api/shippingLabel/$type/$orderId";
+
   static String getLabelApiUrl =
       "$baseUrl/api/shippingUpdateData/getShiprocketGenerateLabel";
 
@@ -60,6 +62,9 @@ class GwcApi {
 
   static String ordersListApiUrl =
       "$baseUrl/api/getshippingData/shipping_customer_list?page=";
+
+  static String programOrdersDeliveredListApiUrl(String query) =>
+      "$baseUrl/api/getshippingData/getUsersByNameOrPhone?query=$query";
 
   static String userOrderDetailsApiUrl =
       "$baseUrl/api/getshippingData/warehouseOrders";
@@ -106,6 +111,9 @@ class GwcApi {
   static String packedStatusApiUrl =
       "$baseUrl/api/shippingUpdateData/postAdditionalOrders";
 
+  static String manualAssignAdditionalOrderApiUrl =
+      "$baseUrl/api/shippingUpdateData/manualAssignAdditionalOrder/";
+
   static String additionalUploadImageApiUrl =
       "$baseUrl/api/shippingUpdateData/postRazorpayAdditionalOrderPackageImage";
 
@@ -127,6 +135,9 @@ class GwcApi {
   static String getCustomOrdersRepeatUserApiUrl =
       "$baseUrl/api/getshippingData/getCustomOrderTempExcluded";
 
+  static String getCustomUnApprovedOrderApiUrl =
+      "$baseUrl/api/getshippingData/getCustomOrderTempPending";
+
   static String getCustomPreviousOrderApiUrl =
       "$baseUrl/api/shippingUpdateData/getCustomOrderTempByPhone";
 
@@ -141,6 +152,9 @@ class GwcApi {
 
   static String submitUploadPhotosApiUrl =
       "$baseUrl/api/shippingUpdateData/uploadCustomOrderPackageImages";
+
+  static String manualAssignCustomOrderApiUrl =
+      "$baseUrl/api/shippingUpdateData/manualAssignCustomOrder";
 
   static String getRepeatAnalysisProductsApiUrl =
       "$baseUrl/api/getshippingData/getCustomSpecificProductsRepeatData";
@@ -212,9 +226,6 @@ class GwcApi {
   static String createDispatchApiUrl() =>
       "$baseUrl/api/shippingUpdateData/submitDispatchLogistics";
 
-  static String getVendorsApiUrl() =>
-      "$baseUrl/api/getshippingData/getVendorsAndLogicticList";
-
   static String changeLogisticsStatusApiUrl() =>
       "$baseUrl/api/shippingUpdateData/updateDispatchLogisticsStatus";
 
@@ -240,6 +251,13 @@ class GwcApi {
   static String updateRawMaterialVendorPrimaryApiUrl() =>
       "$baseUrl/api/shippingUpdateData/updateVendorMaterialPrimary";
 
+  static String getVendorsApiUrl() =>
+      "$baseUrl/api/getshippingData/getVendorsAndLogicticList";
+
+  /// Stock Out Log Api's
+  static String getStockLogsApiUrl(String fromDate, String toDate) =>
+      "$baseUrl/api/getshippingData/getProdRawStockLogs?from_date=$fromDate&to_date=$toDate";
+
   /// Petty Cash Api's
   static String getPettyCashApiUrl(String fromDate, String toDate) =>
       "$baseUrl/api/getshippingData/getProdPettyCash?date_from=$fromDate&date_to=$toDate";
@@ -262,6 +280,9 @@ class GwcApi {
 
   static String getRawMaterialStockApiUrl =
       "$baseUrl/api/getshippingData/getRawMaterialStockLogs";
+
+  static String getAllRawMaterialStockApiUrl =
+      "$baseUrl/api/getshippingData/getAllRawMaterialStockLogs";
 
   static String submitProdApiUrl =
       "$baseUrl/api/shippingUpdateData/submitProdRequirements";

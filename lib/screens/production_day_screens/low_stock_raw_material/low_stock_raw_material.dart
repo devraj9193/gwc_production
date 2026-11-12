@@ -191,7 +191,7 @@ class _LowStockRawMaterialState extends State<LowStockRawMaterial> {
       initialIndex: selectedVendorIndex,
       child: Builder(
         builder: (context) {
-          final controller = DefaultTabController.of(context)!;
+          final controller = DefaultTabController.of(context);
 
           return SizedBox(
             height: 44,
@@ -270,7 +270,7 @@ class _LowStockRawMaterialState extends State<LowStockRawMaterial> {
     return CommonTopActionBar(
       dropdown2: CommonDropdown(
         label: "All Category",
-        fullWidth: responsive.isDesktop ? 15.w : 25.w,
+        fullWidth: responsive.isDesktop ? 20.w : 30.w,
         isFullBorder: true,
         showCheckIcon: false,
         value: selectedCategory,
@@ -282,7 +282,7 @@ class _LowStockRawMaterialState extends State<LowStockRawMaterial> {
       ),
       dropdown1: CommonDropdown(
         label: "All Type",
-        fullWidth: responsive.isDesktop ? 15.w : 25.w,
+        fullWidth: responsive.isDesktop ? 20.w : 30.w,
         isFullBorder: true,
         showCheckIcon: false,
         value: selectedRawType,
@@ -335,7 +335,7 @@ class _LowStockRawMaterialState extends State<LowStockRawMaterial> {
           onSecondaryPressed: () {
             Navigator.pop(context, false);
           },
-          content: Padding(
+          content: const Padding(
             padding: EdgeInsets.symmetric(vertical: 20),
             child: Center(
               child: Text(

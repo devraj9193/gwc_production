@@ -230,6 +230,7 @@ class Items {
   String? unitName;
   String? currentStock;
   String? outputQty;
+  String? stockAtRequirement;
 
   Items({
     this.id,
@@ -240,7 +241,7 @@ class Items {
     this.unitId,
     this.unitName,
     this.currentStock,
-    this.outputQty,
+    this.outputQty,this.stockAtRequirement,
   });
 
   Items.fromJson(Map<String, dynamic> json) {
@@ -253,6 +254,7 @@ class Items {
     unitName = json['unit_name'].toString();
     currentStock = json['current_stock'].toString();
     outputQty = json['output_qty'].toString();
+    stockAtRequirement = json['stock_at_requirement'].toString();
   }
 
   Map<String, dynamic> toJson() {
@@ -266,6 +268,7 @@ class Items {
     data['unit_name'] = unitName;
     data['current_stock'] = currentStock;
     data['output_qty'] = outputQty;
+    data['stock_at_requirement'] = stockAtRequirement;
     return data;
   }
 }

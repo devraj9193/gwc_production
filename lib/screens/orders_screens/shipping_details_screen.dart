@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_sizer/flutter_sizer.dart';
 import 'package:gwc_shipping_web/widgets/loading_indicator.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../common_widget/action_widgets/action_widget.dart';
 import '../../common_widget/details_screen/user_info.dart';
@@ -184,7 +185,7 @@ class _ShippingDetailsScreenState extends State<ShippingDetailsScreen> {
       canPop: false,
       child: Scaffold(
         backgroundColor: gWhiteColor,
-        appBar:CommonAppBarWidget(
+        appBar: CommonAppBarWidget(
           showLogo: true,
           onBackTap: () {
             final tabName = tabNameFromIndex(
@@ -224,7 +225,6 @@ class _ShippingDetailsScreenState extends State<ShippingDetailsScreen> {
         body: SafeArea(
           child: Column(
             children: [
-
               Expanded(
                 child: SingleChildScrollView(
                   padding: EdgeInsets.symmetric(vertical: 1.h),
@@ -278,41 +278,66 @@ class _ShippingDetailsScreenState extends State<ShippingDetailsScreen> {
                                   // );
                                 }
                               }
-                            : (id) {
+                            : (id) async {
                                 switch (id) {
                                   case "1":
-                                    final uri = Uri(
-                                      path:
-                                          '/labels', // ✅ underscore, not hyphen
-                                      queryParameters: {
-                                        "label": order?.manifestUrl ?? '',
-                                        "title": "Manifest",
-                                        "courierName": order?.courierName ?? '',
-                                        "from": 'details',
-                                      },
-                                    );
-
-                                    NavigationHelper.goPush(
-                                      context,
-                                      uri.toString(),
-                                    );
+                                    if (await canLaunchUrl(
+                                        Uri.parse(order?.manifestUrl ?? ''))) {
+                                      launch(order?.manifestUrl ?? '');
+                                    } else {
+                                      // can't launch url, there is some error
+                                      throw "Could not launch ${order?.manifestUrl ?? ''}";
+                                    }
+                                    // final uri = Uri(
+                                    //   path:
+                                    //       '/labels', // ✅ underscore, not hyphen
+                                    //   queryParameters: {
+                                    //     "label": order?.manifestUrl ?? '',
+                                    //     "title": "Manifest",
+                                    //     "courierName": order?.courierName ?? '',
+                                    //     "from": 'details',
+                                    //   },
+                                    // );
+                                    //
+                                    // NavigationHelper.goPush(
+                                    //   context,
+                                    //   uri.toString(),
+                                    // );
                                     break;
                                   case "2":
+                                    // if (await canLaunchUrl(
+                                    //     Uri.parse(order?.labelUrl ?? ''))) {
+                                    //   launch(order?.labelUrl ?? '');
+                                    // } else {
+                                    //   // can't launch url, there is some error
+                                    //   throw "Could not launch ${order?.labelUrl ?? ''}";
+                                    // }
                                     final uri = Uri(
-                                      path:
-                                          '/labels', // ✅ underscore, not hyphen
+                                      path: '/all_orders_label',
                                       queryParameters: {
-                                        "label": order?.labelUrl ?? '',
-                                        "title": "Shipping Label",
-                                        "courierName": order?.courierName ?? '',
-                                        "from": 'details',
+                                        'shipmentId': order?.shippingId.toString(),
+                                        'title': userName,
+                                        "tabIndex": widget.tapIndex.toString(),
+                                        "from": 'program',
                                       },
                                     );
 
-                                    NavigationHelper.goPush(
-                                      context,
-                                      uri.toString(),
-                                    );
+                                    NavigationHelper.goReplace(context, uri.toString());
+                                    // final uri = Uri(
+                                    //   path:
+                                    //       '/labels', // ✅ underscore, not hyphen
+                                    //   queryParameters: {
+                                    //     "label": order?.labelUrl ?? '',
+                                    //     "title": "Shipping Label",
+                                    //     "courierName": order?.courierName ?? '',
+                                    //     "from": 'details',
+                                    //   },
+                                    // );
+                                    //
+                                    // NavigationHelper.goPush(
+                                    //   context,
+                                    //   uri.toString(),
+                                    // );
                                     break;
                                   case "3":
                                     final uri = Uri(

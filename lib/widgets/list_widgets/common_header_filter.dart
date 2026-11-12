@@ -176,7 +176,9 @@ class _CommonFilterHeaderState extends State<CommonFilterHeader> {
       ),
       dropdown2: widget.onDispatchTypeChanged != null
           ? CommonDropdown(
-              fullWidth: 15.w,
+              fullWidth: ResponsiveHelper(context).isDesktop ? 20.w : 30.w,
+              contentPaddingHeight:
+                  ResponsiveHelper(context).isDesktop ? 1.5 : 0.6,
               label: 'Select Dispatch Type',
               isFullBorder: true,
               value: widget.selectedDispatchType ?? widget.dispatchTypes?.first,

@@ -10,6 +10,7 @@ import '../common_widget/button/pack_button_visibility.dart';
 
 class LocationLabelsButtons extends StatelessWidget {
   final String? orderId;
+  final String? labelOrderId;
   final String? courier;
   final List<int> shipmentIds;
   final String? awb;
@@ -21,14 +22,17 @@ class LocationLabelsButtons extends StatelessWidget {
   final bool showTrackIcon;
   final bool showSingleLabel;
   final VoidCallback? onPack;
+  final VoidCallback? onSingleLabel;
   final VoidCallback? onAddress;
   final VoidCallback? onAwb;
   final VoidCallback? onNotes;
   final VoidCallback? onUploadPhotos;
+  final VoidCallback? onUploadPdf;
 
   const LocationLabelsButtons({
     super.key,
     this.orderId,
+    this.labelOrderId,
     this.courier,
     required this.shipmentIds,
     this.awb,
@@ -39,8 +43,13 @@ class LocationLabelsButtons extends StatelessWidget {
     this.showSingleLabel = false,
     required this.tabIndex,
     required this.from,
+    this.onSingleLabel,
     this.onPack,
-    this.onAddress,this.onAwb,this.onNotes,this.onUploadPhotos,
+    this.onAddress,
+    this.onAwb,
+    this.onNotes,
+    this.onUploadPhotos,
+    this.onUploadPdf,
   });
 
   @override
@@ -56,27 +65,38 @@ class LocationLabelsButtons extends StatelessWidget {
             tooltip: "Address",
             onTap: onAddress,
           ),
-        if (onAwb != null)...[
+        if (onAwb != null) ...[
           SizedBox(width: 0.6.w),
           CommonCircleIconButton(
             icon: Icons.local_shipping_outlined,
             tooltip: "AWB Details",
             onTap: onAwb,
-          ),],
-        if (onNotes != null)...[
+          ),
+        ],
+        if (onNotes != null) ...[
           SizedBox(width: 0.6.w),
           CommonCircleIconButton(
             icon: Icons.edit_note_outlined,
             tooltip: "Notes",
             onTap: onNotes,
-          ),],
-        if (onUploadPhotos != null)...[
+          ),
+        ],
+        if (onUploadPhotos != null) ...[
           SizedBox(width: 0.6.w),
           CommonCircleIconButton(
             icon: Icons.upload_file_outlined,
             tooltip: "Upload Package Photos",
             onTap: onUploadPhotos,
-          ),],
+          ),
+        ],
+        if (onUploadPdf != null) ...[
+          SizedBox(width: 0.6.w),
+          CommonCircleIconButton(
+            icon: Icons.picture_as_pdf_outlined,
+            tooltip: "Upload PDF",
+            onTap: onUploadPdf,
+          ),
+        ],
         /// AMAZON LABEL
         if (showAmazonLabel)
           CommonCircleIconButton(
@@ -142,6 +162,14 @@ class LocationLabelsButtons extends StatelessWidget {
         if (showSingleLabel) SizedBox(width: 0.6.w),
 
         /// SINGLE LABEL
+        if (onSingleLabel != null) ...[
+          SizedBox(width: 0.6.w),
+          CommonCircleIconButton(
+            icon: Icons.receipt_long_outlined,
+            tooltip: "Label",
+            onTap: onSingleLabel,
+          ),
+        ],
         if (showSingleLabel)
           CommonCircleIconButton(
             icon: Icons.receipt_long_outlined,
@@ -170,10 +198,9 @@ class LocationLabelsButtons extends StatelessWidget {
             icon: Icons.location_on,
             tooltip: "Track Shipment",
             onTap: () async {
-              if (awb != null && awb!.isNotEmpty) {
-                final path = "https://shiprocket.co/tracking/$awb";
-                await launchUrl(Uri.parse(path));
-              }
+              final trackingAwb = awb!.trim();
+              final path = "https://shiprocket.co/tracking/$trackingAwb";
+              await launchUrl(Uri.parse(path));
             },
           ),
       ],

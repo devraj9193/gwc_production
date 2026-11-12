@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_sizer/flutter_sizer.dart';
+import 'package:gwc_shipping_web/utils/responsive_helper.dart';
 import 'package:provider/provider.dart';
 import '../../controller/providers/auth_provider.dart';
 import '../../utils/constants.dart';
@@ -14,12 +15,14 @@ class ActionWidget extends StatelessWidget {
     Key? key,
     this.onUpload,
     this.onDeliveryUpdate,
-    this.onCookKitTracking, this.onShoppingItems,
+    this.onCookKitTracking,
+    this.onShoppingItems,
   }) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
-        final auth = Provider.of<AuthProvider>(context);
+    final auth = Provider.of<AuthProvider>(context);
+    final isDesktop = ResponsiveHelper(context).isDesktop;
 
     // Don't render if restricted or tracking not enabled
     if (auth.isRestricted) return const SizedBox.shrink();
@@ -31,36 +34,47 @@ class ActionWidget extends StatelessWidget {
             icon: Icons.shopping_cart_checkout,
             onTap: onShoppingItems!,
             msg: "Shipment Items",
+            isDesktop: isDesktop,
           ),
         if (onUpload != null)
           _icon(
-            icon:Icons.upload_file_outlined,
-            onTap: onUpload!,msg: "Upload",
+            icon: Icons.upload_file_outlined,
+            onTap: onUpload!,
+            msg: "Upload",
+            isDesktop: isDesktop,
           ),
         if (onDeliveryUpdate != null)
           _icon(
             icon: Icons.delivery_dining_sharp,
-            onTap: onDeliveryUpdate!,msg: "Delivery Update",
+            onTap: onDeliveryUpdate!,
+            msg: "Delivery Update",
+            isDesktop: isDesktop,
           ),
         if (onCookKitTracking != null)
           _icon(
             icon: Icons.track_changes,
-            onTap: onCookKitTracking!,msg: "Tracking",
+            onTap: onCookKitTracking!,
+            msg: "Tracking",
+            isDesktop: isDesktop,
           ),
         SizedBox(width: 1.w),
       ],
     );
   }
 
-  Widget _icon({required String msg,required IconData icon, required VoidCallback onTap}) {
+  Widget _icon(
+      {required String msg,
+      required IconData icon,
+      required VoidCallback onTap,
+      required bool isDesktop}) {
     return Tooltip(
       message: msg,
       child: Row(
-       children: [
+        children: [
           GestureDetector(
             onTap: onTap,
             child: Container(
-              padding: const EdgeInsets.all(4),
+              padding: EdgeInsets.all(isDesktop ? 5 : 4),
               decoration: BoxDecoration(
                   color: gWhiteColor,
                   borderRadius: BorderRadius.circular(6),
@@ -68,7 +82,7 @@ class ActionWidget extends StatelessWidget {
               child: Icon(
                 icon,
                 color: gSecondaryColor,
-                size: 2.5.h,
+                size: isDesktop ? 2.5.h : 2.h,
               ),
             ),
           ),
@@ -78,7 +92,6 @@ class ActionWidget extends StatelessWidget {
     );
   }
 }
-
 
 // class ActionWidget extends StatelessWidget {
 //   final String? userName;

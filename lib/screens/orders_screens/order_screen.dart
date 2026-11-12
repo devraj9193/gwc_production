@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_sizer/flutter_sizer.dart';
-import 'package:gwc_shipping_web/utils/navigation_helper.dart';
 import 'package:provider/provider.dart';
+
 import '../../controller/model/login_model/login_model.dart';
 import '../../controller/model/shipping_orders_model/order_lists_model.dart';
 import '../../controller/providers/order_lists_provider.dart';
@@ -9,6 +9,7 @@ import '../../controller/providers/search_filter_provider.dart';
 import '../../routes/app_router.dart';
 import '../../utils/common_screen_widget.dart';
 import '../../utils/constants.dart';
+import '../../utils/navigation_helper.dart';
 import '../../utils/opacity_to_alpha.dart';
 import '../../widgets/customers_list_widgets.dart';
 import '../../widgets/widgets.dart';
@@ -83,7 +84,8 @@ class _OrderScreenState extends State<OrderScreen>
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             SizedBox(height: 0.h),
-            Container(color: gWhiteColor,
+            Container(
+              color: gWhiteColor,
               child: TabBar(
                 tabAlignment: TabAlignment.start,
                 controller: _tabController,
@@ -94,8 +96,8 @@ class _OrderScreenState extends State<OrderScreen>
                 labelPadding: EdgeInsets.only(
                     left: 2.w, right: 3.w, top: 1.5.h, bottom: 1.5.h),
                 // indicatorPadding: EdgeInsets.only(right: 25.w),
-                labelStyle: TabBarText().selectedText(),
-                unselectedLabelStyle: TabBarText().unSelectedText(),
+                labelStyle: TabBarText(context).selectedText(),
+                unselectedLabelStyle: TabBarText(context).unSelectedText(),
                 indicatorColor: tapIndicatorColor,
                 tabs: [
                   buildTapCount('Approved', provider.pending.length),
@@ -109,7 +111,7 @@ class _OrderScreenState extends State<OrderScreen>
               ),
             ),
             Expanded(
-              child: provider.isLoading(LoadingType.orders)
+              child: provider.isLoading(ProgramLoadingType.orders)
                   ? Center(child: buildCircularIndicator())
                   : Container(
                       color: gTapColor,
@@ -127,6 +129,15 @@ class _OrderScreenState extends State<OrderScreen>
                               userDetails: widget.userDetails,
                             ),
                           ),
+                          // ChangeNotifierProvider<
+                          //     SearchFilterProvider<PendingList>>(
+                          //   create: (_) => SearchFilterProvider<PendingList>(),
+                          //   builder: (context, _) => PendingTab(
+                          //     pendingList: provider.pending,
+                          //     tapIndex: '0',
+                          //     userDetails: widget.userDetails,
+                          //   ),
+                          // ),
                           // Paused Tab
                           ChangeNotifierProvider<
                               SearchFilterProvider<PendingList>>(
@@ -137,6 +148,15 @@ class _OrderScreenState extends State<OrderScreen>
                               tapIndex: '1',
                             ),
                           ),
+                          // ChangeNotifierProvider<
+                          //     SearchFilterProvider<PendingList>>(
+                          //   create: (_) => SearchFilterProvider<PendingList>(),
+                          //   builder: (context, _) => PendingTab(
+                          //     pendingList: provider.paused,
+                          //     tapIndex: '1',
+                          //     userDetails: widget.userDetails,
+                          //   ),
+                          // ),
                           // Ready to Dispatch Tab
                           ChangeNotifierProvider<
                               SearchFilterProvider<PendingList>>(
@@ -145,7 +165,8 @@ class _OrderScreenState extends State<OrderScreen>
                               packedList: provider.dispatch,
                               isPacked: true,
                               tapIndex: '2',
-                              userDetails: widget.userDetails,isReadyToDispatch: true,
+                              userDetails: widget.userDetails,
+                              isReadyToDispatch: true,
                             ),
                           ),
                           // In Transit Tab

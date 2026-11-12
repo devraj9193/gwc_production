@@ -17,13 +17,14 @@ class CommonFilePicker extends StatefulWidget {
   final bool allowMultiple;
   final Function(List<PlatformFile>)? onFilesSelected;
   final List<PlatformFile>? initialFiles;
+  final bool cameraOnly;
 
   const CommonFilePicker({
     super.key,
     this.fileType = 'all',
     this.allowMultiple = false,
     this.onFilesSelected,
-    this.initialFiles,
+    this.initialFiles, this.cameraOnly = false,
   });
 
   @override
@@ -542,24 +543,58 @@ class _CommonFilePickerState extends State<CommonFilePicker> {
         children: [
           GestureDetector(
             onTap: () async {
-              final result = await pickFiles(
-                context: context,
-                fileType: widget.fileType,
-                allowMultiple: widget.allowMultiple,
-              );
+              final MediaPickerResult result;
 
-              if (result.files.isNotEmpty) {
-                setState(() {
-                  if (widget.allowMultiple) {
-                    selectedFiles = result.files;
-                  } else {
-                    selectedFiles = [result.files.first];
-                  }
-                });
+              if (widget.cameraOnly) {
+                // Open camera directly; skip Camera/Gallery options.
+                final files = await _pickFromCamera(
+                  allowSingle: !widget.allowMultiple,
+                );
 
-                widget.onFilesSelected?.call(selectedFiles);
+                result = MediaPickerResult(
+                  files: files,
+                  isFromCamera: true,
+                );
+              } else {
+                // Keep existing Camera/Gallery selection.
+                result = await pickFiles(
+                  context: context,
+                  fileType: widget.fileType,
+                  allowMultiple: widget.allowMultiple,
+                );
               }
+
+              if (!mounted || result.files.isEmpty) return;
+
+              setState(() {
+                if (widget.allowMultiple) {
+                  selectedFiles = result.files;
+                } else {
+                  selectedFiles = [result.files.first];
+                }
+              });
+
+              widget.onFilesSelected?.call(selectedFiles);
             },
+            // onTap: () async {
+            //   final result = await pickFiles(
+            //     context: context,
+            //     fileType: widget.fileType,
+            //     allowMultiple: widget.allowMultiple,
+            //   );
+            //
+            //   if (result.files.isNotEmpty) {
+            //     setState(() {
+            //       if (widget.allowMultiple) {
+            //         selectedFiles = result.files;
+            //       } else {
+            //         selectedFiles = [result.files.first];
+            //       }
+            //     });
+            //
+            //     widget.onFilesSelected?.call(selectedFiles);
+            //   }
+            // },
             child: Container(
               padding: EdgeInsets.symmetric(vertical: 0.8.h, horizontal: 1.w),
               decoration: BoxDecoration(

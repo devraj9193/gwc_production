@@ -14,6 +14,7 @@ import '../../../utils/common_screen_widget.dart';
 import '../../../utils/common_utils.dart';
 import '../../../utils/constants.dart';
 import '../../../utils/opacity_to_alpha.dart';
+import '../../../utils/responsive_helper.dart';
 import '../../../utils/shipping_member_storage.dart';
 import '../../../widgets/common_divider.dart';
 import '../../../widgets/location_labels_buttons.dart';
@@ -22,6 +23,7 @@ import '../widgets/notes_popup.dart';
 import '../widgets/order_time_line.dart';
 import '../widgets/previous_order_card.dart';
 import '../widgets/update_custom_order_popup.dart';
+import '../widgets/upload_pdf_popup.dart';
 
 enum GroupType { courier, date }
 
@@ -30,14 +32,17 @@ class PackedListView extends StatefulWidget {
   final List<CustomOrdersTempList> item;
   final UserDetails? userDetails;
   final bool isPartnerAssigned;
+  final bool isRto;
   final String tabIndex;
+  final bool hideButtons;
   const PackedListView({
     super.key,
     required this.item,
     this.userDetails,
     required this.tapIndex,
-    this.isPartnerAssigned = false,
+    this.isPartnerAssigned = false,this.isRto = false,
     required this.tabIndex,
+    this.hideButtons = false,
   });
 
   @override
@@ -47,6 +52,7 @@ class PackedListView extends StatefulWidget {
 class _PackedListViewState extends State<PackedListView> {
   final Set<String> uniqueCouriers = {};
   final Set<String> uniqueStatus = {};
+  final anitaUser = ShippingMemberStorage.isAnitaUser || ShippingMemberStorage.isDivyaUser;
 
   // ✅ Pagination state
   int _currentPage = 1;
@@ -95,7 +101,8 @@ class _PackedListViewState extends State<PackedListView> {
   }
 
   // ✅ Get paginated list (100 per page, NO duplicates)
-  List<CustomOrdersTempList> _getPaginatedList(List<CustomOrdersTempList> fullList) {
+  List<CustomOrdersTempList> _getPaginatedList(
+      List<CustomOrdersTempList> fullList) {
     if (fullList.isEmpty) return fullList;
 
     final startIndex = (_currentPage - 1) * _itemsPerPage;
@@ -170,7 +177,7 @@ class _PackedListViewState extends State<PackedListView> {
   @override
   Widget build(BuildContext context) {
     final provider =
-    Provider.of<SearchFilterProvider<CustomOrdersTempList>>(context);
+        Provider.of<SearchFilterProvider<CustomOrdersTempList>>(context);
 
     final searchText = provider.searchText.toLowerCase();
     final selectedCourier = provider.selectedCourier;
@@ -197,7 +204,7 @@ class _PackedListViewState extends State<PackedListView> {
     final searchResults = widget.item.where((e) {
       final nameMatch = (e.name ?? '').toLowerCase().contains(searchText);
       final phoneMatch =
-      isAdmin ? (e.phone ?? '').toLowerCase().contains(searchText) : false;
+          isAdmin ? (e.phone ?? '').toLowerCase().contains(searchText) : false;
 
       final statusMatch = selectedStatus == "All Status"
           ? true
@@ -214,55 +221,55 @@ class _PackedListViewState extends State<PackedListView> {
           child: widget.item.isEmpty
               ? const NoData()
               : Consumer<SearchFilterProvider<CustomOrdersTempList>>(
-            builder: (context, provider, _) {
-              if (searchText.isNotEmpty) {
-                // ✅ Search mode with pagination
-                final paginatedSearchResults = _getPaginatedList(searchResults);
+                  builder: (context, provider, _) {
+                    if (searchText.isNotEmpty) {
+                      // ✅ Search mode with pagination
+                      final paginatedSearchResults =
+                          _getPaginatedList(searchResults);
 
-                return Column(
-                  children: [
-                    if (paginatedSearchResults.isNotEmpty &&
-                        searchResults.length > _itemsPerPage)
-                      Container(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 1.5.w,
-                          vertical: 0.5.h,
-                        ),
-                        alignment: Alignment.centerRight,
-                        child: Text(
-                          'Showing ${paginatedSearchResults.length} of ${searchResults.length} orders',
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: Colors.grey[600],
-                            fontStyle: FontStyle.italic,
+                      return Column(
+                        children: [
+                          if (paginatedSearchResults.isNotEmpty &&
+                              searchResults.length > _itemsPerPage)
+                            Container(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: 1.5.w,
+                                vertical: 0.5.h,
+                              ),
+                              alignment: Alignment.centerRight,
+                              child: Text(
+                                'Showing ${paginatedSearchResults.length} of ${searchResults.length} orders',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: Colors.grey[600],
+                                  fontStyle: FontStyle.italic,
+                                ),
+                              ),
+                            ),
+                          Expanded(
+                            child: ListView.builder(
+                              controller: _scrollController,
+                              padding: EdgeInsets.symmetric(
+                                  horizontal: 2.w, vertical: 1.h),
+                              itemCount: paginatedSearchResults.length,
+                              itemBuilder: (context, i) {
+                                return _buildMainView(paginatedSearchResults[i],
+                                    isSearch: true);
+                              },
+                            ),
                           ),
-                        ),
-                      ),
-                    Expanded(
-                      child: ListView.builder(
-                        controller: _scrollController,
-                        padding: EdgeInsets.symmetric(
-                            horizontal: 2.w, vertical: 1.h),
-                        itemCount: paginatedSearchResults.length,
-                        itemBuilder: (context, i) {
-                          return _buildMainView(
-                              paginatedSearchResults[i],
-                              isSearch: true);
-                        },
-                      ),
-                    ),
-                  ],
-                );
-              } else {
-                // ✅ Normal mode with pagination
-                final paginatedList = _getPaginatedList(filteredList);
+                        ],
+                      );
+                    } else {
+                      // ✅ Normal mode with pagination
+                      final paginatedList = _getPaginatedList(filteredList);
 
-                return widget.isPartnerAssigned
-                    ? dateGroupingUI(paginatedList)
-                    : courierGroupingUI(paginatedList);
-              }
-            },
-          ),
+                      return widget.isPartnerAssigned
+                          ? dateGroupingUI(paginatedList)
+                          : courierGroupingUI(paginatedList);
+                    }
+                  },
+                ),
         ),
 
         // ✅ Show pagination only if > 100 items (more than 1 page)
@@ -274,7 +281,8 @@ class _PackedListViewState extends State<PackedListView> {
                 if (provider.selectedCourier != "All Couriers" &&
                     courier != provider.selectedCourier) return false;
                 if (provider.selectedStatus != "All Status" &&
-                    getDropdownStatus(item.status) != provider.selectedStatus) return false;
+                    getDropdownStatus(item.status) != provider.selectedStatus)
+                  return false;
                 return true;
               }).length;
 
@@ -330,7 +338,7 @@ class _PackedListViewState extends State<PackedListView> {
         final courierMap = dateEntry.value;
 
         final totalCount =
-        courierMap.values.fold<int>(0, (sum, list) => sum + list.length);
+            courierMap.values.fold<int>(0, (sum, list) => sum + list.length);
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -362,7 +370,7 @@ class _PackedListViewState extends State<PackedListView> {
                   boxShadow: [
                     BoxShadow(
                       color:
-                      gBlackColor.withAlpha(AlphaHelper.fromOpacity(0.04)),
+                          gBlackColor.withAlpha(AlphaHelper.fromOpacity(0.04)),
                       blurRadius: 6,
                       offset: const Offset(0, 2),
                     ),
@@ -447,15 +455,26 @@ class _PackedListViewState extends State<PackedListView> {
   }
 
   Widget _buildMainView(CustomOrdersTempList data, {bool isSearch = false}) {
+    final isDesktop = ResponsiveHelper(context).isDesktop;
+
+    final rawStatus = data.status?.trim();
+
+    final hasStatus = rawStatus != null &&
+        rawStatus.isNotEmpty &&
+        rawStatus.toLowerCase() != 'null';
+
     return Card(
       color: (widget.isPartnerAssigned &&
-          (data.labelUrl == null ||
-              data.labelUrl == "null" ||
-              data.labelUrl!.trim().isEmpty))
+              (data.labelUrl == null ||
+                  data.labelUrl == "null" ||
+                  data.labelUrl!.trim().isEmpty))
           ? gBgColor
           : gWhiteColor,
       elevation: 1,
-      margin: EdgeInsets.only(left: 1.5.w, right: 1.5.w, bottom: 2.h),
+      margin: EdgeInsets.only(
+          left: isDesktop ? 1.5.w : 3.w,
+          right: isDesktop ? 1.5.w : 3.w,
+          bottom: 1.5.h),
       shadowColor: gBlackColor.withAlpha(AlphaHelper.fromOpacity(0.5)),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(6),
@@ -465,7 +484,8 @@ class _PackedListViewState extends State<PackedListView> {
         ),
       ),
       child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: 1.5.w, vertical: 2.h),
+        padding: EdgeInsets.symmetric(
+            horizontal: isDesktop ? 1.5.w : 2.w, vertical: 1.5.h),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -504,43 +524,45 @@ class _PackedListViewState extends State<PackedListView> {
                       SelectableText(
                         ItemNameFormatter.format(data.itemName),
                         style:
-                        AllListText().subHeadingText(clr: gSecondaryColor),
+                            AllListText().subHeadingText(clr: gSecondaryColor),
                       ),
                       SelectableText(
                         "${data.city ?? "-"}, ${data.state ?? "-"}",
                         style: AllListText().subHeadingText(),
                       ),
-                      if (ShippingMemberStorage.isAnitaUser)
+                      if (anitaUser) ...[
+                        const SizedBox(height: 3),
                         SelectableText(
-                          data.phone ?? "-",
-                          style: AllListText().subHeadingText(),
-                        ),
+                            "${data.phone ?? ""} | ${data.email ?? ""}.",
+                            style: AllListText().otherText()),
+                      ],
                       if (data.awbNumber != null &&
                           data.awbNumber != "null" &&
                           data.awbNumber!.trim().isNotEmpty)
                         AwbCopyRow(awb: data.awbNumber),
-                      Row(
-                        children: [
-                          SelectableText("Status: ",
-                              style: AllListText().otherText()),
-                          Container(
-                            padding: EdgeInsets.symmetric(
-                                horizontal: 1.w, vertical: 0.5.h),
-                            decoration: BoxDecoration(
-                              color: _getStatusColor(data)
-                                  .withAlpha(AlphaHelper.fromOpacity(0.15)),
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: Text(
-                              getDropdownStatus(data.status),
-                              style: TextStyle(
-                                color: _getStatusColor(data),
-                                fontSize: fontSize09,
+                      if (hasStatus)
+                        Row(
+                          children: [
+                            SelectableText("Status: ",
+                                style: AllListText().otherText()),
+                            Container(
+                              padding: EdgeInsets.symmetric(
+                                  horizontal: 1.w, vertical: 0.5.h),
+                              decoration: BoxDecoration(
+                                color: _getStatusColor(data)
+                                    .withAlpha(AlphaHelper.fromOpacity(0.15)),
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: Text(
+                                getDropdownStatus(data.status),
+                                style: TextStyle(
+                                  color: _getStatusColor(data),
+                                  fontSize: fontSize09,
+                                ),
                               ),
                             ),
-                          ),
-                        ],
-                      ),
+                          ],
+                        ),
                       if (widget.isPartnerAssigned &&
                           data.notes != null &&
                           data.notes!.toLowerCase() != "null" &&
@@ -548,66 +570,82 @@ class _PackedListViewState extends State<PackedListView> {
                         SelectableText(
                           data.notes!,
                           style:
-                          AllListText().subHeadingText(clr: Colors.orange),
+                              AllListText().subHeadingText(clr: Colors.orange),
                         ),
                     ],
                   ),
                 ),
-                LocationLabelsButtons(
-                  orderId: data.id.toString(),
-                  courier: data.courierPartner,
-                  showSingleLabel: false,
-                  showTrackIcon: true,
-                  from: 'custom',
-                  tabIndex: widget.tapIndex.toString(),
-                  awb: data.awbNumber,
-                  shipmentIds: const [],
-                  onPack: (data.courierPartner == null ||
-                      data.courierPartner == "" ||
-                      data.courierPartner == "null")
-                      ? () {
-                    showDialog(
-                      context: context,
-                      barrierDismissible: false,
-                      builder: (_) {
-                        return Consumer<CustomOrderTempProviders>(
-                          builder: (context, provider, _) {
-                            return UpdateCustomOrderPopup(
-                              data: data,
-                              isPacking: provider
-                                  .isLoading(LoadingType.updateOrder),
-                              onSubmit: (awb, courier) {
-                                provider.updateOrder(
-                                  context,
-                                  data.phone ?? '',
-                                  awb,
-                                  courier,
-                                  widget.tapIndex,
+                if (!widget.hideButtons)
+                  LocationLabelsButtons(
+                    orderId: data.id.toString(),
+                    courier: data.courierPartner,
+                    showSingleLabel: false,
+                    showTrackIcon: data.awbNumber != null &&
+                        data.awbNumber!.trim().isNotEmpty &&
+                        data.awbNumber!.trim().toLowerCase() != 'null',
+                    from: 'custom',
+                    tabIndex: widget.tapIndex.toString(),
+                    awb: data.awbNumber,
+                    shipmentIds: const [],
+                    onPack: (data.courierPartner == null ||
+                            data.courierPartner == "" ||
+                            data.courierPartner == "null")
+                        ? () {
+                            showDialog(
+                              context: context,
+                              barrierDismissible: false,
+                              builder: (_) {
+                                return Consumer<CustomOrderTempProviders>(
+                                  builder: (context, provider, _) {
+                                    return UpdateCustomOrderPopup(
+                                      data: data,
+                                      isPacking: provider
+                                          .isLoading(LoadingType.updateOrder),
+                                      onSubmit: (awb, courier) {
+                                        provider.updateOrder(
+                                          context,
+                                          data.phone ?? '',
+                                          awb,
+                                          courier,
+                                          widget.tapIndex,
+                                        );
+                                      },
+                                    );
+                                  },
                                 );
                               },
                             );
-                          },
-                        );
-                      },
-                    );
-                  }
-                      : null,
-                  onNotes: widget.isPartnerAssigned
-                      ? () {
-                    showDialog(
-                      context: context,
-                      barrierDismissible: false,
-                      builder: (_) => NotesPopup(
-                        id: data.id.toString(),
-                        name: data.name ?? '',
-                        note: data.notes ?? '',
-                        tabIndex: 1,
-                        from: "custom",
-                      ),
-                    );
-                  }
-                      : null,
-                ),
+                          }
+                        : null,
+                    onNotes: widget.isPartnerAssigned
+                        ? () {
+                            showDialog(
+                              context: context,
+                              barrierDismissible: false,
+                              builder: (_) => NotesPopup(
+                                id: data.id.toString(),
+                                name: data.name ?? '',
+                                note: data.notes ?? '',
+                                tabIndex: 1,
+                                from: "custom",
+                              ),
+                            );
+                          }
+                        : null,
+                    onUploadPdf: widget.isRto
+                        ? () {
+                      showDialog(
+                        context: context,
+                        barrierDismissible: false,
+                        builder: (_) => UploadPdfPopup(
+                            name: data.name ?? "Manual Assign",
+                            id: data.id.toString(),
+                            awbNumber: data.awbNumber ?? '',
+                            tabIndex: widget.tabIndex),
+                      );
+                    }
+                        : null,
+                  ),
               ],
             ),
             Padding(
@@ -619,6 +657,7 @@ class _PackedListViewState extends State<PackedListView> {
               approvedDate: data.approvedDate,
               packedDate: data.packedDate,
               dispatchedDate: data.dispatchedDate,
+              reassignedDate: data.reassignedDate,
             ),
           ],
         ),
@@ -712,11 +751,9 @@ class PaginationWidget extends StatelessWidget {
           children: [
             IconButton(
               icon: Icon(Icons.chevron_left, size: 3.h),
-              onPressed: currentPage > 1
-                  ? () => onPageChanged(currentPage - 1)
-                  : null,
+              onPressed:
+                  currentPage > 1 ? () => onPageChanged(currentPage - 1) : null,
             ),
-
             ...pages.map((page) {
               if (page == -1) {
                 return const Padding(
@@ -733,7 +770,8 @@ class PaginationWidget extends StatelessWidget {
                   child: Text(
                     "$page",
                     style: TextStyle(
-                      color: page == currentPage ? gSecondaryColor : gBlackColor,
+                      color:
+                          page == currentPage ? gSecondaryColor : gBlackColor,
                       fontFamily: page == currentPage ? fontBold : fontBook,
                       fontSize: page == currentPage ? fontSize16 : fontSize14,
                     ),
@@ -741,7 +779,6 @@ class PaginationWidget extends StatelessWidget {
                 ),
               );
             }).toList(),
-
             IconButton(
               icon: Icon(Icons.chevron_right, size: 3.h),
               onPressed: currentPage < totalPages

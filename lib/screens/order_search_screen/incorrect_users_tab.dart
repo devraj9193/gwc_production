@@ -1,174 +1,214 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_sizer/flutter_sizer.dart';
-import 'package:gwc_shipping_web/utils/responsive_helper.dart';
-import 'package:gwc_shipping_web/widgets/common_card.dart';
-import 'package:intl/intl.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:provider/provider.dart';
 
-import '../../common_widget/button/common_circle_icon_button.dart';
-import '../../common_widget/list/group_divider.dart';
-import '../../common_widget/list/group_title_row.dart';
+import '../../controller/model/additional_order_models/get_additional_order_model.dart';
 import '../../controller/model/custom_orders_temp_models/get_custom_orders_temp_model.dart';
+import '../../controller/model/login_model/login_model.dart';
+import '../../controller/model/shipping_orders_model/order_lists_model.dart';
+import '../../controller/providers/additional_orders_provider.dart';
+import '../../controller/providers/custom_order_temp_providers.dart';
+import '../../controller/providers/order_lists_provider.dart';
+import '../../controller/providers/search_filter_provider.dart';
 import '../../utils/common_screen_widget.dart';
-import '../../utils/common_utils.dart';
 import '../../utils/constants.dart';
 import '../../utils/opacity_to_alpha.dart';
-import '../../widgets/common_divider.dart';
-import '../custom_orders_temp/widgets/order_time_line.dart';
-import '../custom_orders_temp/widgets/previous_order_card.dart';
+import '../additional_order_screens/list_tabs/list_items_view.dart';
+import '../custom_orders_temp/list_tabs/pending_list_view.dart';
+import '../orders_screens/lists/packed_lists.dart';
 
 class IncorrectUsersTab extends StatefulWidget {
-  final List<CustomOrdersTempList> item;
-  const IncorrectUsersTab({super.key, required this.item});
+  final UserDetails? userDetails;
+
+  const IncorrectUsersTab({super.key, this.userDetails});
 
   @override
   State<IncorrectUsersTab> createState() => _IncorrectUsersTabState();
 }
 
-class _IncorrectUsersTabState extends State<IncorrectUsersTab> {
-  @override
-  Widget build(BuildContext context) {
-    final Map<String, List<CustomOrdersTempList>> grouped = {};
+class _IncorrectUsersTabState extends State<IncorrectUsersTab>
+    with SingleTickerProviderStateMixin {
+  late TabController tabController;
 
-    for (var item in widget.item) {
-      if (item.approvedDate == null || item.approvedDate == "null") {
-        grouped.putIfAbsent("PENDING_APPROVAL", () => []).add(item);
-        continue;
+  @override
+  void initState() {
+    super.initState();
+
+    tabController = TabController(length: 3, initialIndex: 0, vsync: this);
+
+    tabController.addListener(() {
+      if (mounted) {
+        setState(() {});
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    tabController.dispose();
+    super.dispose();
+  }
+
+  int safeCount(List<CustomOrdersTempList> list) {
+    final seen = <String>{};
+
+    for (var item in list) {
+      final id = item.id?.toString() ?? "";
+
+      if (id.isNotEmpty) {
+        seen.add(id);
+      }
+    }
+
+    return seen.length;
+  }
+
+  List<PendingList> getCourierNotAssignedOrders(List<PendingList> orders) {
+    return orders.where((item) {
+      if (item.orders == null || item.orders!.isEmpty) {
+        return true;
       }
 
-      final date = DateTime.tryParse(item.approvedDate!);
-      if (date == null) continue;
+      final courierName = item.orders!.first.courierName;
 
-      final key = DateFormat("dd MMM yyyy").format(date);
-      grouped.putIfAbsent(key, () => []).add(item);
-    }
-
-    final entries = grouped.entries.toList();
-
-    return ListView.builder(
-      itemCount: entries.length,
-      padding: EdgeInsets.only(top: 3.h),
-      itemBuilder: (context, i) {
-        final entry = entries[i];
-
-        final isPending = entry.key == "PENDING_APPROVAL";
-        final title = isPending ? "Approval Pending" : entry.key;
-
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            DateCountSummaryRow(date: title, count: entry.value.length),
-            ...entry.value.map((e) => buildMainView(e)).toList(),
-            const CustomGroupDivider(isLastInGroup: true),
-            SizedBox(height: 1.h),
-          ],
-        );
-      },
-    );
+      return courierName == null ||
+          courierName.isEmpty ||
+          courierName == "null";
+    }).toList();
   }
 
-  Widget buildMainView(CustomOrdersTempList data) {
-    final isMobile = ResponsiveHelper(context).isMobile;
-    return CommonCard(
-      elevation: 1,
-      margin: EdgeInsets.only(left: 1.5.w, right: 1.5.w, bottom: 1.5.h),
-        borderRadius:6,
-      padding: EdgeInsets.symmetric(horizontal: isMobile ? 2.w : 1.5.w, vertical: 2.h),
+  @override
+  Widget build(BuildContext context) {
+    final programProvider = context.watch<OrderListsProvider>();
+    final customProvider = context.watch<CustomOrderTempProviders>();
+    final additionalProvider = context.watch<AdditionalOrdersProvider>();
 
-      child: Column(
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        SelectableText(
-                          data.name ?? "",
-                          style: AllListText().headingText(),
-                        ),
-                        SizedBox(width: 0.5.w),
-                        if (data.isRepeat == "1")
-                          Tooltip(
-                            message: "Previous Orders",
-                            child: GestureDetector(
-                              onTap: () {
-                                showPreviousOrdersPopup(
-                                  context,
-                                  title: data.name ?? '',
-                                  phone: data.phone ?? '',
-                                );
-                              },
-                              child: Icon(
-                                Icons.history,
-                                size: 2.5.h,
-                                color: gSecondaryColor,
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                    SelectableText(
-                      ItemNameFormatter.format(data.itemName),
-                      style:
-                          AllListText().subHeadingText(clr: gSecondaryColor),
-                    ),
-                    SelectableText(
-                      "${data.city ?? "-"}, ${data.state ?? "-"} - ${data.pincode}.",
-                      style: AllListText().subHeadingText(),
-                    ),
-                    SelectableText(
-                      "${data.phone} | ${data.email}",
-                      style: AllListText().subHeadingText(),
-                    ),
-                    if (data.notes != null &&
-                        data.notes!.toLowerCase() != "null" &&
-                        data.notes!.trim().isNotEmpty)
-                      SelectableText(
-                        data.notes!,
-                        style:
-                            AllListText().subHeadingText(clr: Colors.orange),
-                      ),
-                  ],
-                ),
-              ),
-              if(isMobile)
-              CommonCircleIconButton(
-                icon: Icons.call,
-                tooltip: "Call",
-                onTap:  () async {
-                  await makePhoneCall(data.phone ?? '');
-                },
-              ),
+    final courierNotAssignedOrders =
+        getCourierNotAssignedOrders(programProvider.dispatch);
+
+    final programCount = courierNotAssignedOrders.length;
+
+    final customCount = safeCount(customProvider.incorrectUsers);
+
+    final additionalCount = additionalProvider.incorrectUsersListCount;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: double.infinity,
+          decoration: const BoxDecoration(
+            color: gWhiteColor,
+            border: Border(
+              bottom: BorderSide(color: borderColor, width: 2),
+            ),
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+          child: TabBar(
+            controller: tabController,
+            isScrollable: true,
+            tabAlignment: TabAlignment.start,
+            labelPadding:
+                EdgeInsets.symmetric(horizontal: 1.5.w, vertical: 0.7.h),
+            labelColor: gWhiteColor,
+            unselectedLabelColor:
+                gTextColor.withAlpha(AlphaHelper.fromOpacity(0.5)),
+            labelStyle: TextStyle(
+              fontFamily: fontBold,
+              color: gWhiteColor,
+              fontSize: fontSize11,
+            ),
+            unselectedLabelStyle: TextStyle(
+              fontFamily: fontBook,
+              color: gHintTextColor,
+              fontSize: fontSize11,
+            ),
+            indicatorSize: TabBarIndicatorSize.tab,
+            indicator: BoxDecoration(
+              color: tapSelectedColor,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            dividerColor: Colors.transparent,
+            tabs: [
+              _buildInnerTab('Program Orders', programCount, 0),
+              _buildInnerTab('Additional Orders', additionalCount, 1),
+              _buildInnerTab('Custom Orders', customCount, 2),
             ],
           ),
-          const CommonDivider(),
-          OrderTimeline(
-            createdAt: data.createdAt,
-            approvedDate: data.approvedDate,
-            packedDate: data.packedDate,
-            dispatchedDate: data.dispatchedDate,
-            isPendingList: true,
+        ),
+        Expanded(
+          child: Container(
+            color: gTapColor,
+            child: TabBarView(
+              controller: tabController,
+              physics: const NeverScrollableScrollPhysics(),
+              children: [
+                ChangeNotifierProvider<SearchFilterProvider<PendingList>>(
+                  create: (_) => SearchFilterProvider<PendingList>(),
+                  builder: (context, _) => PackedLists(
+                    packedList: courierNotAssignedOrders,
+                    isPacked: true,
+                    tapIndex: '0',
+                    userDetails: widget.userDetails,
+                    isReadyToDispatch: true,
+                    hideButtons: true,
+                  ),
+                ),
+                ChangeNotifierProvider<SearchFilterProvider<AdditionalOrders>>(
+                  create: (_) => SearchFilterProvider<AdditionalOrders>(),
+                  builder: (context, _) => ListItemsView(
+                    item: additionalProvider.incorrectUsers,
+                    tapIndex: "0",
+                    isIncorrectUsers: true,
+                    hideButtons: true,
+                  ),
+                ),
+                ChangeNotifierProvider<
+                    SearchFilterProvider<CustomOrdersTempList>>(
+                  create: (_) => SearchFilterProvider<CustomOrdersTempList>(),
+                  builder: (context, _) => PendingListView(
+                    item: customProvider.incorrectUsers,
+                    userDetails: widget.userDetails,
+                    isIncorrectUsers: true,
+                    tabIndex: "0",
+                    hideButtons: true,
+                  ),
+                ),
+              ],
+            ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
-  String normalizePhone(String phone) {
-    return phone.replaceAll(RegExp(r'[^0-9+]'), '');
-  }
+  Widget _buildInnerTab(String title, int count, int index) {
+    final isSelected = tabController.index == index;
 
-  Future<void> makePhoneCall(String phone) async {
-    final cleaned = normalizePhone(phone);
-    final uri = Uri(scheme: 'tel', path: cleaned);
-
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
-    }
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(title),
+        SizedBox(width: 0.5.w),
+        if (count > 0)
+          Container(
+            padding: const EdgeInsets.all(6),
+            decoration: BoxDecoration(
+              color: isSelected
+                  ? gWhiteColor
+                  : tapSelectedColor.withAlpha(AlphaHelper.fromOpacity(0.15)),
+              shape: BoxShape.circle,
+            ),
+            child: Text(
+              count.toString(),
+              style: TextStyle(
+                fontSize: fontSize09,
+                fontFamily: fontBold,
+                color: isSelected ? gSecondaryColor : tapSelectedColor,
+              ),
+            ),
+          ),
+      ],
+    );
   }
 }

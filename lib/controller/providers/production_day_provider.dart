@@ -18,16 +18,19 @@ import '../model/low_stock_models/get_raw_material_stock.dart';
 import '../model/low_stock_models/get_req_items_model.dart';
 import '../model/low_stock_models/low_raw_material_model.dart';
 import '../model/low_stock_models/low_stock_model.dart';
+import '../model/product_models/products_model.dart';
 import '../model/supply_chain_models/raw_materials_model.dart';
 
 enum LoadingType {
   lowStock,
+  products,
   rawMaterial,
   weightType,
   submitProdRequirements,
   getProdRequirements,
   deductRawMaterialStock,
   getRawMaterialStock,
+  getAllRawMaterialStock,
   markUsCompleted,
   vendorList,
   submitPurchase,
@@ -46,7 +49,7 @@ class ProductionDayProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  List<LowStock> lowStockList = [];
+  List<ProductsList> lowStockList = [];
 
   Future<void> fetchLowStock(BuildContext context) async {
     _setLoading(LoadingType.lowStock, true);
@@ -66,6 +69,42 @@ class ProductionDayProvider extends ChangeNotifier {
     }
 
     _setLoading(LoadingType.lowStock, false);
+  }
+
+  List<ProductsList> productList = [];
+
+  Future<void> fetchProducts(BuildContext context) async {
+    _setLoading(LoadingType.products, true);
+
+    try {
+      final data = await NetworkService.get(GwcApi.getProductsApiUrl());
+
+      if (data["status"] == 200) {
+        final model = ProductsModel.fromJson(data);
+
+        productList = model.data ?? [];
+      } else {
+        GwcApi().showSnackBar(context, data["message"], isError: true);
+      }
+    } catch (e) {
+      GwcApi().showSnackBar(context, "Error $e", isError: true);
+    }
+
+    _setLoading(LoadingType.products, false);
+  }
+
+  void addMoreLowStockProducts(List<ProductsList> products) {
+    for (final product in products) {
+      final alreadyExists = lowStockList.any(
+            (item) => item.id == product.id,
+      );
+
+      if (!alreadyExists) {
+        lowStockList.add(product);
+      }
+    }
+
+    notifyListeners();
   }
 
   List<LowRawMaterial> lowRawMaterialList = [];
@@ -172,6 +211,28 @@ class ProductionDayProvider extends ChangeNotifier {
     _setLoading(LoadingType.getRawMaterialStock, false);
   }
 
+  List<GetRawMaterials> getAllRawMaterials = [];
+
+  Future<void> getAllRawMaterialStock(BuildContext context) async {
+    _setLoading(LoadingType.getAllRawMaterialStock, true);
+
+    try {
+      final data =
+      await NetworkService.get(GwcApi.getAllRawMaterialStockApiUrl);
+
+      if (data["status"] == 200) {
+        final model = GetRawMaterialStockModel.fromJson(data);
+        getAllRawMaterials = model.data ?? [];
+      } else {
+        GwcApi().showSnackBar(context, data["message"], isError: true);
+      }
+    } catch (e) {
+      GwcApi().showSnackBar(context, "Error $e", isError: true);
+    }
+
+    _setLoading(LoadingType.getAllRawMaterialStock, false);
+  }
+
   Future<bool> submitProd(
       {required BuildContext context,
       required Map<String, dynamic> prodDetails}) async {
@@ -182,11 +243,15 @@ class ProductionDayProvider extends ChangeNotifier {
           await NetworkService.post(GwcApi.submitProdApiUrl, prodDetails);
 
       if (res["status"] == 200) {
-        GwcApi().showSnackBar(
-          context,
-          res["message"] ?? "Submitted Successfully!",
-        );
+        GwcApi()
+            .showSnackBar(context, res["message"] ?? "Submitted Successfully!");
         await fetchLowStock(context);
+        await fetchRawMaterialLowStock(context);
+        await fetchWeightType(context);
+        await fetchProd(context);
+
+        await fetchReqItemsByStatus(context);
+
         return true; // ✅ SUCCESS
       } else {
         GwcApi().showSnackBar(context, res["message"], isError: true);
@@ -202,14 +267,18 @@ class ProductionDayProvider extends ChangeNotifier {
 
   List<GetProd> getProdList = [];
 
-  /// 🔥 Grouped by date
+  /// Grouped production requirements by date
   Map<String, List<GetProd>> upcomingGrouped = {};
   Map<String, List<GetProd>> completedGrouped = {};
+  Map<String, List<GetProd>> approvedGrouped = {};
 
-  /// ✅ Correct counts (USED BY UI)
+  /// Counts
   int get upcomingCount => upcomingGrouped.length;
   int get completedCount => completedGrouped.length;
-  int get totalProdCount => upcomingCount + completedCount;
+  int get approvedCount => approvedGrouped.length;
+
+  int get totalProdCount =>
+      upcomingCount + completedCount + approvedCount;
 
   Future<void> fetchProd(BuildContext context) async {
     _setLoading(LoadingType.getProdRequirements, true);
@@ -223,32 +292,62 @@ class ProductionDayProvider extends ChangeNotifier {
 
         upcomingGrouped.clear();
         completedGrouped.clear();
+        approvedGrouped.clear();
 
         final today = DateTime.now();
         final todayOnly = DateTime(today.year, today.month, today.day);
 
         for (final prod in getProdList) {
-          final prodDate = DateTime.parse(prod.prodDate!);
-          final prodOnly =
-              DateTime(prodDate.year, prodDate.month, prodDate.day);
+          if (prod.prodDate == null || prod.prodDate!.isEmpty) {
+            continue;
+          }
 
-          final key = prod.prodDate!; // yyyy-MM-dd
+          final prodDate = DateTime.tryParse(prod.prodDate!);
+          if (prodDate == null) continue;
 
+          final prodOnly = DateTime(
+            prodDate.year,
+            prodDate.month,
+            prodDate.day,
+          );
+
+          final key = prod.prodDate!;
+          final status = (prod.status ?? '').trim().toLowerCase();
+
+          // APPROVED records get their own group.
+          if (status == 'approved') {
+            approvedGrouped.putIfAbsent(key, () => []).add(prod);
+            continue;
+          }
+
+          // All other records are grouped by production date.
           if (prodOnly.isBefore(todayOnly)) {
             completedGrouped.putIfAbsent(key, () => []).add(prod);
           } else {
             upcomingGrouped.putIfAbsent(key, () => []).add(prod);
           }
         }
+
+        debugPrint('Upcoming groups: ${upcomingGrouped.length}');
+        debugPrint('Completed groups: ${completedGrouped.length}');
+        debugPrint('Approved groups: ${approvedGrouped.length}');
+        debugPrint(
+          'Approved records: ${approvedGrouped.values.fold<int>(0, (sum, list) => sum + list.length)}',
+        );
       } else {
-        GwcApi().showSnackBar(context, data["message"], isError: true);
+        GwcApi().showSnackBar(
+          context,
+          data["message"] ?? 'Failed to load production requirements',
+          isError: true,
+        );
       }
     } catch (e) {
-      GwcApi().showSnackBar(context, "Error $e", isError: true);
+      debugPrint('fetchProd error: $e');
+      GwcApi().showSnackBar(context, 'Error $e', isError: true);
+    } finally {
+      _setLoading(LoadingType.getProdRequirements, false);
+      notifyListeners();
     }
-
-    _setLoading(LoadingType.getProdRequirements, false);
-    notifyListeners();
   }
 
 // ================= PRODUCTION ITEMS =================
@@ -278,7 +377,7 @@ class ProductionDayProvider extends ChangeNotifier {
       /// 🔥 PHOTOS (MULTIPLE)
       await MultipartFileHelper.addFiles(
         request: request,
-        fieldName: "item_images[]",
+        fieldName: "item_images",
         files: photos,
       );
 

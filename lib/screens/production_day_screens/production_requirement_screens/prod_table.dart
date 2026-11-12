@@ -6,6 +6,7 @@ import '../../../utils/constants.dart';
 import '../../../utils/navigation_helper.dart';
 import '../../../utils/opacity_to_alpha.dart';
 import '../../../utils/responsive_helper.dart';
+import '../../../widgets/action_buttons/icon_button.dart';
 import '../../../widgets/common_divider.dart';
 import '../../../widgets/iamge_picker_widget/thumbnail_view.dart';
 import '../../../widgets/list_widgets/common_rich_label.dart';
@@ -86,43 +87,176 @@ class _ProdRequirementsTableState extends State<ProdRequirementsTable> {
   }
 
   // ================= DATE SECTION =================
+  final Set<String> _expandedDates = {};
+
   Widget _dateSection(MapEntry<String, List<GetProd>> entry) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        DateCountSummaryRow(
-          date: entry.key,
-          isDate: true,
-          count: entry.value.length,
-        ),
-        Padding(
-          padding: EdgeInsets.symmetric(horizontal: 2.w),
-          child: Column(
-            children: entry.value.asMap().entries.map((e) {
-              final index = e.key;
-              final prod = e.value;
-              final isLast = index == entry.value.length - 1;
+    final date = entry.key;
+    final products = entry.value;
 
-              return Column(
-                children: [
-                  Padding(
-                    padding: EdgeInsets.only(bottom: 0.5.h),
-                    child: _prodCard(prod, entry.key),
-                  ),
+    // Count actual items across all products for this date
+    final totalItems =
+        products.fold<int>(0, (sum, prod) => sum + (prod.items?.length ?? 0));
 
-                  /// 🔻 DIVIDER
-                  CommonDivider(
-                    color: isLast
-                        ? kNumberCircleRed // last → red
-                        : kLineColor.withAlpha(
-                            AlphaHelper.fromOpacity(0.2)), // others → grey
-                  ),
-                ],
-              );
-            }).toList(),
+    final isExpanded = _expandedDates.contains(date);
+
+    return Container(
+      margin: EdgeInsets.only(left: 2.w, right: 2.w, bottom: 0.8.h),
+      padding: EdgeInsets.symmetric(vertical: 1.h),
+      decoration: BoxDecoration(
+        color: gWhiteColor,
+        borderRadius: BorderRadius.circular(9),
+        border: Border.all(
+          color: gGreyColor.withAlpha(
+            AlphaHelper.fromOpacity(0.15),
           ),
         ),
-      ],
+        boxShadow: [
+          BoxShadow(
+            color: gBlackColor.withAlpha(
+              AlphaHelper.fromOpacity(0.04),
+            ),
+            blurRadius: 4,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // COMPACT DATE HEADER
+          InkWell(
+            borderRadius: BorderRadius.circular(9),
+            onTap: () {
+              setState(() {
+                if (isExpanded) {
+                  _expandedDates.remove(date);
+                } else {
+                  _expandedDates.add(date);
+                }
+              });
+            },
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 10,
+                vertical: 6,
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.calendar_month_outlined,
+                    size: 15,
+                    color: gSecondaryColor,
+                  ),
+
+                  const SizedBox(width: 6),
+
+                  Expanded(
+                    child: Text(
+                      date,
+                      style: TextStyle(
+                        fontFamily: fontMedium,
+                        fontSize: fontSize10,
+                        color: gSecondaryColor,
+                      ),
+                    ),
+                  ),
+
+                  // ITEM COUNT
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 7,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: gSecondaryColor.withOpacity(0.09),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.inventory_2_outlined,
+                          size: 11,
+                          color: gSecondaryColor,
+                        ),
+                        const SizedBox(width: 3),
+                        Text(
+                          '$totalItems Items',
+                          style: TextStyle(
+                            fontSize: fontSize09,
+                            fontFamily: fontMedium,
+                            color: gSecondaryColor,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(width: 5),
+
+                  AnimatedRotation(
+                    turns: isExpanded ? 0.5 : 0,
+                    duration: const Duration(milliseconds: 200),
+                    child: Icon(
+                      Icons.keyboard_arrow_down,
+                      size: 17,
+                      color: gGreyColor,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          // EXPANDED PRODUCT LIST
+          AnimatedSize(
+            duration: const Duration(milliseconds: 250),
+            curve: Curves.easeInOut,
+            alignment: Alignment.topCenter,
+            child: !isExpanded
+                ? const SizedBox(width: double.infinity)
+                : Padding(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 1.5.w,
+                      vertical: 0.5.h,
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        CommonDivider(
+                          color: gGreyColor.withAlpha(
+                            AlphaHelper.fromOpacity(0.2),
+                          ),
+                        ),
+                        ...products.asMap().entries.map((e) {
+                          final index = e.key;
+                          final prod = e.value;
+                          final isLast = index == products.length - 1;
+
+                          return Column(
+                            children: [
+                              Padding(
+                                padding: EdgeInsets.only(
+                                  bottom: 0.5.h,
+                                  top: 0.5.h,
+                                ),
+                                child: _prodCard(prod, date),
+                              ),
+                              if (!isLast)
+                                CommonDivider(
+                                  color: gGreyColor.withAlpha(
+                                    AlphaHelper.fromOpacity(0.2),
+                                  ),
+                                ),
+                            ],
+                          );
+                        }),
+                      ],
+                    ),
+                  ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -131,9 +265,6 @@ class _ProdRequirementsTableState extends State<ProdRequirementsTable> {
         (int.tryParse(prod.calculatedItemsCount ?? '0') ?? 0) > 0;
 
     final isDesktop = ResponsiveHelper(context).isDesktop;
-    final itemWidth = isDesktop
-        ? ((MediaQuery.of(context).size.width - 10.w) / 3.3)
-        : double.infinity;
 
     return Card(
       color: gWhiteColor,
@@ -149,130 +280,190 @@ class _ProdRequirementsTableState extends State<ProdRequirementsTable> {
       child: Padding(
         padding: EdgeInsets.symmetric(
             horizontal: isDesktop ? 1.w : 2.w, vertical: 1.5.h),
-        child: Row(
-          children: [
-            Expanded(
-              child: Wrap(
-                spacing: 1.w,
-                runSpacing: 2.h,
-                children: prod.items!.map((item) {
-                  final qty = double.tryParse(item.quantity ?? '0') ?? 0;
-                  final stock = double.tryParse(item.currentStock ?? '0') ?? 0;
-
-                  return Container(
-                    width: itemWidth,
-                    padding: EdgeInsets.symmetric(
-                        horizontal: isDesktop ? 1.w : 2.w, vertical: 1.h),
-                    decoration: BoxDecoration(
-                      color: gBgColor,
-                      borderRadius: BorderRadius.circular(6),
-                      border: Border.all(
-                        color:
-                            gGreyColor.withAlpha(AlphaHelper.fromOpacity(0.15)),
-                      ),
-                    ),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        ThumbnailView(
-                          context: context,
-                          imageUrl: item.mealItemPhoto,
-                          fileName: item.mealItemName,
-                          width: 20,
-                          height: 20,
-                        ),
-                        SizedBox(width: 0.6.w),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                item.mealItemName ?? '',
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontFamily: fontMedium,
-                                  fontSize: fontSize11,
-                                ),
-                              ),
-                              Row(
-                                children: [
-                                  CommonRichText.labelValue(
-                                    label: "Reqd Qty",
-                                    value:
-                                        "${qty.toStringAsFixed(2)} ${item.unitName}",
-                                    fontSize: 9,
-                                  ),
-                                  Text("  |  "),
-                                  CommonRichText.labelValue(
-                                    label: "Stock",
-                                    value: "$stock",
-                                    fontSize: 9,
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                }).toList(),
+        child: isDesktop
+            ? Row(
+                children: [
+                  Expanded(child: buildList(prod, isDesktop)),
+                  SizedBox(width: 1.w),
+                  buildButton(prod, isDesktop),
+                ],
+              )
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Align(
+                      alignment: Alignment.centerRight,
+                      child: buildButton(prod, isDesktop)),
+                  SizedBox(height: 1.h),
+                  // Row(crossAxisAlignment: CrossAxisAlignment.end,
+                  //   mainAxisAlignment: MainAxisAlignment.end,
+                  //   children: [
+                  //     if (hasCalculatedData && prod.status != "approved")
+                  //       IconButtonWidget(
+                  //         msg: 'Ingredient Quantity',
+                  //         icon: Icons.restaurant_menu,
+                  //         onTap: () {
+                  //           NavigationHelper.push(
+                  //               context, IngredientQuantityScreen(prod: prod));
+                  //         },
+                  //       ),
+                  //     if (prod.status == "approved") ...[
+                  //       SizedBox(width: 1.w),
+                  //       IconButtonWidget(
+                  //         msg: 'Ingredient Quantity',
+                  //         icon: Icons.restaurant_menu,
+                  //         onTap: () {
+                  //           NavigationHelper.push(
+                  //               context, IngredientQuantityScreen(prod: prod));
+                  //         },
+                  //       ),
+                  //       SizedBox(width: 1.w),
+                  //       IconButtonWidget(
+                  //         msg: 'Deduct Raw Material Stock',
+                  //         icon: Icons.inventory_2_outlined,
+                  //         onTap: () {
+                  //           NavigationHelper.push(
+                  //               context, DeductRawMaterialStock(product: prod));
+                  //         },
+                  //       ),
+                  //     ],
+                  //   ],
+                  // ),
+                  buildList(prod, isDesktop),
+                ],
               ),
-            ),
-            SizedBox(width: isDesktop ? 1.w : 2.w),
-
-            /// RIGHT → BUTTON
-            if (hasCalculatedData)
-              GestureDetector(
-                onTap: () {
-                  NavigationHelper.push(
-                      context, IngredientQuantityScreen(prod: prod));
-                },
-                child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: gWhiteColor,
-                    borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: borderColor),
-                  ),
-                  child: Icon(
-                    Icons.restaurant_menu,
-                    color: gSecondaryColor,
-                    size: 2.5.h,
-                  ),
-                ),
-              ),
-            if (prod.status == "approved") ...[
-              SizedBox(width: 1.w),
-              GestureDetector(
-                onTap: () {
-                  NavigationHelper.push(
-                      context, DeductRawMaterialStock(product: prod));
-                },
-                child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: gWhiteColor,
-                    borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: borderColor),
-                  ),
-                  child: Icon(
-                    Icons.inventory_2_outlined,
-                    color: gSecondaryColor,
-                    size: 2.5.h,
-                  ),
-                ),
-              ),
-            ],
-          ],
-        ),
       ),
     );
   }
 
+  buildList(GetProd prod, bool isDesktop) {
+    final itemWidth = isDesktop
+        ? ((MediaQuery.of(context).size.width - 10.w) / 3.3)
+        : double.infinity;
+
+    return Wrap(
+      spacing: 1.w,
+      runSpacing: 2.h,
+      children: prod.items!.map((item) {
+        final qty = double.tryParse(item.quantity ?? '') ?? 0;
+        final stock = double.tryParse(item.currentStock ?? '') ?? 0;
+        final stockAtRequirement =
+            double.tryParse(item.stockAtRequirement ?? '') ?? 0;
+
+        final hasQty = qty > 0;
+        final hasStock = stock > 0;
+        final hasStockAtRequirement = stockAtRequirement > 0;
+
+        return Container(
+          width: itemWidth,
+          padding: EdgeInsets.symmetric(
+              horizontal: isDesktop ? 1.w : 2.w, vertical: 1.h),
+          decoration: BoxDecoration(
+            color: gBgColor,
+            borderRadius: BorderRadius.circular(6),
+            border: Border.all(
+              color: gGreyColor.withAlpha(AlphaHelper.fromOpacity(0.15)),
+            ),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ThumbnailView(
+                context: context,
+                imageUrl: item.mealItemPhoto,
+                fileName: item.mealItemName,
+                width: 20,
+                height: 20,
+              ),
+              SizedBox(width: 0.6.w),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      item.mealItemName ?? '',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: fontMedium,
+                        fontSize: fontSize11,
+                      ),
+                    ),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        if (hasQty)
+                          CommonRichText.labelValue(
+                            label: 'Reqd Qty',
+                            value:
+                                '${qty.toStringAsFixed(2)} ${item.unitName ?? ''}',
+                            fontSize: 9,
+                          ),
+                        if (hasQty && (hasStock || hasStockAtRequirement))
+                          const Text(' | '),
+                        if (hasStock)
+                          CommonRichText.labelValue(
+                            label: 'Stock',
+                            value:
+                                '${stock.toStringAsFixed(2)} ${item.unitName ?? ''}',
+                            fontSize: 9,
+                          ),
+                        if (hasStock && hasStockAtRequirement)
+                          const Text(' | '),
+                        if (hasStockAtRequirement)
+                          CommonRichText.labelValue(
+                            label: 'Stock at Requirement',
+                            value:
+                                '${stockAtRequirement.toStringAsFixed(2)} ${item.unitName ?? ''}',
+                            fontSize: 9,
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      }).toList(),
+    );
+  }
+
+  buildButton(GetProd prod, bool isDesktop) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (prod.status == "approved")
+          IconButtonWidget(
+            msg: 'Ingredient Quantity',
+            icon: Icons.restaurant_menu,
+            size: isDesktop ? 2.5.h : 3.h,
+            onTap: () {
+              NavigationHelper.push(
+                context,
+                IngredientQuantityScreen(prod: prod),
+              );
+            },
+          ),
+        if (prod.status == "approved") ...[
+          SizedBox(width: isDesktop ? 1.w : 3.w),
+          IconButtonWidget(
+            msg: 'Deduct Raw Material Stock',
+            icon: Icons.inventory_2_outlined,
+            size: isDesktop ? 2.5.h : 3.h,
+            onTap: () {
+              NavigationHelper.push(
+                context,
+                DeductRawMaterialStock(product: prod),
+              );
+            },
+          ),
+        ],
+      ],
+    );
+  }
   // ================= ITEM TILE =================
   // Widget _itemTile(Items item) {
   //   final qty = double.tryParse(item.quantity ?? '0') ?? 0;

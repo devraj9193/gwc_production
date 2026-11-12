@@ -13,8 +13,12 @@ class CommonTable extends StatefulWidget {
   final bool hasBottomRadius;
   final Widget Function(int rowIndex)? expandedWidgetBuilder;
 
+  final bool showSelectAll;
+  final bool selectAllValue;
+  final ValueChanged<bool>? onSelectAllChanged;
+
   final Color Function(int rowIndex, int columnIndex, Widget cell)?
-  cellColorCondition;
+      cellColorCondition;
   const CommonTable({
     super.key,
     required this.headers,
@@ -28,6 +32,10 @@ class CommonTable extends StatefulWidget {
     this.expandableRows,
     this.expandedWidgetBuilder,
     this.hasBottomRadius = true,
+
+    this.showSelectAll = false,
+    this.selectAllValue = false,
+    this.onSelectAllChanged,
   });
 
   @override
@@ -77,13 +85,15 @@ class _CommonTableState extends State<CommonTable> {
     final fixedWidth = widget.columnWidths.first;
 
     final scrollableWidth =
-    widget.columnWidths.skip(1).fold<double>(0, (a, b) => a + b);
+        widget.columnWidths.skip(1).fold<double>(0, (a, b) => a + b);
 
     final BorderRadius tableRadius = BorderRadius.only(
       topLeft: const Radius.circular(10),
       topRight: const Radius.circular(10),
-      bottomLeft: widget.hasBottomRadius ? const Radius.circular(10) : Radius.zero,
-      bottomRight: widget.hasBottomRadius ? const Radius.circular(10) : Radius.zero,
+      bottomLeft:
+          widget.hasBottomRadius ? const Radius.circular(10) : Radius.zero,
+      bottomRight:
+          widget.hasBottomRadius ? const Radius.circular(10) : Radius.zero,
     );
 
     return Container(
@@ -104,7 +114,57 @@ class _CommonTableState extends State<CommonTable> {
               width: fixedWidth,
               child: Column(
                 children: [
-                  _headerCell(
+                  widget.showSelectAll
+                      ? Container(
+                    width: fixedWidth,
+                    height: 56,
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    decoration: BoxDecoration(
+                      color: widget.headerColors?.firstOrNull ??
+                          widget.headerColor,
+                      border: Border(
+                        bottom: BorderSide(
+                          color: gHintTextColor.withAlpha(40),
+                        ),
+                        right: widget.border
+                            ? BorderSide.none
+                            : BorderSide(
+                          color: gHintTextColor.withAlpha(40),
+                        ),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Transform.scale(
+                          scale: 0.75,
+                          child: Checkbox(
+                            value: widget.selectAllValue,
+                            activeColor: gSecondaryColor,
+                            onChanged: widget.onSelectAllChanged == null
+                                ? null
+                                : (value) {
+                              widget.onSelectAllChanged!(
+                                value ?? false,
+                              );
+                            },
+                          ),
+                        ),
+                        Expanded(
+                          child: Text(
+                            widget.headers.first,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontFamily: fontMedium,
+                              fontSize: fontSize12,
+                              color: widget.headerColors?.first ??
+                                  gBlackColor,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                      : _headerCell(
                     widget.headers.first,
                     fixedWidth,
                     clr: widget.headerColors?[0],
@@ -142,7 +202,7 @@ class _CommonTableState extends State<CommonTable> {
                         Row(
                           children: List.generate(
                             widget.headers.length - 1,
-                                (i) => _headerCell(
+                            (i) => _headerCell(
                               widget.headers[i + 1],
                               widget.columnWidths[i + 1],
                               clr: widget.headerColors?[i + 1],
@@ -159,7 +219,7 @@ class _CommonTableState extends State<CommonTable> {
                               return Row(
                                 children: List.generate(
                                   row.length - 1,
-                                      (i) => _bodyCell(
+                                  (i) => _bodyCell(
                                     row[i + 1],
                                     widget.columnWidths[i + 1],
                                     index,
@@ -209,11 +269,11 @@ class _CommonTableState extends State<CommonTable> {
   }
 
   Widget _bodyCell(
-      Widget child,
-      double width,
-      int rowIndex,
-      int columnIndex,
-      ) {
+    Widget child,
+    double width,
+    int rowIndex,
+    int columnIndex,
+  ) {
     return Container(
       width: width,
       height: widget.rowHeight,

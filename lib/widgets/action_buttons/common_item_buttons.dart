@@ -3,6 +3,7 @@ import 'package:flutter_sizer/flutter_sizer.dart';
 
 import '../../../utils/constants.dart';
 import '../../../utils/opacity_to_alpha.dart';
+import 'icon_button.dart';
 
 class CommonItemButtons extends StatelessWidget {
   final VoidCallback? onEdit;
@@ -27,7 +28,8 @@ class CommonItemButtons extends StatelessWidget {
     this.activeColor = gSecondaryColor,
     this.inactiveColor = gGreyColor,
     this.vendorDetails,
-    this.poDetails,this.existingReqDetails,
+    this.poDetails,
+    this.existingReqDetails,
     this.vendorRawMaterials,
   });
 
@@ -36,57 +38,48 @@ class CommonItemButtons extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (onEdit != null) _icon("Edit",Icons.edit, onEdit),
+        if (onEdit != null) _icon("Edit", Icons.edit, onEdit),
         if (onStockDetails != null)
-          _icon("",Icons.local_shipping_outlined, onStockDetails),
-        if (onView != null) _icon("",Icons.remove_red_eye_outlined, onView),
+          _icon("", Icons.local_shipping_outlined, onStockDetails),
+        if (onView != null) _icon("", Icons.remove_red_eye_outlined, onView),
         if (vendorDetails != null)
           _icon(
             "Vendor Details",
-            Icons.business_rounded,   // ✅ Best for Vendor / Company
+            Icons.business_rounded, // ✅ Best for Vendor / Company
             vendorDetails,
           ),
-
         if (poDetails != null)
           _icon(
             "PO Details",
-            Icons.receipt_long_rounded,  // ✅ Best for Purchase Order / Invoice
+            Icons.receipt_long_rounded, // ✅ Best for Purchase Order / Invoice
             poDetails,
           ),
-
         if (existingReqDetails != null)
           _icon(
             "Existing Requirements",
-            Icons.assignment_turned_in_rounded,  // ✅ Best for Purchase Order / Invoice
+            Icons
+                .assignment_turned_in_rounded, // ✅ Best for Purchase Order / Invoice
             existingReqDetails,
           ),
-
         if (vendorRawMaterials != null)
-          _icon("Vendor Raw Materials",Icons.link, vendorRawMaterials),
-
+          _icon("Vendor Raw Materials", Icons.link, vendorRawMaterials),
         SizedBox(width: 0.2.w),
         if (onToggle != null)
           PillSwitch(
-          value: switchValue,
-          onChanged: onToggle!,
-        ),
+            value: switchValue,
+            onChanged: onToggle!,
+          ),
       ],
     );
   }
 
-  Widget _icon(String msg,IconData icon, VoidCallback? onTap) {
+  Widget _icon(String msg, IconData icon, VoidCallback? onTap) {
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: 0.2.w),
-      child: Tooltip(
-        message: msg,
-        child: InkWell(
-          onTap: onTap,
-          child: Icon(
-            icon,
-            size: 2.2.h,
-            color: activeColor.withAlpha(AlphaHelper.fromOpacity(0.6)),
-          ),
-        ),
+      child: IconButtonWidget(
+        msg: msg,
+        icon: icon,
+        onTap: onTap ?? () {},
       ),
     );
   }
@@ -109,19 +102,20 @@ class PillSwitch extends StatelessWidget {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
         width: 1.6.w,
-        height: 1.8.h,  
+        height: 1.8.h,
         padding: const EdgeInsets.all(2),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(20),
-          color: value ? gSecondaryColor.withAlpha(AlphaHelper.fromOpacity(0.6)) : Colors.grey.shade300,
+          color: value
+              ? gSecondaryColor.withAlpha(AlphaHelper.fromOpacity(0.6))
+              : Colors.grey.shade300,
         ),
         child: AnimatedAlign(
           duration: const Duration(milliseconds: 180),
-          alignment:
-          value ? Alignment.centerRight : Alignment.centerLeft,
+          alignment: value ? Alignment.centerRight : Alignment.centerLeft,
           child: Container(
-            width: 10,   // ⬅ reduced
-            height: 10,  // ⬅ reduced
+            width: 10, // ⬅ reduced
+            height: 10, // ⬅ reduced
             decoration: const BoxDecoration(
               shape: BoxShape.circle,
               color: Colors.white,

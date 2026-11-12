@@ -16,6 +16,7 @@ import 'controller/providers/leave_provider.dart';
 import 'controller/providers/po_item_tracking_provider.dart';
 import 'controller/providers/repeat_analysis_provider.dart';
 import 'controller/providers/ship_rocket_orders_provider.dart';
+import 'controller/providers/stock_out_log_provider.dart';
 import 'routes/app_router.dart';
 import 'utils/gwc_apis.dart';
 
@@ -59,6 +60,7 @@ class MyApp extends StatelessWidget {
             ChangeNotifierProvider(create: (_) => PoItemTrackingProvider()),
             ChangeNotifierProvider(create: (_) => ProcurementProvider()),
             ChangeNotifierProvider(create: (_) => SupplyChainProvider()),
+            ChangeNotifierProvider(create: (_) => StockOutLogProvider()),
             ChangeNotifierProvider(create: (_) => PettyCashProvider()),
             ChangeNotifierProvider(create: (_) => ProfileProvider()),
             ChangeNotifierProvider(create: (_) => AwbDetailsProvider()),

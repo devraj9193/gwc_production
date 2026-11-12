@@ -38,6 +38,8 @@ class _NotesPopupState extends State<NotesPopup> {
     "Amount Refunded",
     'Dispatched',
     'Unassigned',
+    'Manually Assigned',
+    'Resend Order',
     "Others",
   ];
 

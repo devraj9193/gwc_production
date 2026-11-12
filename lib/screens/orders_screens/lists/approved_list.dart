@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_sizer/flutter_sizer.dart';
 import 'package:gwc_shipping_web/controller/model/shipping_orders_model/order_lists_model.dart';
+import 'package:gwc_shipping_web/utils/responsive_helper.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
@@ -51,8 +52,7 @@ class _ApprovedListState extends State<ApprovedList> {
       /// DELIVERY DATE
       final deliveryDate = DateFormat("dd/MM/yyyy").parse(deliveryDateStr);
 
-      final etd =
-          int.tryParse(item.patient?.estimatedDeliveryDays ?? '0') ?? 0;
+      final etd = int.tryParse(item.patient?.estimatedDeliveryDays ?? '0') ?? 0;
 
       /// STEP 1 → BASE PACKED DATE
       DateTime packedDate = deliveryDate.subtract(Duration(days: etd));
@@ -62,10 +62,9 @@ class _ApprovedListState extends State<ApprovedList> {
       if (updatedAtStr != null && updatedAtStr.isNotEmpty) {
         final updatedAt = DateTime.parse(updatedAtStr);
 
-        final isSameDay =
-            updatedAt.year == packedDate.year &&
-                updatedAt.month == packedDate.month &&
-                updatedAt.day == packedDate.day;
+        final isSameDay = updatedAt.year == packedDate.year &&
+            updatedAt.month == packedDate.month &&
+            updatedAt.day == packedDate.day;
 
         if (isSameDay) {
           packedDate = packedDate.add(const Duration(days: 1));
@@ -140,11 +139,27 @@ class _ApprovedListState extends State<ApprovedList> {
   }
 
   Widget buildGroupedList(List<PendingList> list) {
-    Map<String, List<PendingList>> groupByPackedDate(List<PendingList> list) {
+    // ================= PRIORITY CHECK =================
+    final priorityItems = list.where((item) {
+      return item.userLabelId != null &&
+          item.userLabelId!.isNotEmpty &&
+          item.userLabelId != "null";
+    }).toList();
+
+    // ================= NON PRIORITY ITEMS =================
+    final normalItems = list.where((item) {
+      return item.userLabelId == null ||
+          item.userLabelId!.isEmpty ||
+          item.userLabelId == "null";
+    }).toList();
+
+    // ================= DATE GROUPING =================
+    Map<String, List<PendingList>> groupByPackedDate(List<PendingList> items) {
       final Map<String, List<PendingList>> grouped = {};
 
-      for (var item in list) {
+      for (var item in items) {
         final packedDate = getToBePackedDate(item);
+
         if (packedDate == null) continue;
 
         final dateKey = DateFormat("dd MMM yyyy").format(packedDate);
@@ -155,49 +170,85 @@ class _ApprovedListState extends State<ApprovedList> {
       return grouped;
     }
 
-    final grouped = groupByPackedDate(list);
+    // IMPORTANT:
+    // Only normal users are grouped by date.
+    // Priority users are shown separately at the top.
+    final grouped = groupByPackedDate(normalItems);
 
+    // ================= SORT DATE GROUPS =================
     final sortedEntries = grouped.entries.toList()
       ..sort((a, b) {
         final d1 = DateFormat("dd MMM yyyy").parse(a.key);
         final d2 = DateFormat("dd MMM yyyy").parse(b.key);
+
         return d1.compareTo(d2);
       });
 
     return ListView(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
-      children: sortedEntries.map((entry) {
-        final date = entry.key;
-        final items = entry.value;
+      children: [
+        // =================================================
+        // PRIORITY GROUP
+        // =================================================
+        if (priorityItems.isNotEmpty) ...[
+          DateCountSummaryRow(
+            date: "Priority",
+            count: priorityItems.length,
+          ),
+          ListView.builder(
+            itemCount: priorityItems.length,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemBuilder: (context, index) {
+              return buildMainView(
+                priorityItems[index],
+                isLastInGroup: index == priorityItems.length - 1,
+              );
+            },
+          ),
+          const CustomGroupDivider(
+            isLastInGroup: true,
+          ),
+          SizedBox(height: 1.h),
+        ],
 
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            DateCountSummaryRow(
-              date: date,
-              count: items.length,
-            ),
-            ListView.builder(
-              itemCount: items.length,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemBuilder: (context, index) {
-                return buildMainView(
-                  items[index],
-                  isLastInGroup: index == items.length - 1,
-                );
-              },
-            ),
-            const CustomGroupDivider(isLastInGroup: true),
-            SizedBox(height: 1.h),
-          ],
-        );
-      }).toList(),
+        // =================================================
+        // NORMAL DATE GROUPS
+        // =================================================
+        ...sortedEntries.map((entry) {
+          final date = entry.key;
+          final items = entry.value;
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              DateCountSummaryRow(
+                date: date,
+                count: items.length,
+              ),
+              ListView.builder(
+                itemCount: items.length,
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemBuilder: (context, index) {
+                  return buildMainView(
+                    items[index],
+                    isLastInGroup: index == items.length - 1,
+                  );
+                },
+              ),
+              const CustomGroupDivider(isLastInGroup: true),
+              SizedBox(height: 1.h),
+            ],
+          );
+        }).toList(),
+      ],
     );
   }
 
   Widget buildMainView(PendingList data, {bool isLastInGroup = false}) {
+    final isDesktop = ResponsiveHelper(context).isDesktop;
     return GestureDetector(
       onTap: () {
         context.read<OrderListsProvider>().setSelectedItem(
@@ -214,7 +265,10 @@ class _ApprovedListState extends State<ApprovedList> {
         color: gWhiteColor,
         elevation: 1,
         shadowColor: gBlackColor.withAlpha(AlphaHelper.fromOpacity(0.5)),
-        margin: EdgeInsets.only(left: 1.5.w, right: 1.5.w, bottom: 1.5.h),
+        margin: EdgeInsets.only(
+            left: isDesktop ? 1.5.w : 3.w,
+            right: isDesktop ? 1.5.w : 3.w,
+            bottom: 1.5.h),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(6),
           side: BorderSide(
@@ -223,7 +277,7 @@ class _ApprovedListState extends State<ApprovedList> {
           ),
         ),
         child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: 1.5.w, vertical: 2.h),
+          padding: EdgeInsets.symmetric(horizontal: isDesktop ? 1.5.w : 2.w, vertical: 1.5.h),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
@@ -241,19 +295,20 @@ class _ApprovedListState extends State<ApprovedList> {
                             fontFamily: fontMedium,
                           ),
                         ),
-                        SizedBox(width: 0.5.w),
-                        if (data.isJain == "1")
+                        if (data.isJain == "1") ...[
+                          SizedBox(width: 0.5.w),
                           const CustomerTagIcon(
                             icon: Icons.eco_outlined,
                             tooltip: "Jain Customer",
                           ),
-                        if (data.isJain == "1" && data.userLabelId != "null")
+                        ],
+                        if (data.userLabelId != "null") ...[
                           SizedBox(width: 0.5.w),
-                        if (data.userLabelId != "null")
                           const CustomerTagIcon(
                             icon: Icons.priority_high,
                             tooltip: "Priority",
                           ),
+                        ],
                       ],
                     ),
                     SelectableText(
@@ -293,15 +348,16 @@ class _ApprovedListState extends State<ApprovedList> {
       isCourier: true,
       pinCode: data.patient?.user?.pincode ?? '',
       weight: provider.weightController.text,
-      onAddress: (widget.userDetails?.email == ShippingMemberStorage.debugAdminEmail)
-          ? () {
-              DialogHelper.showCommonDialog(
-                context: context,
-                title: data.patient?.user?.name ?? '',
-                content: AddressPopup(pending: data),
-              );
-            }
-          : null,
+      onAddress:
+          (widget.userDetails?.email == ShippingMemberStorage.debugAdminEmail)
+              ? () {
+                  DialogHelper.showCommonDialog(
+                    context: context,
+                    title: data.patient?.user?.name ?? '',
+                    content: AddressPopup(pending: data),
+                  );
+                }
+              : null,
       onPack: provider.isPacking
           ? () {}
           : () async {

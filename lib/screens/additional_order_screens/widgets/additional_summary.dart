@@ -8,6 +8,7 @@ import '../../../controller/model/additional_order_models/get_additional_order_m
 import '../../../controller/providers/additional_orders_provider.dart';
 import '../../../utils/constants.dart';
 import '../../../utils/opacity_to_alpha.dart';
+import '../../../widgets/table_widgets/common_table.dart';
 import '../../../widgets/widgets.dart';
 import 'summary_calculation.dart';
 
@@ -79,6 +80,9 @@ class _AdditionalSummaryState extends State<AdditionalSummary> {
   Widget build(BuildContext context) {
     final provider = Provider.of<AdditionalOrdersProvider>(context);
 
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final isMobile = screenWidth < 600;
+
     /// Filter orders by date
     List<AdditionalOrders> filteredList = [];
 
@@ -98,155 +102,208 @@ class _AdditionalSummaryState extends State<AdditionalSummary> {
     final summary = ProductCalculationHelper.mergedItemSummary(filteredList);
 
     return Column(
+      mainAxisSize: MainAxisSize.min,
       children: [
         Row(
           mainAxisAlignment: filteredList.isNotEmpty
               ? MainAxisAlignment.spaceBetween
               : MainAxisAlignment.end,
           children: [
-            filteredList.isNotEmpty
-                ? SelectableText(
-                    "Total Orders : ${filteredList.length}",
-                    style: TextStyle(
-                      fontFamily: fontMedium,
-                      fontSize: fontSize15,
-                      color: gBlackColor,
-                    ),
-                  )
-                : const SizedBox(),
-            InkWell(
-              onTap: _openDateRangePicker,
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                decoration: BoxDecoration(
-                  color:
-                      Colors.blueAccent.withAlpha(AlphaHelper.fromOpacity(0.1)),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.date_range,
-                      color: gHintTextColor,
-                      size: 3.h,
-                    ),
-                    SizedBox(width: 0.5.w),
-                    Text(
-                      (fromDate == null || toDate == null)
-                          ? "Select Date Range"
-                          : "${DateFormat('dd MMM').format(fromDate!)} → ${DateFormat('dd MMM').format(toDate!)}",
-                      style: TextStyle(
-                        fontFamily: fontMedium,
-                        color: gBlackColor,
-                        fontSize: fontSize13,
-                      ),
-                    ),
-                    if (fromDate != null) ...[
-                      SizedBox(width: 0.5.w),
-                      GestureDetector(
-                        onTap: () {
-                          setState(() {
-                            fromDate = null;
-                            toDate = null;
-                          });
-                        },
-                        child: Icon(
-                          Icons.close,
-                          color: gHintTextColor,
-                          size: 3.h,
-                        ),
-                      )
-                    ]
-                  ],
+            if (filteredList.isNotEmpty)
+              SelectableText(
+                "Total Orders : ${filteredList.length}",
+                style: TextStyle(
+                  fontFamily: fontBold,
+                  fontSize: fontSize13,
+                  color: gBlackColor,
                 ),
               ),
-            )
+            _buildDateRangeButton(isMobile: true),
           ],
         ),
-        provider.isLoading
-            ? Center(child: buildCircularIndicator())
-
-            /// No date selected
-            : (fromDate == null || toDate == null)
-                ? Center(
-                    child: SelectableText(
-                      "Please select a date range",
-                      style: TextStyle(
-                        color: gHintTextColor,
-                        fontSize: fontSize16,
-                        fontFamily: fontMedium,
+        const SizedBox(height: 8),
+        Flexible(
+          child: provider.isLoading
+              ? Center(child: buildCircularIndicator())
+              : (fromDate == null || toDate == null)
+                  ? Center(
+                      child: SelectableText(
+                        "Please select a date range",
+                        style: TextStyle(
+                          color: gHintTextColor,
+                          fontSize: isMobile ? 12 : fontSize16,
+                          fontFamily: fontMedium,
+                        ),
                       ),
-                    ),
-                  )
-
-                /// No data found
-                : summary.isEmpty
-                    ? Center(
-                        child: SelectableText(
-                          "No Orders found in selected date range",
-                          style: TextStyle(
-                            color: gHintTextColor,
-                            fontSize: fontSize16,
-                            fontFamily: fontMedium,
+                    )
+                  : summary.isEmpty
+                      ? Center(
+                          child: SelectableText(
+                            "No Orders found in selected date range",
+                            style: TextStyle(
+                              color: gHintTextColor,
+                              fontSize: isMobile ? 12 : fontSize16,
+                              fontFamily: fontMedium,
+                            ),
+                          ),
+                        )
+                      : SingleChildScrollView(
+                          child: Padding(
+                            padding: EdgeInsets.only(top: isMobile ? 4 : 2.h),
+                            child: buildItemTable(summary),
                           ),
                         ),
-                      )
-
-                    /// Show filtered data
-                    : Builder(
-                        builder: (_) {
-                          return SingleChildScrollView(
-                            child: Column(
-                              children: [
-                                SizedBox(height: 2.h),
-                                buildItemTable(summary),
-                              ],
-                            ),
-                          );
-                        },
-                      ),
+        ),
       ],
     );
   }
 
-  /// ✅ TABLE UI (Border + Divider + Radius)
-  Widget buildItemTable(Map<String, Map<String, double>> summary) {
-    return Center(
+  Widget _buildDateRangeButton({required bool isMobile}) {
+    return InkWell(
+      onTap: _openDateRangePicker,
+      borderRadius: BorderRadius.circular(8),
       child: Container(
-        margin: EdgeInsets.symmetric(horizontal: 2.w, vertical: 1.h),
+        padding: EdgeInsets.symmetric(
+          horizontal: isMobile ? 8 : 16,
+          vertical: isMobile ? 7 : 12,
+        ),
         decoration: BoxDecoration(
-          border: Border.all(color: Colors.grey.shade300),
+          color: Colors.blueAccent.withAlpha(
+            AlphaHelper.fromOpacity(0.1),
+          ),
           borderRadius: BorderRadius.circular(8),
         ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(8),
-          child: DataTable(
-            headingRowColor: WidgetStateProperty.all(gBgColor),
-            headingTextStyle: TextStyle(
-              fontFamily: fontMedium,
-              fontSize: fontSize14,
-              color: gBlackColor,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.date_range,
+              color: gHintTextColor,
+              size: isMobile ? 16 : 3.h,
             ),
-            dataTextStyle: TextStyle(
-              fontFamily: fontBook,
-              fontSize: fontSize12,
-              color: gBlackColor,
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                fromDate == null || toDate == null
+                    ? 'Select Date Range'
+                    : '${DateFormat('dd MMM').format(fromDate!)} - '
+                        '${DateFormat('dd MMM').format(toDate!)}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontFamily: fontMedium,
+                  color: gBlackColor,
+                  fontSize: isMobile ? 10 : fontSize13,
+                ),
+              ),
             ),
-            columns: const [
-              DataColumn(label: SelectableText("Item Name")),
-              DataColumn(label: SelectableText("Qty")),
-              DataColumn(label: SelectableText("Weight")),
+            if (fromDate != null) ...[
+              const SizedBox(width: 4),
+              GestureDetector(
+                onTap: () {
+                  setState(() {
+                    fromDate = null;
+                    toDate = null;
+                  });
+                },
+                child: Icon(
+                  Icons.close,
+                  color: gHintTextColor,
+                  size: isMobile ? 15 : 3.h,
+                ),
+              ),
             ],
-            rows: summary.entries.map((e) {
-              return DataRow(cells: [
-                DataCell(SelectableText(e.key)),
-                DataCell(SelectableText(e.value['qty']!.toInt().toString())),
-                DataCell(SelectableText(
-                    ProductCalculationHelper.formatWeight(e.value['weight']!))),
-              ]);
-            }).toList(),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget buildItemTable(Map<String, Map<String, dynamic>> summary) {
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final isMobile = screenWidth < 600;
+
+    final rows = summary.entries.map((e) {
+      final data = e.value;
+
+      final weight = data['weight']?.toString().trim() ?? '';
+      final unit = data['unit']?.toString().trim() ?? '';
+      final servings = data['servings']?.toString().trim() ?? '';
+
+      final weightText = [
+        if (weight.isNotEmpty && weight != '-') weight,
+        if (unit.isNotEmpty &&
+            unit != '-' &&
+            !weight.toLowerCase().contains(unit.toLowerCase()))
+          unit,
+      ].join(' ');
+
+      final displayWeight = [
+        weightText.isNotEmpty ? weightText : '-',
+        if (servings.isNotEmpty && servings != '-')
+          servings.toLowerCase().contains('serv')
+              ? servings
+              : '$servings Servings',
+      ].join(' | ');
+
+      return <Widget>[
+        Text(
+          e.key,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontFamily: fontBook,
+            fontSize: isMobile ? 10 : fontSize12,
+            color: gBlackColor,
           ),
+        ),
+        Center(
+          child: Text(
+            (data['qty'] as num).toInt().toString(),
+            style: TextStyle(
+              fontFamily: fontMedium,
+              fontSize: isMobile ? 10 : fontSize12,
+              color: gBlackColor,
+            ),
+          ),
+        ),
+        Text(
+          displayWeight,
+          maxLines: 3,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontFamily: fontBook,
+            fontSize: isMobile ? 9 : fontSize12,
+            height: 1.2,
+            color: gBlackColor,
+          ),
+        ),
+      ];
+    }).toList();
+
+    final rowHeight = isMobile ? 48.0 : 56.0;
+    final tableHeight = (56 + rows.length * rowHeight)
+        .clamp(56.0, isMobile ? 340.0 : 450.0);
+
+    return Container(
+      width: double.infinity,
+      margin: EdgeInsets.symmetric(vertical: isMobile ? 4 : 1.h),
+      child: SizedBox(
+        height: tableHeight,
+        child: CommonTable(
+          headers: const [
+            'Item Name',
+            'Qty',
+            'Weight',
+          ],
+          rows: rows,
+          columnWidths: isMobile
+              ? const [170, 70, 150]
+              : const [300, 100, 250],
+          rowHeight: rowHeight,
+          headerColor: gBgColor,
+          border: false,
+          hasBottomRadius: true,
         ),
       ),
     );

@@ -136,8 +136,8 @@ class CustomTextField extends StatelessWidget {
         onFieldSubmitted: onFieldSubmitted,
         inputFormatters: inputFormatters,
         style: TextStyle(
-          fontFamily: fontMedium,
-          fontSize: fontSize12,
+          fontFamily: fontBold,
+          fontSize: fontSize10,
           color: textColor,
         ),
         decoration: InputDecoration(
@@ -145,7 +145,7 @@ class CustomTextField extends StatelessWidget {
           hintStyle: TextStyle(
             fontFamily: fontBook,
             color: newLightGreyColor,
-            fontSize: fontSize10,
+            fontSize: fontSize09,
           ),
           filled: true,
           fillColor: effectiveFillColor,

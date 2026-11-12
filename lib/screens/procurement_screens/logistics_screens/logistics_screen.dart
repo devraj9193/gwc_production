@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_sizer/flutter_sizer.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../controller/model/procurement_models/dl_model.dart';
 import '../../../controller/providers/procurement_provider.dart';
 import '../../../utils/common_utils.dart';
+import '../../../utils/constants.dart';
 import '../../../utils/navigation_helper.dart';
 import '../../../widgets/common_dialog.dart';
 import '../../../widgets/list_widgets/common_header_filter.dart';
@@ -196,7 +198,9 @@ class _LogisticsScreenState extends State<LogisticsScreen> {
         Expanded(
           child: currentList.isEmpty
               ? const Center(child: NoData())
-              : purchaseExpandableTable(provider),
+              : MediaQuery.sizeOf(context).width >= 900
+              ? purchaseExpandableTable(provider) // Existing desktop UI
+              : _buildMobileList(provider), // New mobile UI
         ),
       ],
     );
@@ -303,6 +307,325 @@ class _LogisticsScreenState extends State<LogisticsScreen> {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildMobileList(ProcurementProvider provider) {
+    return ListView.builder(
+      padding: EdgeInsets.fromLTRB(3.w, 1.h, 3.w, 2.h),
+      itemCount: filteredList.length,
+      itemBuilder: (context, index) {
+        final item = filteredList[index];
+
+        final poNumber = item.purchaseOrder?.pONo ?? '-';
+        final vehicle = item.dispatchDetails?.vehicleNumber ?? '-';
+        final partner =
+            item.dispatchDetails?.logisticPartnerName ?? '-';
+        final dispatchDate = CommonDateUtils.formatApiDate(
+          item.dispatchDetails?.date ?? '',
+        );
+        final etd = CommonDateUtils.formatApiDate(
+          item.dates?.etd ?? '',
+        );
+
+        final rawType = item.dispatchType ?? '';
+        final dispatchType = rawType.isEmpty
+            ? '-'
+            : '${rawType[0].toUpperCase()}${rawType.substring(1).toLowerCase()}';
+
+        final trackingUrl = item.dispatchDetails?.trackingId ?? '';
+
+        return TweenAnimationBuilder<double>(
+          key: ValueKey('logistics-$poNumber-$index'),
+          tween: Tween(begin: 0, end: 1),
+          duration: Duration(milliseconds: 220 + index * 40),
+          curve: Curves.easeOutCubic,
+          builder: (context, value, child) {
+            return Opacity(
+              opacity: value,
+              child: Transform.translate(
+                offset: Offset(0, 8 * (1 - value)),
+                child: child,
+              ),
+            );
+          },
+          child: Container(
+            margin: EdgeInsets.only(bottom: 1.5.h),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: gGreyColor.withAlpha(35),
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withAlpha(8),
+                  blurRadius: 8,
+                  offset: const Offset(0, 3),
+                ),
+              ],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // PO header
+                Padding(
+                  padding: EdgeInsets.all(3.w),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 42,
+                        height: 42,
+                        decoration: BoxDecoration(
+                          color: gSecondaryColor.withAlpha(18),
+                          borderRadius: BorderRadius.circular(11),
+                        ),
+                        child: Icon(
+                          Icons.local_shipping_outlined,
+                          color: gSecondaryColor,
+                          size: 22,
+                        ),
+                      ),
+                      SizedBox(width: 3.w),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              poNumber,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontFamily: fontMedium,
+                                fontSize: fontSize12,
+                                color: gBlackColor,
+                              ),
+                            ),
+                            SizedBox(height: 0.4.h),
+                            Text(
+                              'Purchase order',
+                              style: TextStyle(
+                                fontFamily: fontBook,
+                                fontSize: fontSize09,
+                                color: gHintTextColor,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Container(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 2.5.w,
+                          vertical: 0.7.h,
+                        ),
+                        decoration: BoxDecoration(
+                          color: gSecondaryColor.withAlpha(15),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          dispatchType,
+                          style: TextStyle(
+                            fontFamily: fontMedium,
+                            fontSize: fontSize09,
+                            color: gSecondaryColor,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                Divider(
+                  height: 1,
+                  color: gGreyColor.withAlpha(30),
+                ),
+
+                // Dispatch information
+                Padding(
+                  padding: EdgeInsets.all(3.w),
+                  child: Column(
+                    children: [
+                      _logisticsDetailRow(
+                        Icons.calendar_month_outlined,
+                        'Dispatch date',
+                        dispatchDate.isEmpty ? '-' : dispatchDate,
+                      ),
+                      SizedBox(height: 1.3.h),
+                      _logisticsDetailRow(
+                        Icons.directions_car_outlined,
+                        'Vehicle number',
+                        vehicle,
+                      ),
+                      SizedBox(height: 1.3.h),
+                      _logisticsDetailRow(
+                        Icons.schedule_outlined,
+                        'ETD',
+                        etd.isEmpty ? '-' : etd,
+                      ),
+                      SizedBox(height: 1.3.h),
+                      _logisticsDetailRow(
+                        Icons.business_outlined,
+                        'Logistic partner',
+                        partner,
+                      ),
+                    ],
+                  ),
+                ),
+
+                // Existing actions
+                Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 2.w,
+                    vertical: 0.5.h,
+                  ),
+                  decoration: BoxDecoration(
+                    color: gBgColor.withAlpha(150),
+                    borderRadius: const BorderRadius.vertical(
+                      bottom: Radius.circular(14),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      if (trackingUrl.isNotEmpty)
+                        IconButton(
+                          tooltip: 'Track shipment',
+                          onPressed: () async {
+                            debugPrint("Track url : $trackingUrl");
+                            await launchUrl(
+                              Uri.parse(trackingUrl!),
+                              webOnlyWindowName: '_blank',
+                            );
+                          },
+                          icon: Icon(
+                            Icons.location_searching_rounded,
+                            color: gSecondaryColor,
+                            size: 20,
+                          ),
+                        ),
+                      IconButton(
+                        tooltip: 'Call vendor',
+                        onPressed: () {
+                          provider.callVendor(
+                            context: context,
+                            toNUmber: item.vendor?.phone ?? '',
+                          );
+                        },
+                        icon: Icon(
+                          Icons.call_outlined,
+                          color: gSecondaryColor,
+                          size: 20,
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Notes',
+                        onPressed: () {
+                          showDialog(
+                            context: context,
+                            barrierDismissible: false,
+                            builder: (dialogContext) => CommonDialog(
+                              title: poNumber,
+                              width: 60,
+                              isButtons: false,
+                              content: NotesPopupWidget(notes: item),
+                            ),
+                          );
+                        },
+                        icon: Icon(
+                          Icons.sticky_note_2_outlined,
+                          color: gSecondaryColor,
+                          size: 20,
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'View items',
+                        onPressed: () {
+                          showDialog(
+                            context: context,
+                            barrierDismissible: false,
+                            builder: (dialogContext) => CommonDialog(
+                              title: poNumber,
+                              width: 60,
+                              isButtons: false,
+                              content: ItemsPopup(
+                                order: item.items ?? [],
+                              ),
+                            ),
+                          );
+                        },
+                        icon: Icon(
+                          Icons.visibility_outlined,
+                          color: gSecondaryColor,
+                          size: 20,
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Change status',
+                        onPressed: () {
+                          showDialog(
+                            context: context,
+                            barrierDismissible: false,
+                            builder: (_) => ChangeStatusPopup(
+                              notes: item,
+                              fromDate: fromDate!,
+                              toDate: toDate!,
+                            ),
+                          );
+                        },
+                        icon: Icon(
+                          Icons.edit_note_rounded,
+                          color: gSecondaryColor,
+                          size: 22,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _logisticsDetailRow(
+      IconData icon,
+      String label,
+      String value,
+      ) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(
+          icon,
+          size: 17,
+          color: gHintTextColor,
+        ),
+        SizedBox(width: 2.w),
+        SizedBox(
+          width: 30.w,
+          child: Text(
+            label,
+            style: TextStyle(
+              fontFamily: fontBook,
+              fontSize: fontSize10,
+              color: gHintTextColor,
+            ),
+          ),
+        ),
+        Expanded(
+          child: Text(
+            value,
+            textAlign: TextAlign.end,
+            style: TextStyle(
+              fontFamily: fontMedium,
+              fontSize: fontSize10,
+              color: gBlackColor,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

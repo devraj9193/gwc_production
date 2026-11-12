@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_sizer/flutter_sizer.dart';
+import 'package:provider/provider.dart';
 
 import '../../../common_widget/button/button_widget.dart';
 import '../../../controller/model/additional_order_models/get_additional_order_model.dart';
+import '../../../controller/providers/additional_orders_provider.dart';
 import '../../../utils/common_screen_widget.dart';
 import '../../../utils/constants.dart';
+import '../../../utils/navigation_helper.dart';
 import '../../../utils/shipping_member_storage.dart';
 import '../../../widgets/common_card.dart';
 import '../../../widgets/common_divider.dart';
@@ -34,7 +37,6 @@ class _OrderSearchTabState extends State<OrderSearchTab> {
   }
 
   void _filterOrders() {
-
     final query = searchController.text.trim().toLowerCase();
 
     if (query.isEmpty) {
@@ -66,15 +68,15 @@ class _OrderSearchTabState extends State<OrderSearchTab> {
           child: !searched
               ? _buildEmptyWidget()
               : filteredOrders.isEmpty
-              ? _buildEmptyWidget()
-              : ListView.builder(
-            itemCount: filteredOrders.length,
-            padding:
-            EdgeInsets.symmetric(horizontal: 2.w, vertical: 2.h),
-            itemBuilder: (_, index) {
-              return _buildMainView(filteredOrders[index]);
-            },
-          ),
+                  ? _buildEmptyWidget()
+                  : ListView.builder(
+                      itemCount: filteredOrders.length,
+                      padding:
+                          EdgeInsets.symmetric(horizontal: 2.w, vertical: 2.h),
+                      itemBuilder: (_, index) {
+                        return _buildMainView(filteredOrders[index]);
+                      },
+                    ),
         )
       ],
     );
@@ -131,21 +133,21 @@ class _OrderSearchTabState extends State<OrderSearchTab> {
                 duration: const Duration(milliseconds: 300),
                 child: searched
                     ? Chip(
-                  key: ValueKey(searchController.text),
-                  backgroundColor: gSecondaryColor.withAlpha(30),
-                  avatar: const Icon(
-                    Icons.search,
-                    size: 18,
-                    color: gSecondaryColor,
-                  ),
-                  label: Text(
-                    "${filteredOrders.length} Found",
-                    style: TextStyle(
-                        fontFamily: fontMedium,
-                        color: gSecondaryColor,
-                        fontSize: fontSize10),
-                  ),
-                )
+                        key: ValueKey(searchController.text),
+                        backgroundColor: gSecondaryColor.withAlpha(30),
+                        avatar: const Icon(
+                          Icons.search,
+                          size: 18,
+                          color: gSecondaryColor,
+                        ),
+                        label: Text(
+                          "${filteredOrders.length} Found",
+                          style: TextStyle(
+                              fontFamily: fontMedium,
+                              color: gSecondaryColor,
+                              fontSize: fontSize10),
+                        ),
+                      )
                     : const SizedBox(),
               ),
             ],
@@ -168,9 +170,7 @@ class _OrderSearchTabState extends State<OrderSearchTab> {
                 icon: Icons.search,
                 text: "Search",
                 onPressed: _filterOrders,
-                isLoading: false,
-                radius: 8,
-                buttonHeight: 5.h,
+                isLoading: false,radius: 8,
               ),
             ],
           ),
@@ -192,43 +192,59 @@ class _OrderSearchTabState extends State<OrderSearchTab> {
         scale: value,
         child: Opacity(opacity: value, child: child),
       ),
-      child: CommonCard(
-        margin: EdgeInsets.only(bottom: 2.h),
-        borderRadius: 12,
-        elevation: 2,
-        child: Column(
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      SelectableText(
-                        order.name ?? "",
-                        style: AllListText().headingText(),
-                      ),
-                      if (ShippingMemberStorage.canSeePhoneEmail)
-                      SelectableText(
-                        "${order.phone ?? " - "} | ${order.email ?? "-"}",
-                        style: AllListText().subHeadingText(),
-                      ),
-                    ],
-                  ),
-                ),
-                statusChip(order.additionalOrderDetails?.status),
-              ],
-            ),
-            const CommonDivider(),
+      child: GestureDetector(
+        onTap: () {
+          final provider = context.read<AdditionalOrdersProvider>();
 
-            OrderTimeline(
-              createdAt: order.createdAt,
-              approvedDate: "",
-              packedDate: order.additionalOrderDetails?.pickupScheduledDate,
-              dispatchedDate: order.additionalOrderDetails?.etd,
-            ),
-          ],
+          provider.setSelectedOrder(order);
+
+          final uri = Uri(
+            path: '/additional_details',
+            queryParameters: {
+              'orderId': order.id.toString(),
+              'tapIndex': "11",
+            },
+          );
+
+          NavigationHelper.goReplace(context, uri.toString());
+        },
+        child: CommonCard(
+          margin: EdgeInsets.only(bottom: 2.h),
+          borderRadius: 12,
+          elevation: 2,
+          child: Column(
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SelectableText(
+                          order.name ?? "",
+                          style: AllListText().headingText(),
+                        ),
+                        if (ShippingMemberStorage.canSeePhoneEmail)
+                          SelectableText(
+                            "${order.phone ?? " - "} | ${order.email ?? "-"}",
+                            style: AllListText().subHeadingText(),
+                          ),
+                      ],
+                    ),
+                  ),
+                  statusChip(order.additionalOrderDetails?.status),
+                ],
+              ),
+              const CommonDivider(),
+              OrderTimeline(
+                createdAt: order.createdAt,
+                approvedDate: "",
+                packedDate: order.additionalOrderDetails?.pickupScheduledDate,
+                dispatchedDate: order.additionalOrderDetails?.etd,
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -263,11 +279,6 @@ class _OrderSearchTabState extends State<OrderSearchTab> {
         ),
       ),
     );
-  }
-
-  String getDropdownStatus(String? status) {
-    if (status == "1") return "NEW";
-    return status ?? "-";
   }
 
   Widget _buildEmptyWidget() {

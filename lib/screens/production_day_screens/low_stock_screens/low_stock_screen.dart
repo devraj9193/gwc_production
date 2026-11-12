@@ -3,6 +3,7 @@ import 'package:flutter_sizer/flutter_sizer.dart';
 import 'package:provider/provider.dart';
 
 import '../../../controller/model/low_stock_models/low_stock_model.dart';
+import '../../../controller/model/product_models/products_model.dart';
 import '../../../controller/providers/production_day_provider.dart';
 import '../../../utils/constants.dart';
 import '../../../utils/responsive_helper.dart';
@@ -25,8 +26,8 @@ class _LowStockScreenState extends State<LowStockScreen> {
   String selectedCategory = "All Category";
   String selectedRawType = "All Type";
 
-  late List<LowStock> allProducts;
-  List<LowStock> filteredProducts = [];
+  late List<ProductsList> allProducts;
+  List<ProductsList> filteredProducts = [];
 
   // late List<LowRawMaterial> allRawMaterials;
   // List<LowRawMaterial> filteredRawMaterials = [];
@@ -37,75 +38,50 @@ class _LowStockScreenState extends State<LowStockScreen> {
   void initState() {
     super.initState();
 
-    final provider = Provider.of<ProductionDayProvider>(context, listen: false);
+    final provider = Provider.of<ProductionDayProvider>(
+      context,
+      listen: false,
+    );
+
+    allProducts = provider.lowStockList;
+    filteredProducts = List<ProductsList>.from(allProducts);
+
+    categories = [
+      "All Category",
+      ...{
+        for (final product in allProducts)
+          if (product.categoryName!.trim().isNotEmpty)
+            product.categoryName!.trim(),
+      },
+    ];
+  }
+
+  void _applyFilters() {
+    final query = searchCtrl.text.toLowerCase().trim();
 
     setState(() {
-      // PRODUCTS
-      allProducts = provider.lowStockList;
-      filteredProducts = allProducts;
+      filteredProducts = allProducts.where((product) {
+        final productName = (product.name ?? '').toLowerCase();
+        final categoryName =
+        (product.displayCategoryName ?? '').toLowerCase();
 
-      // RAW MATERIALS
-      // allRawMaterials = provider.lowRawMaterialList;
-      // filteredRawMaterials = allRawMaterials;
+        final matchesSearch =
+            productName.contains(query) || categoryName.contains(query);
+
+        final matchesCategory = selectedCategory == "All Category" ||
+            (product.displayCategoryName ?? '').trim() == selectedCategory;
+
+        return matchesSearch && matchesCategory;
+      }).toList();
 
       categories = [
         "All Category",
         ...{
-          for (var e in allProducts)
-            if (e.category != null && e.category!.isNotEmpty) e.category!
-        }
+          for (final product in allProducts)
+            if ((product.displayCategoryName ?? '').trim().isNotEmpty)
+              product.displayCategoryName!.trim(),
+        },
       ];
-    });
-  }
-
-  void _applyFilters() {
-    setState(() {
-      final query = searchCtrl.text.toLowerCase();
-
-      // if (selectedIndex == 0) {
-      //   // 🔹 PRODUCTS FILTER
-        filteredProducts = allProducts.where((p) {
-          final matchesSearch = (p.name ?? '').toLowerCase().contains(query) ||
-              (p.category ?? '').toLowerCase().contains(query);
-
-          final matchesCategory =
-              selectedCategory == "All Category" || p.category == selectedCategory;
-
-          return matchesSearch && matchesCategory;
-        }).toList();
-
-        categories = [
-          "All Category",
-          ...{
-            for (var e in allProducts)
-              if (e.category != null && e.category!.isNotEmpty) e.category!
-          }
-        ];
-
-      // } else {
-      //   // 🔹 RAW MATERIAL FILTER
-      //   filteredRawMaterials = allRawMaterials.where((r) {
-      //     final matchesSearch =
-      //         (r.rawMaterialName ?? '').toLowerCase().contains(query) ||
-      //             (r.category ?? '').toLowerCase().contains(query);
-      //
-      //     final matchesCategory =
-      //         selectedCategory == "All Category" || r.category == selectedCategory;
-      //
-      //     final matchesType =
-      //         selectedRawType == "All Type" || r.typeText == selectedRawType;
-      //
-      //     return matchesSearch && matchesCategory && matchesType;
-      //   }).toList();
-      //
-      //   categories = [
-      //     "All Category",
-      //     ...{
-      //       for (var e in allRawMaterials)
-      //         if (e.category != null && e.category!.isNotEmpty) e.category!
-      //     }
-      //   ];
-      // }
     });
   }
 
@@ -148,7 +124,19 @@ class _LowStockScreenState extends State<LowStockScreen> {
           //         ),
           // ),
           Expanded(
-            child: ProductsPage(filteredProducts: filteredProducts),),
+            child: ProductsPage(
+              filteredProducts: filteredProducts,
+              onProductsAdded: () {
+                final provider = context.read<ProductionDayProvider>();
+
+                allProducts = List<ProductsList>.from(provider.lowStockList);
+                _applyFilters();
+              },
+            ),
+          ),
+          // Expanded(
+          //   child: ProductsPage(filteredProducts: filteredProducts),
+          // ),
         ],
       ),
     );
@@ -226,8 +214,8 @@ class _LowStockScreenState extends State<LowStockScreen> {
     return CommonTopActionBar(
       dropdown2: CommonDropdown(
         label: "All Category",
-        fullWidth: responsive.isDesktop ? 15.w : 25.w,
         isFullBorder: true,
+        contentPaddingHeight: 0.5,
         showCheckIcon: false,
         value: selectedCategory,
         priority: categories,

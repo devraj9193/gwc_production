@@ -133,45 +133,82 @@ class GetServiceAbilityModelData {
 
 class ServiceAbility {
   List<AvailableCourierCompany> availableCourierCompanies;
+
   // dynamic childCourierId;
-  // int isRecommendationEnabled;
-  // int recommendationAdvanceRule;
-  // RecommendedBy recommendedBy;
-  // int recommendedCourierCompanyId;
-  // int shiprocketRecommendedCourierId;
+  // int? isRecommendationEnabled;
+  // int? recommendationAdvanceRule;
+  // RecommendedBy? recommendedBy;
+
+  int? recommendedCourierCompanyId;
+  int? shiprocketRecommendedCourierId;
 
   ServiceAbility({
     required this.availableCourierCompanies,
-    // required this.childCourierId,
-    // required this.isRecommendationEnabled,
-    // required this.recommendationAdvanceRule,
-    // required this.recommendedBy,
-    // required this.recommendedCourierCompanyId,
-    // required this.shiprocketRecommendedCourierId,
+
+    // this.childCourierId,
+    // this.isRecommendationEnabled,
+    // this.recommendationAdvanceRule,
+    // this.recommendedBy,
+
+    this.recommendedCourierCompanyId,
+    this.shiprocketRecommendedCourierId,
   });
 
-  factory ServiceAbility.fromJson(Map<String, dynamic> json) => ServiceAbility(
-        availableCourierCompanies: List<AvailableCourierCompany>.from(
-            json["available_courier_companies"]
-                .map((x) => AvailableCourierCompany.fromJson(x))),
-        // childCourierId: json["child_courier_id"],
-        // isRecommendationEnabled: json["is_recommendation_enabled"],
-        // recommendationAdvanceRule: json["recommendation_advance_rule"],
-        // recommendedBy: RecommendedBy.fromJson(json["recommended_by"]),
-        // recommendedCourierCompanyId: json["recommended_courier_company_id"],
-        // shiprocketRecommendedCourierId: json["shiprocket_recommended_courier_id"],
-      );
+  factory ServiceAbility.fromJson(Map<String, dynamic> json) {
+    return ServiceAbility(
+      availableCourierCompanies:
+      (json["available_courier_companies"] as List? ?? [])
+          .map(
+            (x) => AvailableCourierCompany.fromJson(
+          x as Map<String, dynamic>,
+        ),
+      )
+          .toList(),
+
+      // childCourierId: json["child_courier_id"],
+      // isRecommendationEnabled:
+      //     json["is_recommendation_enabled"],
+      // recommendationAdvanceRule:
+      //     json["recommendation_advance_rule"],
+      // recommendedBy: json["recommended_by"] != null
+      //     ? RecommendedBy.fromJson(json["recommended_by"])
+      //     : null,
+
+      recommendedCourierCompanyId:
+      _parseInt(json["recommended_courier_company_id"]),
+
+      shiprocketRecommendedCourierId:
+      _parseInt(json["shiprocket_recommended_courier_id"]),
+    );
+  }
 
   Map<String, dynamic> toJson() => {
-        "available_courier_companies": List<dynamic>.from(
-            availableCourierCompanies.map((x) => x.toJson())),
-        // "child_courier_id": childCourierId,
-        // "is_recommendation_enabled": isRecommendationEnabled,
-        // "recommendation_advance_rule": recommendationAdvanceRule,
-        // "recommended_by": recommendedBy.toJson(),
-        // "recommended_courier_company_id": recommendedCourierCompanyId,
-        // "shiprocket_recommended_courier_id": shiprocketRecommendedCourierId,
-      };
+    "available_courier_companies":
+    availableCourierCompanies.map((x) => x.toJson()).toList(),
+
+    // "child_courier_id": childCourierId,
+    // "is_recommendation_enabled": isRecommendationEnabled,
+    // "recommendation_advance_rule": recommendationAdvanceRule,
+    // "recommended_by": recommendedBy?.toJson(),
+
+    "recommended_courier_company_id":
+    recommendedCourierCompanyId,
+
+    "shiprocket_recommended_courier_id":
+    shiprocketRecommendedCourierId,
+  };
+}
+
+int? _parseInt(dynamic value) {
+  if (value == null) {
+    return null;
+  }
+
+  if (value is int) {
+    return value;
+  }
+
+  return int.tryParse(value.toString());
 }
 
 class AvailableCourierCompany {

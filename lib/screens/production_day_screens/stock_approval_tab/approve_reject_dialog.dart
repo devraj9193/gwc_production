@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_sizer/flutter_sizer.dart';
 import 'package:provider/provider.dart';
 
@@ -11,6 +12,7 @@ import '../../../../widgets/common_dialog.dart';
 import '../../../../widgets/text_field_widgets/custom_date_text_field.dart';
 import '../../../../widgets/text_field_widgets/text_field_title.dart';
 import '../../../common_widget/button/button_widget.dart';
+import '../../../utils/shipping_member_storage.dart';
 
 class ApprovalActionDialog extends StatefulWidget {
   final Items items;
@@ -48,8 +50,15 @@ class _ApprovalActionDialogState extends State<ApprovalActionDialog> {
     super.dispose();
   }
 
-  String get status =>
-      widget.isReject ? "reciever_rejected" : "reciever_approved";
+  String get status {
+    final roleId = ShippingMemberStorage.doctorAdminValue;
+
+    if (roleId == 1 || roleId == 3 || roleId == 2) {
+      return widget.isReject ? 'manager_rejected' : 'manager_approved';
+    }
+
+    return widget.isReject ? 'reciever_rejected' : 'reciever_approved';
+  }
 
   Widget _preview() {
     final file = widget.selectedFile;
@@ -104,6 +113,7 @@ class _ApprovalActionDialogState extends State<ApprovalActionDialog> {
       isButtons: false,
       content: Form(
         key: _formKey,
+        autovalidateMode: AutovalidateMode.onUserInteraction,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -136,13 +146,30 @@ class _ApprovalActionDialogState extends State<ApprovalActionDialog> {
                   controller: outputQtyCtrl,
                   hintText: "Output Qty",
                   prefixIcon: Icons.numbers,
-                  keyboardType: TextInputType.number,
+                  keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
+                  inputFormatters: [
+                    FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*')),
+                  ],
                   textInputAction: TextInputAction.next,
                   borderType: TextFieldBorderType.full,
                   validator: (value) {
                     if (value == null || value.trim().isEmpty) {
                       return 'Output Qty is required';
                     }
+
+                    final outputQty = double.tryParse(value.trim());
+                    final requiredQty = double.tryParse(
+                        widget.items.quantity?.toString() ?? '');
+
+                    if (outputQty == null || outputQty < 0) {
+                      return 'Please enter a valid Output Qty';
+                    }
+
+                    if (requiredQty != null && outputQty > requiredQty) {
+                      return 'Output Qty cannot exceed Required Qty';
+                    }
+
                     return null;
                   },
                 ),
