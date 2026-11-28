@@ -18,6 +18,7 @@ class SearchFilterBar<T> extends StatelessWidget {
   final bool itemNameFilter;
   final bool showStatusFilter;
   final VoidCallback? onSearchClose;
+  final bool showDoctorFilter;
 
   const SearchFilterBar({
     super.key,
@@ -28,7 +29,7 @@ class SearchFilterBar<T> extends StatelessWidget {
     this.isMonthSummary,
     this.child,
     this.itemNameFilter = false,
-    this.onSearchClose,
+    this.onSearchClose, this.showDoctorFilter = false,
   });
 
   @override
@@ -66,6 +67,7 @@ class SearchFilterBar<T> extends StatelessWidget {
 
   // ─────────────────────────────────────────────
   Widget _normalView(BuildContext context) {
+
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -73,18 +75,36 @@ class SearchFilterBar<T> extends StatelessWidget {
         isPending
             ? _pendingActions(context)
             : Row(
-                children: [
-                  if (child != null) ...[
-                    child!,
-                    SizedBox(width: 1.w),
-                  ],
-                  _courierDropdown(context),
-                  if (showStatusFilter) ...[
-                    SizedBox(width: 1.w),
-                    _statusDropdown(context),
-                  ],
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (child != null) ...[
+                  child!,
+                  SizedBox(width: 1.w),
                 ],
-              ),
+                if (showDoctorFilter) ...[
+                  _doctorDropdown(context),
+                  SizedBox(width: 1.w),
+                ],
+                _courierDropdown(context),
+                if (showStatusFilter) ...[
+                  SizedBox(width: 1.w),
+                  _statusDropdown(context),
+                ],
+              ],
+            ),
+        // Row(
+        //         children: [
+        //           if (child != null) ...[
+        //             child!,
+        //             SizedBox(width: 1.w),
+        //           ],
+        //           _courierDropdown(context),
+        //           if (showStatusFilter) ...[
+        //             SizedBox(width: 1.w),
+        //             _statusDropdown(context),
+        //           ],
+        //         ],
+        //       ),
       ],
     );
   }
@@ -178,6 +198,23 @@ class SearchFilterBar<T> extends StatelessWidget {
       showCheckIcon: false,
       isFullBorder: true,
       onChanged: (v) => v != null ? provider.setStatus(v) : null,
+    );
+  }
+
+  Widget _doctorDropdown(BuildContext context) {
+    final isDesktop = ResponsiveHelper(context).isDesktop;
+
+    return CommonDropdown(
+      fullWidth: isDesktop ? 25.w : 40.w,
+      label: '',
+      value: provider.selectedDoctor,
+      contentPaddingHeight: isDesktop ? 1.5 : 0.6,
+      priority: provider.doctorNames,
+      showCheckIcon: false,
+      isFullBorder: true,
+      onChanged: (v) {
+        if (v != null) provider.setSelectedDoctor(v);
+      },
     );
   }
 

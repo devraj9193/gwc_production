@@ -15,6 +15,10 @@ class OrderUserFlagsTimeline extends StatelessWidget {
   final String? orientationDate;
   final String? feedbackCallDate;
 
+  final String? grrDate;
+
+  final String? type9BookingDate;
+
   const OrderUserFlagsTimeline({
     super.key,
     this.isProgramUser,
@@ -23,11 +27,11 @@ class OrderUserFlagsTimeline extends StatelessWidget {
     this.signupDate,
     this.orientationDate,
     this.feedbackCallDate,
+    this.grrDate,this.type9BookingDate,
   });
 
   @override
   Widget build(BuildContext context) {
-
     if ([1, 2].contains(ShippingMemberStorage.doctorAdminValue)) {
       final entries = <_TimelineEntry>[
         _TimelineEntry(
@@ -45,11 +49,29 @@ class OrderUserFlagsTimeline extends StatelessWidget {
           isActive: isOrientationUser == 1,
         ),
         _TimelineEntry(
+          title: 'GRR Date',
+          date: grrDate,
+          icon: Icons.calendar_month_rounded,
+          color: const Color(0xFF2878C8),
+          isActive: grrDate != null &&
+              grrDate!.trim().isNotEmpty &&
+              grrDate!.trim().toLowerCase() != 'null',
+        ),
+        _TimelineEntry(
           title: 'Feedback',
           date: feedbackCallDate,
           icon: Icons.forum_rounded,
           color: const Color(0xFFE18A2D),
           isActive: isFeedbackUser == 1,
+        ),
+        _TimelineEntry(
+          title: 'Re - Engage Booking',
+          date: type9BookingDate,
+          icon: Icons.event_available_rounded,
+          color: const Color(0xFF16A085),
+          isActive: type9BookingDate != null &&
+              type9BookingDate!.trim().isNotEmpty &&
+              type9BookingDate!.trim().toLowerCase() != 'null',
         ),
       ];
 
@@ -163,6 +185,7 @@ class _TimelineStep extends StatelessWidget {
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           AnimatedContainer(
             duration: const Duration(milliseconds: 250),
@@ -183,33 +206,38 @@ class _TimelineStep extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 6),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              AnimatedDefaultTextStyle(
-                duration: const Duration(milliseconds: 250),
-                style: TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w700,
-                  color: color,
-                ),
-                child: Text(entry.title),
-              ),
-              if (entry.date != null && entry.date!.trim().isNotEmpty) ...[
-                const SizedBox(height: 3),
-                Text(
-                  formatDate(entry.date) ?? '',
+          Center(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                AnimatedDefaultTextStyle(
+                  duration: const Duration(milliseconds: 250),
                   style: TextStyle(
-                    fontSize: 9,
-                    fontWeight: FontWeight.w500,
-                    color: entry.isActive
-                        ? const Color(0xFF59636F)
-                        : const Color(0xFF9AA3AD),
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    color: color,
                   ),
+                  child: Text(entry.title),
                 ),
+                if (entry.date != null &&
+                    entry.date!.trim().isNotEmpty &&
+                    entry.date!.trim().toLowerCase() != 'null') ...[
+                  const SizedBox(height: 3),
+                  Text(
+                    formatDate(entry.date) ?? '',
+                    style: TextStyle(
+                      fontSize: 9,
+                      fontWeight: FontWeight.w500,
+                      color: entry.isActive
+                          ? const Color(0xFF59636F)
+                          : const Color(0xFF9AA3AD),
+                    ),
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
         ],
       ),

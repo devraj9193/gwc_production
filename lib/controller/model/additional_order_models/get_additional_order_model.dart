@@ -59,6 +59,10 @@ class AdditionalOrders {
   String? orientationDate;
   String? feedbackCallDate;
 
+  String? doctorName;
+  String? grrDate;
+  String? type9BookingDate;
+
   AdditionalOrders({
     this.id,
     this.phone,
@@ -88,6 +92,9 @@ class AdditionalOrders {
     this.signupDate,
     this.orientationDate,
     this.feedbackCallDate,
+    this.doctorName,
+    this.grrDate,
+    this.type9BookingDate,
   });
 
   factory AdditionalOrders.fromJson(Map<String, dynamic> json) =>
@@ -136,6 +143,9 @@ class AdditionalOrders {
         signupDate: json["signup_date"]?.toString(),
         orientationDate: json["orientation_date"]?.toString(),
         feedbackCallDate: json["feedback_call_date"]?.toString(),
+        doctorName: json["doctor_name"]?.toString(),
+        grrDate: json["grr_date"]?.toString(),
+        type9BookingDate: json['type9_booking_date'].toString(),
       );
 
   Map<String, dynamic> toJson() => {
@@ -171,6 +181,10 @@ class AdditionalOrders {
         "signup_date": signupDate,
         "orientation_date": orientationDate,
         "feedback_call_date": feedbackCallDate,
+
+        "doctor_name": doctorName,
+        "grr_date": grrDate,
+        "type9_booking_date": type9BookingDate,
       };
 }
 

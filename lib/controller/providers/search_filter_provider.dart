@@ -151,6 +151,25 @@ class SearchFilterProvider<T> extends ChangeNotifier {
 
   String get searchText => searchController.text;
 
+  ///Additional Order Doctor Drop Down Filter
+  String selectedDoctor = "All Doctors";
+  List<String> doctorNames = ["All Doctors"];
+
+  void setDoctorNames(Set<String> doctors) {
+    doctorNames = ["All Doctors", ...doctors];
+
+    if (!doctorNames.contains(selectedDoctor)) {
+      selectedDoctor = "All Doctors";
+    }
+
+    notifyListeners();
+  }
+
+  void setSelectedDoctor(String value) {
+    selectedDoctor = value;
+    applyAllFilters();
+    notifyListeners();
+  }
   // ─────────────────────────────────────────────
   /// 🔄 CLEAR ALL FILTERS
   void clearFilters() {
@@ -161,6 +180,8 @@ class SearchFilterProvider<T> extends ChangeNotifier {
     selectedCourier = "All Couriers";
     selectedStatus = "All Status";
     selectedItemName = "All Items";
+
+    selectedDoctor = "All Doctors";
 
     /// reset date
     selectedDate = null;

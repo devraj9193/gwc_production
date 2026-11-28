@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_sizer/flutter_sizer.dart';
 import 'package:intl/intl.dart';
@@ -28,13 +27,14 @@ import '../../custom_orders_temp/widgets/order_time_line.dart';
 import '../../custom_orders_temp/list_tabs/packed_list_view.dart';
 import '../../custom_orders_temp/widgets/upload_pdf_popup.dart';
 import '../widgets/order_flags_timeline.dart';
+import '../widgets/price_widget.dart';
 
 class PackedListItemsView extends StatefulWidget {
   final String? tapIndex;
   final List<AdditionalOrders> item;
   final UserDetails? userDetails;
 
-  final bool isPacked, isDispatched, isDeliveredAndCancelled,isRto;
+  final bool isPacked, isDispatched, isDeliveredAndCancelled, isRto;
 
   const PackedListItemsView({
     Key? key,
@@ -55,13 +55,15 @@ class _PackedListItemsViewState extends State<PackedListItemsView>
     with AutomaticKeepAliveClientMixin {
   @override
   bool get wantKeepAlive => true;
-  final anitaUser = ShippingMemberStorage.isAnitaUser || ShippingMemberStorage.isDivyaUser;
+  final anitaUser =
+      ShippingMemberStorage.isAnitaUser || ShippingMemberStorage.isDivyaUser;
 
   Map<String, List<AdditionalOrders>>? cachedGrouped;
   GroupType? lastGroupType;
 
   final Set<String> uniqueCouriers = {};
   final Set<String> uniqueStatus = {};
+  final Set<String> uniqueDoctors = {};
 
   String getDropdownStatus(String? status) {
     if (status == "1") return "NEW";
@@ -71,27 +73,48 @@ class _PackedListItemsViewState extends State<PackedListItemsView>
   @override
   void initState() {
     super.initState();
+    _updateFilterOptions();
+  }
+
+  void _updateFilterOptions() {
+    uniqueCouriers.clear();
+    uniqueStatus.clear();
+    uniqueDoctors.clear();
 
     for (var item in widget.item) {
-      String courier = (item.additionalOrderDetails?.courierName ?? '').trim();
+      String courier =
+      (item.additionalOrderDetails?.courierName ?? '').trim();
 
       if (courier.isEmpty || courier.toLowerCase() == 'null') {
         courier = 'Unassigned';
       }
 
-      final status = getDropdownStatus(item.additionalOrderDetails?.status);
+      final status = getDropdownStatus(
+        item.additionalOrderDetails?.status,
+      );
+
+      final doctor = (item.doctorName ?? '').trim();
+
+      if (doctor.isNotEmpty && doctor.toLowerCase() != 'null') {
+        uniqueDoctors.add(doctor);
+      }
 
       uniqueCouriers.add(courier);
       uniqueStatus.add(status);
     }
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final provider = Provider.of<SearchFilterProvider<AdditionalOrders>>(
-          context,
-          listen: false);
+      if (!mounted) return;
+
+      final provider =
+      Provider.of<SearchFilterProvider<AdditionalOrders>>(
+        context,
+        listen: false,
+      );
 
       provider.setCourierNames(uniqueCouriers);
       provider.setStatusNames(uniqueStatus);
+      provider.setDoctorNames(uniqueDoctors); // Important!
     });
   }
 
@@ -144,6 +167,7 @@ class _PackedListItemsViewState extends State<PackedListItemsView>
 
     final selectedCourier = provider.selectedCourier;
     final selectedStatus = provider.selectedStatus;
+    final selectedDoctor = provider.selectedDoctor;
 
     final filteredList = widget.item.where((item) {
       final courier = getCourier(item);
@@ -157,10 +181,16 @@ class _PackedListItemsViewState extends State<PackedListItemsView>
         return false;
       }
 
+      final doctor = (item.doctorName ?? '').trim();
+
+      if (selectedDoctor != "All Doctors" && doctor != selectedDoctor) {
+        return false;
+      }
+
       return true;
     }).toList();
 
-    final searchResults = widget.item.where((e) {
+    final searchResults = filteredList.where((e) {
       return (e.name ?? '').toLowerCase().contains(searchText);
     }).toList();
 
@@ -169,6 +199,9 @@ class _PackedListItemsViewState extends State<PackedListItemsView>
         SearchFilterBar<AdditionalOrders>(
           provider: provider,
           showStatusFilter: widget.isDeliveredAndCancelled ? false : true,
+          showDoctorFilter: [1, 2].contains(
+            ShippingMemberStorage.doctorAdminValue,
+          ),
         ),
         Expanded(
           child: widget.item.isEmpty
@@ -408,7 +441,8 @@ class _PackedListItemsViewState extends State<PackedListItemsView>
                       children: [
                         SelectableText(data.name ?? "",
                             style: AllListText().headingText()),
-                        SelectableText("${data.city ?? ""}, ${data.state ?? ""}.",
+                        SelectableText(
+                            "${data.city ?? ""}, ${data.state ?? ""}.",
                             style: AllListText().subHeadingText()),
                         if (anitaUser) ...[
                           const SizedBox(height: 3),
@@ -420,15 +454,20 @@ class _PackedListItemsViewState extends State<PackedListItemsView>
                             style: AllListText().otherText()),
                         AwbCopyRow(awb: order?.awbCode),
                         if (isSearch)
-                          buildInfoRow("Courier Name : ", order?.courierName ?? ''),
+                          buildInfoRow(
+                              "Courier Name : ", order?.courierName ?? ''),
                         if (data.notes != null &&
                             data.notes!.toLowerCase() != "null" &&
                             data.notes!.trim().isNotEmpty)
                           SelectableText(
                             data.notes!,
-                            style: AllListText().subHeadingText(clr: Colors.orange),
+                            style: AllListText()
+                                .subHeadingText(clr: Colors.orange),
                           ),
-                        SizedBox(height: 0.5.h),
+                        PriceWidget(
+                          price: data.totalAmount,
+                          doctorName: data.doctorName,
+                        ),
                         if (widget.isDeliveredAndCancelled)
                           OrderTimeline(
                             createdAt: data.updatedAt,
@@ -518,7 +557,8 @@ class _PackedListItemsViewState extends State<PackedListItemsView>
                                   barrierDismissible: false,
                                   builder: (_) => AwbPopup(
                                     parentContext: context,
-                                    id: data.additionalOrderDetails?.id.toString(),
+                                    id: data.additionalOrderDetails?.id
+                                        .toString(),
                                     additionalId: data.id,
                                     name: data.name ?? '',
                                     type: "additional",
@@ -545,16 +585,18 @@ class _PackedListItemsViewState extends State<PackedListItemsView>
                         : null,
                     onUploadPdf: widget.isRto
                         ? () {
-                      showDialog(
-                        context: context,
-                        barrierDismissible: false,
-                        builder: (_) => UploadPdfPopup(
-                            name: data.name ?? "Manual Assign",
-                            id: data.id.toString(),
-                            awbNumber: data.additionalOrderDetails?.awbCode ?? '',
-                            tabIndex: widget.tapIndex ?? ''),
-                      );
-                    }
+                            showDialog(
+                              context: context,
+                              barrierDismissible: false,
+                              builder: (_) => UploadPdfPopup(
+                                  name: data.name ?? "Manual Assign",
+                                  id: data.id.toString(),
+                                  awbNumber:
+                                      data.additionalOrderDetails?.awbCode ??
+                                          '',
+                                  tabIndex: widget.tapIndex ?? ''),
+                            );
+                          }
                         : null,
                   ),
                 ],
@@ -566,6 +608,7 @@ class _PackedListItemsViewState extends State<PackedListItemsView>
                 signupDate: data.signupDate,
                 orientationDate: data.orientationDate,
                 feedbackCallDate: data.feedbackCallDate,
+                grrDate: data.grrDate,type9BookingDate: data.type9BookingDate,
               ),
             ],
           ),

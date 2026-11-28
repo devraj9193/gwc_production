@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_sizer/flutter_sizer.dart';
+import 'package:gwc_shipping_web/screens/additional_order_screens/widgets/price_widget.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
@@ -469,6 +470,8 @@ class _ListItemsViewState extends State<ListItemsView> {
                 signupDate: data.signupDate,
                 orientationDate: data.orientationDate,
                 feedbackCallDate: data.feedbackCallDate,
+                grrDate: data.grrDate,
+                type9BookingDate: data.type9BookingDate,
               ),
             ],
           ),
@@ -489,26 +492,10 @@ class _ListItemsViewState extends State<ListItemsView> {
           SelectableText("${data.phone ?? ""} | ${data.email ?? ""}.",
               style: AllListText().otherText()),
         ],
-        if (showPrice)
-          RichText(
-            text: TextSpan(
-              children: [
-                TextSpan(
-                  text: "Price : ",
-                  style: AllListText().otherText().copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                ),
-                TextSpan(
-                  text: "₹${data.totalAmount}",
-                  style: AllListText().subHeadingText().copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: Colors.green,
-                      ),
-                ),
-              ],
-            ),
-          ),
+        PriceWidget(
+          price: data.totalAmount,
+          doctorName: data.doctorName,
+        ),
         SizedBox(height: 0.5.h),
         OrderTimeline(
           createdAt: data.createdAt,
